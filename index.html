@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>あそびば</title>
+<meta name="description" content="ブラウザで あそべる ゲームの いりぐち">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+/* layout: title, then a grid of game cards (screenshot + name + one line + tags), whole card is the link */
+:root{--bg:#eef5f1;--card:#ffffff;--ink:#1d2a2a;--muted:#55666a;--line:#d3e2db;--accent:#e8663d;--tag:#e2efe8;
+ --f:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#122019;--card:#1b2a23;--ink:#e6f0ea;--muted:#9fb3a9;--line:#2c3e35;--accent:#ff8a5c;--tag:#24372e;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-weight:500}
+.wrap{max-width:1040px;margin:0 auto;padding-block:max(28px,env(safe-area-inset-top,0px)) max(40px,env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:24px}
+h1{margin:0;font-size:clamp(34px,6vw,52px);font-weight:800;letter-spacing:.06em;line-height:1.1}
+h1 span{color:var(--accent)}
+.lead{margin:6px 0 0;color:var(--muted);font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px}
+a.card{display:flex;flex-direction:column;background:var(--card);border:2px solid var(--line);border-radius:18px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .15s,border-color .15s}
+a.card:hover{transform:translateY(-3px);border-color:var(--accent)}
+a.card:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.card img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top;max-width:100%;background:var(--tag);border-bottom:2px solid var(--line)}
+.body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card h2{margin:0;font-size:21px;font-weight:800}
+.card p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.65}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:4px}
+.tags span{background:var(--tag);border-radius:99px;padding:2px 10px;font-size:12px}
+.play{color:var(--accent);font-weight:800;font-size:14px}
+footer{color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion:reduce){a.card{transition:none}a.card:hover{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header>
+  <h1>あそび<span>ば</span></h1>
+  <p class="lead">ブラウザで すぐ あそべる ゲーム。えらんで タップしてね。</p>
+ </header>
+ <main class="grid">
+  <a class="card" href="robo-battle/">
+   <img src="shots/robo-battle.jpg" alt="ロボット バトルの スタートがめん" width="1024" height="640">
+   <div class="body"><h2>ロボット バトル</h2>
+    <p>ロボを えらんで、ビーム・けん・ばくだんで たたかおう。ボスも いるよ。</p>
+    <div class="tags"><span>ひとりでも ふたりでも</span><span>ロボを つくれる</span></div>
+    <span class="play">あそぶ →</span></div>
+  </a>
+  <a class="card" href="cardrive/">
+   <img src="shots/cardrive.jpg" alt="ミニカーでおでかけの スタートがめん" width="1024" height="640">
+   <div class="body"><h2>ミニカーでおでかけ</h2>
+    <p>ほんものの ミニカーを がめんに おいて、まちを ドライブ。しょうぼうしゃや パトカーの おしごとも。</p>
+    <div class="tags"><span>iPad むけ</span><span>コントローラ OK</span></div>
+    <span class="play">あそぶ →</span></div>
+  </a>
+  <a class="card" href="punimon-invader/">
+   <img src="shots/punimon-invader.jpg" alt="ぷにモン インベーダーの スタートがめん" width="1024" height="640">
+   <div class="body"><h2>ぷにモン インベーダー</h2>
+    <p>ひだり・みぎで よけて、こうげきボタンで うつ シューティング。3かい あてると ゲット！</p>
+    <div class="tags"><span>カメラを つかうよ</span></div>
+    <span class="play">あそぶ →</span></div>
+  </a>
+  <a class="card" href="piano-game/">
+   <img src="shots/piano-game.jpg" alt="ピアノ おとゲーの せっていがめん" width="1024" height="640">
+   <div class="body"><h2>ピアノ おとゲー</h2>
+    <p>おちてくる 音符に あわせて けんばんを おそう。パフ・かえるのうた・きらきらぼし。</p>
+    <div class="tags"><span>おとが でるよ</span></div>
+    <span class="play">あそぶ →</span></div>
+  </a>
+  <a class="card" href="photo-jigsaw/">
+   <img src="shots/photo-jigsaw.jpg" alt="写真ジグソーの パズルを つくる がめん" width="1024" height="640">
+   <div class="body"><h2>写真ジグソー</h2>
+    <p>しゃしんを ピースに わけて、ドラッグで くみあわせる ジグソーパズル。</p>
+    <div class="tags"><span>すきな しゃしんで</span></div>
+    <span class="play">あそぶ →</span></div>
+  </a>
+ </main>
+ <footer>iPad の Safari でも あそべます。</footer>
+</div>
+</body>
+</html>
