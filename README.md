@@ -1,9 +1,23 @@
 # open
 
-公開用リポジトリ。プロジェクトごとにフォルダを分け、GitHub Pages で公開する。
+公開用リポジトリ。プロジェクトごとにフォルダを分け、GitHub Pages で公開しています。
 
-| フォルダ | 内容 | URL |
-| --- | --- | --- |
-| [cardrive/](cardrive/) | ミニカーでおでかけ（iPad＋コントローラのドライブゲーム試作） | https://sirorindo.github.io/open/cardrive/ |
-| [robo-battle/](robo-battle/) | ロボット バトル（ロボを えらんで ビーム・けん・ばくだんで たたかう。ボスステージ、ふたりあそび、ロボ・ぶき・アイテムの こうぼう つき） | https://sirorindo.github.io/open/robo-battle/ |
-| [robo-battle-2/](robo-battle-2/) | ロボット バトル 2 〜ぼうけん〜（ステージを すすんで ボスを たおす。⚙️ねじを あつめて じぶんだけの そうびを つくる） | https://sirorindo.github.io/open/robo-battle-2/ |
+**遊べるゲームの入口は「あそびば」です → https://sirorindo.github.io/open/**
+
+## フォルダの一覧
+
+| フォルダ | 名前 | あそびばに掲載 | URL |
+| --- | --- | --- | --- |
+| [robo-battle/](robo-battle/) | ロボット バトル | ○ | https://sirorindo.github.io/open/robo-battle/ |
+| [robo-battle-2/](robo-battle-2/) | ロボット バトル 2 〜ぼうけん〜 | ○ | https://sirorindo.github.io/open/robo-battle-2/ |
+| [cardrive/](cardrive/) | ミニカーでおでかけ | ○ | https://sirorindo.github.io/open/cardrive/ |
+| [cardrive-3d/](cardrive-3d/) | ミニカーでおでかけ 3D | ○ | https://sirorindo.github.io/open/cardrive-3d/ |
+| [punimon-invader/](punimon-invader/) | ぷにモン インベーダー | ○ | https://sirorindo.github.io/open/punimon-invader/ |
+| [piano-game/](piano-game/) | ピアノ おとゲー | ○ | https://sirorindo.github.io/open/piano-game/ |
+| [recorder-practice/](recorder-practice/) | リコーダー れんしゅう | ○ | https://sirorindo.github.io/open/recorder-practice/ |
+| [photo-jigsaw/](photo-jigsaw/) | 写真ジグソー | ○ | https://sirorindo.github.io/open/photo-jigsaw/ |
+| [benkyo-no-ayumi/](benkyo-no-ayumi/) | 勉強のあゆみ | — | https://sirorindo.github.io/open/benkyo-no-ayumi/ |
+| [mv-rhythm/](mv-rhythm/) | MV RHYTHM | — | https://sirorindo.github.io/open/mv-rhythm/ |
+| [claude-youtube/](claude-youtube/) | サークルリズム for YouTube | — | https://sirorindo.github.io/open/claude-youtube/ |
+
+`shots/` はあそびばのカードに使っている画面写真です。
