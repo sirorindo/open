@@ -111,6 +111,7 @@ body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(
     <button class="item" id="openMaker">🎁 アイテム こうぼう</button>
     <button class="wpn" id="openWMaker">🛠️ ぶき こうぼう</button>
     <button class="rbt" id="openRMaker">🎨 ロボ こうぼう</button>
+    <button class="sub" id="voiceBtn">🔊 こえ：あり</button>
   </div>
 </div>
 
@@ -345,7 +346,7 @@ function explode(b){
   if(state!=='play')return;
   for(const t of bots)if(t.team!==b.owner.team&&t.hp>0&&Math.hypot(t.x-b.x,t.y-b.y)<RB+t.r*.5){
     if(blocks(t,Math.atan2(b.y-t.y,b.x-t.x))){shieldHit(t,35,t.x,t.y);texts.push({x:t.x,y:t.y-70,txt:'セーフ！',life:.8});continue}
-    const st=t.buff.star>0;hit(t,(b.dmg||3)*pw(b.owner),b.x,b.y,b.ice?'カチコチ！':'ドカーン！');
+    const st=t.buff.star>0;hit(t,(b.dmg||3)*pw(b.owner),b.x,b.y,b.ice?'カチコチ！':'ドカーン！',0,b.owner);
     if(b.ice&&!st&&t.hp>0)t.buff.frozen=2.5}
 }
 const pw=f=>f.buff.power>0?2:1;
@@ -353,12 +354,38 @@ const pw=f=>f.buff.power>0?2:1;
 const canShield=f=>f.hp>0&&f.sBroke<=0&&f.sEn>5&&f.swing<=0&&!f.isBoss;
 const blocks=(t,ang)=>t.shield&&Math.abs(angDiff(t.ang,ang))<1.25; // ang: t から みた こうげきの くる むき
 function shieldHit(t,cost,x,y){
+  say(t,LINES.block,false,.5);
   t.sEn-=cost;texts.push({x:t.x,y:t.y-44,txt:'カキーン！',life:.6});beep(1400,.08,'square',2200,.05);
   for(let i=0;i<8;i++){const a=Math.random()*Math.PI*2,s=60+Math.random()*120;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35,col:'#fff'})}
   if(t.sEn<=0)breakShield(t);
 }
 function breakShield(t){t.shield=false;t.sEn=0;t.sBroke=1.5;texts.push({x:t.x,y:t.y-60,txt:'たてが こわれた！',life:1});beep(300,.3,'sawtooth',80,.07)}
-function hit(f,dmg,fromX,fromY,word,kbp){
+// ---------- しゃべる ----------
+const LINES={
+  startMe:['いくぞ！','がんばるぞ！','しゅつどう！'],startFoe:['まけないぞ！','かかってこい！'],startAlly:['まかせて！','いっしょに がんばろう！'],startBoss:['わしが キングロボだ！'],
+  give:['やった！','あたった！','どうだ！','えいっ！'],take:['いたっ！','わわっ！','うわー！','やられた〜'],
+  block:['まもったよ！','きかないよ！','へっちゃら！'],pinch:['ピンチ！','あぶない！'],
+  win:['やったー！','かったぞ！'],lose:['まいった〜','つぎは まけないぞ…'],
+  down:['ごめん、たすけて！'],revive:['ふっかつ！','もどったよ！'],nice:['ナイス！','いいね！'],
+};
+const pickLine=a=>a[Math.floor(Math.random()*a.length)];
+let voiceOn=true;try{voiceOn=localStorage.getItem('roboVoice')!=='off'}catch(e){}
+function voiceOf(f){return f.isBoss?{pitch:.4,rate:.9}:f===cpu?{pitch:.8,rate:1.1}:f.pi?{pitch:1.4,rate:1.15}:{pitch:1.8,rate:1.15}}
+function speak(f,txt,prio){
+  if(!voiceOn||!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined')return;
+  try{const ss=window.speechSynthesis;
+    if(ss.speaking){if(!prio)return;ss.cancel()}
+    const u=new SpeechSynthesisUtterance(txt.replace(/[〜…]/g,''));u.lang='ja-JP';const v=voiceOf(f);u.pitch=v.pitch;u.rate=v.rate;u.volume=.9;
+    const ja=ss.getVoices().find(x=>/^ja/i.test(x.lang));if(ja)u.voice=ja;
+    ss.speak(u)}catch(e){}
+}
+// prio=true: かならず しゃべる。false: ときどき（しゃべりすぎない）
+function say(f,lines,prio,chance=1){
+  if(!f||(!prio&&(f.sayCd>0||Math.random()>chance)))return;
+  const txt=Array.isArray(lines)?pickLine(lines):lines;
+  f.say={txt,t:1.8};f.sayCd=prio?1.2:2.8;speak(f,txt,prio);
+}
+function hit(f,dmg,fromX,fromY,word,kbp,src){
   if(f.inv>0||f.hp<=0||state!=='play')return;
   if(f.buff.star>0){texts.push({x:f.x,y:f.y-40,txt:'きかないよ！',life:.6});f.inv=.3;return}
   f.hp=Math.max(0,f.hp-dmg);f.inv=.6;
@@ -367,9 +394,15 @@ function hit(f,dmg,fromX,fromY,word,kbp){
   for(let i=0;i<14;i++){const b=Math.random()*Math.PI*2,s=80+Math.random()*200;
     parts.push({x:f.x,y:f.y,vx:Math.cos(b)*s,vy:Math.sin(b)*s,life:.6,col:['#ffe24a','#fff','#9ff0ff','#ffb3e6'][i%4]})}
   texts.push({x:f.x,y:f.y-40,txt:word,life:.8});
+  if(f.hp>0){
+    if(!f.pinched&&f.hp/f.maxHp<.3){f.pinched=true;say(f,LINES.pinch,true)}
+    else if(Math.random()<.5)say(f,LINES.take,false,.6);
+    else if(src)say(src,LINES.give,false,.5);
+    if(src&&mode==='coop'&&src.team==='A'){const mate=players.find(q=>q!==src&&q.hp>0);if(mate)say(mate,LINES.nice,false,.25)}
+  }
   beep(f.isAI?520:260,.18,'triangle',f.isAI?1040:130,.1);
   if(f.hp<=0){f.spin=1;f.swing=0;f.shield=false;beep(f.isAI?660:330,.5,'square',f.isAI?1320:110,.08);
-    if(mode==='coop'&&f.team==='A'){f.down=5;texts.push({x:f.x,y:f.y-70,txt:'ダウン！',life:1})}
+    if(mode==='coop'&&f.team==='A'){f.down=5;texts.push({x:f.x,y:f.y-70,txt:'ダウン！',life:1});if(players.some(q=>q.hp>0))say(f,LINES.down,true)}
     checkEnd()}
 }
 function checkEnd(){
@@ -378,7 +411,11 @@ function checkEnd(){
   else if(cpu.hp<=0)outcome='win';
   else if(players.every(p=>p.hp<=0))outcome='lose';
   else return;
-  state='ending';endTimer=1.4;
+  state='ending';endTimer=2;
+  const winners=mode==='vs'?players.filter(p=>p.hp>0):(outcome==='win'?players:[cpu]);
+  const losers=bots.filter(b=>!winners.includes(b));
+  if(winners[0])say(winners[0],LINES.win,true);
+  const l=losers.find(b=>b.isAI)||losers[0];if(l)setTimeout(()=>say(l,LINES.lose,true),900);
 }
 
 // ---------- にゅうりょく ----------
@@ -473,7 +510,7 @@ function bossShot(e,a,sp){bullets.push({x:e.x+Math.cos(a)*(e.r+10),y:e.y+Math.si
 function bossUpdate(e,dt,p){
   const ai=e.ai,D=e.D;
   const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
-  if(!ai.angry&&e.hp<=e.maxHp/2){ai.angry=true;e.col='#e2483d';e.dark='#7a1f3a';texts.push({x:e.x,y:e.y-80,txt:'おこったぞ！',life:1.5});beep(120,.6,'sawtooth',60,.1)}
+  if(!ai.angry&&e.hp<=e.maxHp/2){ai.angry=true;e.col='#e2483d';e.dark='#7a1f3a';say(e,'おこったぞ！ ゆるさん！',true);beep(120,.6,'sawtooth',60,.1)}
   const gap=D.bossGap*(ai.angry?.7:1),spd=D.speed*(ai.angry?.8:.6);
   const ta=Math.atan2(dy,dx);e.ang+=clamp(angDiff(e.ang,ta),-3*dt,3*dt);
   let tx=0,ty=0,sp=spd;
@@ -494,7 +531,7 @@ function bossUpdate(e,dt,p){
     else if(k===2){const n=ai.angry?4:3;for(let i=0;i<n;i++){const ox=i?(Math.random()-.5)*220:0,oy=i?(Math.random()-.5)*220:0;
         bombs.push({sx:e.x,sy:e.y,x:e.x,y:e.y,tx:clamp(p.x+ox,20,W-20),ty:clamp(p.y+oy,TOP+20,H-20),t:-i*.15,flight:.8,fuse:1.5,z:0,owner:e})}
       beep(400,.3,'sine',900,.06)}
-    else{ai.charge=1.1;ai.cang=ta;texts.push({x:e.x,y:e.y-70,txt:'とつげき！',life:.8});beep(200,.3,'sawtooth',500,.07)}
+    else{ai.charge=1.1;ai.cang=ta;say(e,'とつげき〜！',false,.7);beep(200,.3,'sawtooth',500,.07)}
   }
 }
 function aiUpdate(e,dt){
@@ -545,13 +582,13 @@ function aiUpdate(e,dt){
 function update(dt){
   time+=dt;shake=Math.max(0,shake-dt);
   if(state==='play'||state==='ending'){
-    for(const f of bots){f.gunCd-=dt;f.swordCd-=dt;f.bombCd-=dt;f.wCd-=dt;for(const k in f.buff)f.buff[k]-=dt;if(f.shield){f.sEn-=18*dt;if(f.sEn<=0)breakShield(f)}else f.sEn=Math.min(100,f.sEn+22*dt);f.sBroke-=dt;f.inv-=dt;if(f.swing>0)f.swing-=dt;if(f.spin>0&&f.hp<=0)f.spin+=dt}
+    for(const f of bots){f.gunCd-=dt;f.swordCd-=dt;f.bombCd-=dt;f.wCd-=dt;for(const k in f.buff)f.buff[k]-=dt;if(f.shield){f.sEn-=18*dt;if(f.sEn<=0)breakShield(f)}else f.sEn=Math.min(100,f.sEn+22*dt);f.sBroke-=dt;f.sayCd=(f.sayCd||0)-dt;if(f.say){f.say.t-=dt;if(f.say.t<=0)f.say=null}f.inv-=dt;if(f.swing>0)f.swing-=dt;if(f.spin>0&&f.hp<=0)f.spin+=dt}
   }
   if(state==='play'){
     const {outs}=readPads();
     for(const p of players){if(p.isAI)aiUpdate(p,dt);else controlPlayer(p,outs[p.pi],dt)}
     // きょうりょく：ダウンしても 5びょうで ふっかつ
-    for(const p of players)if(p.down>0){p.down-=dt;if(p.down<=0&&p.hp<=0){p.hp=Math.ceil(p.maxHp/2);p.spin=0;p.inv=2;texts.push({x:p.x,y:p.y-50,txt:'ふっかつ！',life:1.2});beep(660,.15,'sine',1320,.08)}}
+    for(const p of players)if(p.down>0){p.down-=dt;if(p.down<=0&&p.hp<=0){p.hp=Math.ceil(p.maxHp/2);p.spin=0;p.inv=2;texts.push({x:p.x,y:p.y-50,txt:'ふっかつ！',life:1.2});say(p,LINES.revive,true);beep(660,.15,'sine',1320,.08)}}
     if(cpu&&cpu.hp>0)aiUpdate(cpu,dt);
     updateDrops(dt);
     // けん の あたり
@@ -561,7 +598,7 @@ function update(dt){
         const sk=f.swingKind,reach=sk?sk.reach:(f.isBoss?100:58);
         if(d<f.r+t.r+reach&&(sk&&sk.full||Math.abs(angDiff(f.ang,Math.atan2(dy,dx)))<1.4)){f.swingHit=true;
           if(blocks(t,Math.atan2(-dy,-dx))){shieldHit(t,25,(t.x+f.x)/2,(t.y+f.y)/2);const a=Math.atan2(-dy,-dx)+Math.PI;f.kbx=-Math.cos(Math.atan2(dy,dx))*(f.isBoss?120:380);f.kby=-Math.sin(Math.atan2(dy,dx))*(f.isBoss?120:380);break}
-          hit(t,(sk?sk.dmg:2)*pw(f),f.x,f.y,sk&&sk.kb>500?'ドーン！':'ピカーン！',sk&&sk.kb);break}}
+          hit(t,(sk?sk.dmg:2)*pw(f),f.x,f.y,sk&&sk.kb>500?'ドーン！':'ピカーン！',sk&&sk.kb,f);break}}
     }
   }else if(state==='ending'){
     endTimer-=dt;if(endTimer<=0)showResult();
@@ -580,7 +617,7 @@ function update(dt){
     for(const t of bots){if(t.team===b.owner.team||t.hp<=0||t.inv>0)continue;
       if(Math.hypot(t.x-b.x,t.y-b.y)<t.r+(b.r||7)+(t.shield?12:0)&&blocks(t,Math.atan2(-b.vy,-b.vx))){
         b.vx*=-1;b.vy*=-1;b.owner=t;b.col=t.col;b.life=Math.max(b.life,1.2);shieldHit(t,12,b.x,b.y);break}
-      if(Math.hypot(t.x-b.x,t.y-b.y)<t.r+(b.r||7)){b.life=0;hit(t,(b.dmg||1)*pw(b.owner),b.x-b.vx*.05,b.y-b.vy*.05,'ポン！');break}}
+      if(Math.hypot(t.x-b.x,t.y-b.y)<t.r+(b.r||7)){b.life=0;hit(t,(b.dmg||1)*pw(b.owner),b.x-b.vx*.05,b.y-b.vy*.05,'ポン！',0,b.owner);break}}
   }
   bullets=bullets.filter(b=>b.life>0);
   for(const b of bombs){
@@ -762,6 +799,16 @@ function drawBar(x,y,w,f,label,right){
   const fw=bw*f.hp/f.maxHp;ctx.fillStyle=f.hp/f.maxHp<.35?'#f2a20c':f.col;
   if(fw>0){rr(right?bx+bw-fw:bx,y+11,fw,18,9);ctx.fill()}
 }
+function drawBubble(f){
+  const t=f.say;ctx.globalAlpha=clamp(t.t*3,0,1);
+  ctx.font='bold 17px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  const w=ctx.measureText(t.txt).width+22,h=32,by=f.y-f.r-(players.includes(f)&&(mode!=='solo'||Object.keys(f.buff).length)?84:62);
+  const bx=clamp(f.x-w/2,6,W-w-6),top=Math.max(TOP+4,by);
+  ctx.fillStyle='#fff';ctx.strokeStyle=f.col;ctx.lineWidth=3;rr(bx,top,w,h,14);ctx.fill();ctx.stroke();
+  const tx=clamp(f.x,bx+14,bx+w-14);ctx.beginPath();ctx.moveTo(tx-7,top+h-1);ctx.lineTo(tx,top+h+10);ctx.lineTo(tx+7,top+h-1);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(tx-7,top+h);ctx.lineTo(tx,top+h+10);ctx.lineTo(tx+7,top+h);ctx.stroke();
+  ctx.fillStyle='#17242b';ctx.fillText(t.txt,bx+w/2,top+h/2+1);ctx.globalAlpha=1;
+}
 function drawStick(i,hx,hy){
   const s=sticks[i],on=s.id!==null,sx=on?s.ox:hx,sy=on?s.oy:hy;
   ctx.globalAlpha=on?.5:.25;ctx.fillStyle=ST.rock==='ice'?'#2b5f7a':'#fff';ctx.beginPath();ctx.arc(sx,sy,62,0,Math.PI*2);ctx.fill();
@@ -800,6 +847,7 @@ function draw(){
     ctx.font='bold 26px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     for(const t of texts){ctx.globalAlpha=clamp(t.life*2,0,1);ctx.lineWidth=5;ctx.strokeStyle='#17242b';const tw=ctx.measureText(t.txt).width/2+8,tx=clamp(t.x,tw,W-tw);ctx.strokeText(t.txt,tx,t.y);ctx.fillStyle='#ffe24a';ctx.fillText(t.txt,tx,t.y)}
     ctx.globalAlpha=1;
+    for(const f of bots)if(f.say)drawBubble(f);
   }
   ctx.restore();
   // HUD
@@ -830,6 +878,10 @@ function startGame(){
   for(const p of players){const b=document.querySelector(`#btns${p.pi} .b-sp`);b.hidden=!p.weapon;
     if(p.weapon){b.innerHTML='';b.append(p.weapon.look);const sm=document.createElement('small');sm.textContent=p.weapon.name;b.appendChild(sm);b.style.setProperty('--wc',p.weapon.col)}}
   sticks[0].id=sticks[1].id=null;beep(523,.12);setTimeout(()=>beep(784,.18),120);
+  if(window.speechSynthesis)try{speechSynthesis.cancel()}catch(e){}
+  say(players[0],LINES.startMe,true);
+  const others=bots.slice(1);
+  others.forEach((b,i)=>setTimeout(()=>{if(state==='play')say(b,b.isBoss?LINES.startBoss:b.team==='A'?LINES.startAlly:LINES.startFoe,true)},1100*(i+1)));
 }
 function showResult(){
   state='result';$('btns0').hidden=true;$('btns1').hidden=true;
@@ -865,6 +917,9 @@ function showHowto(){
   $('diffBox').querySelector('.lbl').textContent=mode==='vs'?'💪 みどりロボの つよさ':'💪 あかロボの つよさ';
 }
 $('start').addEventListener('click',()=>{unlockAudio();startGame()});
+function showVoice(){$('voiceBtn').textContent=voiceOn?'🔊 こえ：あり':'🔇 こえ：なし'}
+$('voiceBtn').addEventListener('click',()=>{voiceOn=!voiceOn;try{localStorage.setItem('roboVoice',voiceOn?'on':'off')}catch(e){};showVoice();if(!voiceOn&&window.speechSynthesis)speechSynthesis.cancel();else speak(players[0]||{pi:0},'こえ あり！',true)});
+showVoice();
 $('again').addEventListener('click',()=>{unlockAudio();startGame()});
 $('menu').addEventListener('click',()=>{state='title';$('result').hidden=true;$('title').hidden=false;showHowto();spawn()});
 $('next').addEventListener('click',()=>{stageIdx++;markStage();startGame()});
@@ -993,7 +1048,7 @@ function updateDrops(dt){
 function usePower(f,it){
   const p=POWERS.find(q=>q.id===it.power);
   if(p.id==='heal')f.hp=Math.min(f.maxHp,f.hp+3);else f.buff[p.id]=p.t;
-  texts.push({x:f.x,y:f.y-50,txt:it.name+' ゲット！',life:1.4});
+  texts.push({x:f.x,y:f.y-50,txt:it.name+' ゲット！',life:1.4});say(f,p.id==='heal'?'げんき でた！':'パワーアップ！',true);
   for(let i=0;i<16;i++){const a=Math.random()*Math.PI*2,s=60+Math.random()*120;parts.push({x:f.x,y:f.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.7,col:['#ffe24a','#ffb3e6','#9ff0ff','#b6ff9f'][i%4]})}
   [880,1175,1568].forEach((q,i)=>setTimeout(()=>beep(q,.1,'sine'),i*80));
 }
