@@ -17,6 +17,9 @@ button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:18
 .b-slash{background:#9ff0ff;right:124px;bottom:20px}
 .b-bomb{background:#ffb3a8;right:10px;bottom:124px}
 #btns1 .b-slash{background:#b6ff9f}
+.b-sp{background:#fff;right:124px;bottom:124px;outline:4px solid var(--wc,#ffe24a)}
+.b-sp small{max-width:90px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body.two .b-sp{right:108px;bottom:108px}
 .btns button.cool{opacity:.35}
 .btns button.on{transform:scale(.92);filter:brightness(.85)}
 body.two .btns{width:230px;height:230px}
@@ -46,22 +49,29 @@ body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(
 .grid button{font-size:28px;width:54px;height:54px;padding:0;border-radius:14px}
 .grid.pw button{width:auto;height:auto;font-size:15px;padding:6px 10px}
 .grid button.on{background:#ffe24a;outline:4px solid #f2a20c}
-#iname{font:inherit;font-size:20px;padding:6px 10px;border:3px solid var(--ink);border-radius:12px;width:min(260px,80%);text-align:center;-webkit-user-select:text;user-select:text}
+#iname,#wname{font:inherit;font-size:20px;padding:6px 10px;border:3px solid var(--ink);border-radius:12px;width:min(260px,80%);text-align:center;-webkit-user-select:text;user-select:text}
 #myItems{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0}
 .mine{border:3px solid var(--ink);border-radius:14px;padding:4px 6px 4px 10px;background:#fff;display:flex;align-items:center;gap:6px;font-size:15px}
 .mine b{font-size:26px}
 .mine button{font-size:14px;padding:2px 8px;border-radius:10px}
+.mine button.eq.on{background:#2f7fe0;color:#fff}
+.mine button.eq.on.p2{background:#2fb35a}
+.grid.col button{width:46px;height:46px}
+.grid.col button.on{outline:4px solid #17242b}
+.card button.wpn{background:#9ff0ff;font-size:18px;padding:8px 18px;margin-top:8px}
 </style>
 <canvas id="cv"></canvas>
 <div class="btns" id="btns0" hidden>
   <button data-p="0" data-a="slash" class="b-slash">⚔️<small>けん</small></button>
   <button data-p="0" data-a="fire" class="b-fire">🔫<small>ビーム</small></button>
   <button data-p="0" data-a="bomb" class="b-bomb">💣<small>ばくだん</small></button>
+  <button data-p="0" data-a="special" class="b-sp" hidden>⭐<small>とくべつ</small></button>
 </div>
 <div class="btns" id="btns1" hidden>
   <button data-p="1" data-a="slash" class="b-slash">⚔️<small>けん</small></button>
   <button data-p="1" data-a="fire" class="b-fire">🔫<small>ビーム</small></button>
   <button data-p="1" data-a="bomb" class="b-bomb">💣<small>ばくだん</small></button>
+  <button data-p="1" data-a="special" class="b-sp" hidden>⭐<small>とくべつ</small></button>
 </div>
 
 <div class="sheet" id="title">
@@ -86,6 +96,7 @@ body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(
     </div>
     <button class="big" id="start">スタート！</button><br>
     <button class="item" id="openMaker">🎁 アイテム こうぼう</button>
+    <button class="wpn" id="openWMaker">🛠️ ぶき こうぼう</button>
   </div>
 </div>
 
@@ -116,6 +127,31 @@ body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(
     </div>
     <p id="full" hidden>いっぱいだよ。✖で けすと あたらしく つくれるよ</p>
     <button class="sub" id="makerBack">◀ もどる</button>
+  </div>
+</div>
+
+<div class="sheet" id="wmaker" hidden>
+  <div class="card">
+    <h1>🛠️ ぶき こうぼう</h1>
+    <p>じぶんだけの ぶきを つくろう！<br>たたかいで ⭐ボタンを おすと つかえるよ</p>
+    <div class="lbl">🗡️ きみの ぶき（3つまで）</div>
+    <div id="myWeapons"></div>
+    <p id="eqHelp" style="font-size:14px">「1P」「2P」を おすと、その ひとが もつよ</p>
+    <div id="weditor">
+      <div class="lbl">① かたちを えらぶ</div>
+      <div class="grid pw" id="wtypes"></div>
+      <div class="lbl">② とくべつな ちから</div>
+      <div class="grid pw" id="wspecials"></div>
+      <div class="lbl">③ みためを えらぶ</div>
+      <div class="grid" id="wlooks"></div>
+      <div class="lbl">④ いろを えらぶ</div>
+      <div class="grid col" id="wcols"></div>
+      <div class="lbl">⑤ なまえを つける</div>
+      <input id="wname" class="nameIn" maxlength="10" autocomplete="off" placeholder="なまえ">
+      <br><button class="big" id="saveWeapon">つくる！</button>
+    </div>
+    <p id="wfull" hidden>いっぱいだよ。✖で けすと あたらしく つくれるよ</p>
+    <button class="sub" id="wmakerBack">◀ もどる</button>
   </div>
 </div>
 
@@ -174,7 +210,7 @@ const SKINS=[
   {col:'#e2483d',dark:'#8f241c',glow:'#ffb3a8',tip:'#ff9b8f'},
   {col:'#8e44d6',dark:'#4b1f7a',glow:'#ffb3a8',tip:'#ff9b8f'},
 ];
-function mkBot(x,y,skin,isAI,hp,team){return{x,y,vx:0,vy:0,buff:{},r:26,ang:0,hp,maxHp:hp,...skin,isAI,team,gunCd:0,swordCd:0,bombCd:0,swing:0,swingHit:false,inv:0,kbx:0,kby:0,spin:0,down:0}}
+function mkBot(x,y,skin,isAI,hp,team){return{x,y,vx:0,vy:0,buff:{},r:26,ang:0,hp,maxHp:hp,...skin,isAI,team,gunCd:0,swordCd:0,bombCd:0,swing:0,swingHit:false,swingKind:null,wCd:0,weapon:null,inv:0,kbx:0,kby:0,spin:0,down:0}}
 const land=()=>W>=H;
 // よこむきでの いち → いまの がめんでの いち
 function at(fx,fy){if(!land()){const t=fx;fx=fy;fy=1-t}return[fx*W,TOP+(H-TOP)*fy]}
@@ -197,7 +233,7 @@ function spawn(){
   if(mode==='solo')players.push(mkBot(...at(.1,.5),SKINS[0],false,10,'A'));
   else if(mode==='vs'){players.push(mkBot(...at(.1,.5),SKINS[0],false,10,'A'));players.push(mkBot(...at(.9,.5),SKINS[1],false,10,'B'))}
   else{players.push(mkBot(...at(.1,.35),SKINS[0],false,10,'A'));players.push(mkBot(...at(.1,.65),SKINS[1],false,10,'A'))}
-  players.forEach((p,i)=>p.pi=i);
+  players.forEach((p,i)=>{p.pi=i;const w=myWeapons[equip[i]];p.weapon=w||null});
   if(mode!=='vs'){
     const mul=mode==='coop'?1.5:1;
     if(ST.boss){cpu=mkBot(...at(.85,.5),SKINS[3],true,Math.round(D.bossHp*mul),'B');cpu.r=50;cpu.isBoss=true}
@@ -225,6 +261,7 @@ function inRock(x,y){for(const r of rocks)if(x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h)
 function blocked(a,b){const n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/12);for(let i=1;i<n;i++){if(inRock(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n))return true}return false}
 
 function moveBot(f,vx,vy,dt){
+  if(f.buff.frozen>0){vx*=.3;vy*=.3}
   const k=Math.min(1,ST.grip*dt);f.vx+=(vx-f.vx)*k;f.vy+=(vy-f.vy)*k;
   f.x+=(f.vx+f.kbx)*dt;f.y+=(f.vy+f.kby)*dt;
   f.kbx*=Math.pow(.02,dt);f.kby*=Math.pow(.02,dt);
@@ -247,7 +284,7 @@ function fire(f,err){
 }
 function slash(f){
   if(f.swordCd>0||f.swing>0)return;
-  f.swing=.28;f.swingHit=false;f.swordCd=.55;
+  f.swing=.28;f.swingHit=false;f.swingKind=null;f.swordCd=.55;
   beep(300,.18,'sawtooth',1200,.05);
 }
 const BOOM_R=95;
@@ -263,19 +300,21 @@ function throwBomb(f){
   beep(400,.25,'sine',900,.06);
 }
 function explode(b){
-  b.fuse=-1;booms.push({x:b.x,y:b.y,t:0});shake=.35;
+  const RB=b.R||BOOM_R;b.fuse=-1;booms.push({x:b.x,y:b.y,t:0,R:RB,ice:b.ice});shake=.35;
   for(let i=0;i<30;i++){const a=Math.random()*Math.PI*2,s=120+Math.random()*260;
     parts.push({x:b.x,y:b.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.8,col:['#ffe24a','#ff9b3d','#fff','#ffb3e6','#9ff0ff'][i%5]})}
   beep(160,.5,'sawtooth',40,.12);beep(90,.6,'square',30,.08);
   if(state!=='play')return;
-  for(const t of bots)if(t.team!==b.owner.team&&Math.hypot(t.x-b.x,t.y-b.y)<BOOM_R+t.r*.5)hit(t,3*pw(b.owner),b.x,b.y,'ドカーン！');
+  for(const t of bots)if(t.team!==b.owner.team&&t.hp>0&&Math.hypot(t.x-b.x,t.y-b.y)<RB+t.r*.5){
+    const st=t.buff.star>0;hit(t,(b.dmg||3)*pw(b.owner),b.x,b.y,b.ice?'カチコチ！':'ドカーン！');
+    if(b.ice&&!st&&t.hp>0)t.buff.frozen=2.5}
 }
 const pw=f=>f.buff.power>0?2:1;
-function hit(f,dmg,fromX,fromY,word){
+function hit(f,dmg,fromX,fromY,word,kbp){
   if(f.inv>0||f.hp<=0||state!=='play')return;
   if(f.buff.star>0){texts.push({x:f.x,y:f.y-40,txt:'きかないよ！',life:.6});f.inv=.3;return}
   f.hp=Math.max(0,f.hp-dmg);f.inv=.6;
-  const a=Math.atan2(f.y-fromY,f.x-fromX);const kb=f.isBoss?120:360;f.kbx=Math.cos(a)*kb;f.kby=Math.sin(a)*kb;
+  const a=Math.atan2(f.y-fromY,f.x-fromX);const kb=(kbp||360)*(f.isBoss?.33:1);f.kbx=Math.cos(a)*kb;f.kby=Math.sin(a)*kb;
   shake=.18;
   for(let i=0;i<14;i++){const b=Math.random()*Math.PI*2,s=80+Math.random()*200;
     parts.push({x:f.x,y:f.y,vx:Math.cos(b)*s,vy:Math.sin(b)*s,life:.6,col:['#ffe24a','#fff','#9ff0ff','#ffb3e6'][i%4]})}
@@ -296,7 +335,7 @@ function checkEnd(){
 
 // ---------- にゅうりょく ----------
 const keys={};
-addEventListener('keydown',e=>{keys[e.code]=true;unlockAudio();if(!e.repeat&&state!=='play'&&$('maker').hidden&&(e.code==='Enter'||e.code==='Space'))pressStartish();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()});
+addEventListener('keydown',e=>{keys[e.code]=true;unlockAudio();if(!e.repeat&&state!=='play'&&$('maker').hidden&&$('wmaker').hidden&&(e.code==='Enter'||e.code==='Space'))pressStartish();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code]=false});
 const sticks=[{id:null},{id:null}];
 function zoneOf(x,y){
@@ -331,7 +370,7 @@ function readPads(){
     if(Math.hypot(ax,ay)>.2){o.x+=ax;o.y+=ay}
     const B=k=>p.buttons[k]&&p.buttons[k].pressed;
     if(B(14))o.x-=1;if(B(15))o.x+=1;if(B(12))o.y-=1;if(B(13))o.y+=1;
-    if(B(0)||B(7)||B(5))o.fire=true;
+    if(B(0)||B(7))o.fire=true;if(B(5))o.special=true;
     if(B(1)||B(2)||B(6)||B(4))o.slash=true;
     if(B(3))o.bomb=true;
     if(B(9)||B(0))start=true;
@@ -343,9 +382,9 @@ function keyInput(pi){
   const K=c=>!!keys[c],o={x:0,y:0};
   const A=!two()||pi===0,B=!two()||pi===1;
   if(A){if(K('KeyA'))o.x-=1;if(K('KeyD'))o.x+=1;if(K('KeyW'))o.y-=1;if(K('KeyS'))o.y+=1;
-    if(K('KeyF')||K('Space'))o.fire=true;if(K('KeyG'))o.slash=true;if(K('KeyH'))o.bomb=true}
+    if(K('KeyF')||K('Space'))o.fire=true;if(K('KeyG'))o.slash=true;if(K('KeyH'))o.bomb=true;if(K('KeyR'))o.special=true}
   if(B){if(K('ArrowLeft'))o.x-=1;if(K('ArrowRight'))o.x+=1;if(K('ArrowUp'))o.y-=1;if(K('ArrowDown'))o.y+=1;
-    if(K('KeyJ'))o.fire=true;if(K('KeyK'))o.slash=true;if(K('KeyL')||(!two()&&K('KeyB')))o.bomb=true}
+    if(K('KeyJ'))o.fire=true;if(K('KeyK'))o.slash=true;if(K('KeyL')||(!two()&&K('KeyB')))o.bomb=true;if(K('KeyI'))o.special=true}
   return o;
 }
 let padStartPrev=true;
@@ -367,9 +406,11 @@ function controlPlayer(f,pad,dt){
     if(want.fire||tap.fire||kb.fire||pad.fire)fire(f,.03);
     if(want.slash||tap.slash||kb.slash||pad.slash)slash(f);
     if(want.bomb||tap.bomb||kb.bomb||pad.bomb)throwBomb(f);
+    if(want.special||tap.special||kb.special||pad.special)useWeapon(f);
   }else moveBot(f,0,0,dt);
-  tap.fire=tap.slash=tap.bomb=false;
+  tap.fire=tap.slash=tap.bomb=tap.special=false;
   const bb=document.querySelector(`#btns${pi} .b-bomb`);if(bb)bb.classList.toggle('cool',f.bombCd>0||f.hp<=0);
+  const sb=document.querySelector(`#btns${pi} .b-sp`);if(sb)sb.classList.toggle('cool',(f.wCd>.3)||f.hp<=0);
 }
 
 // ---------- AI ----------
@@ -447,7 +488,7 @@ function aiUpdate(dt){
 function update(dt){
   time+=dt;shake=Math.max(0,shake-dt);
   if(state==='play'||state==='ending'){
-    for(const f of bots){f.gunCd-=dt;f.swordCd-=dt;f.bombCd-=dt;for(const k in f.buff)f.buff[k]-=dt;f.inv-=dt;if(f.swing>0)f.swing-=dt;if(f.spin>0&&f.hp<=0)f.spin+=dt}
+    for(const f of bots){f.gunCd-=dt;f.swordCd-=dt;f.bombCd-=dt;f.wCd-=dt;for(const k in f.buff)f.buff[k]-=dt;f.inv-=dt;if(f.swing>0)f.swing-=dt;if(f.spin>0&&f.hp<=0)f.spin+=dt}
   }
   if(state==='play'){
     const {outs}=readPads();
@@ -460,7 +501,8 @@ function update(dt){
     for(const f of bots){
       if(f.swing>0&&!f.swingHit&&f.hp>0)for(const t of bots){if(t.team===f.team||t.hp<=0)continue;
         const dx=t.x-f.x,dy=t.y-f.y,d=Math.hypot(dx,dy);
-        if(d<f.r+t.r+(f.isBoss?100:58)&&Math.abs(angDiff(f.ang,Math.atan2(dy,dx)))<1.4){f.swingHit=true;hit(t,2*pw(f),f.x,f.y,'ピカーン！');break}}
+        const sk=f.swingKind,reach=sk?sk.reach:(f.isBoss?100:58);
+        if(d<f.r+t.r+reach&&(sk&&sk.full||Math.abs(angDiff(f.ang,Math.atan2(dy,dx)))<1.4)){f.swingHit=true;hit(t,(sk?sk.dmg:2)*pw(f),f.x,f.y,sk&&sk.kb>500?'ドーン！':'ピカーン！',sk&&sk.kb);break}}
     }
   }else if(state==='ending'){
     endTimer-=dt;if(endTimer<=0)showResult();
@@ -469,11 +511,15 @@ function update(dt){
   }
   // たま
   for(const b of bullets){
-    b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
-    if(b.x<0||b.x>W||b.y<TOP-10||b.y>H||inRock(b.x,b.y)){b.life=0;puff(b.x,b.y,b.col);continue}
+    const nx=b.x+b.vx*dt,ny=b.y+b.vy*dt;b.life-=dt;
+    const bad=(x,y)=>x<0||x>W||y<TOP||y>H||inRock(x,y);
+    if(bad(nx,ny)){
+      if(b.bounce>0){b.bounce--;if(bad(nx,b.y))b.vx*=-1;if(bad(b.x,ny))b.vy*=-1;if(!bad(nx,b.y)&&!bad(b.x,ny)){b.vx*=-1;b.vy*=-1}puff(b.x,b.y,b.col);beep(1500,.04,'sine',900,.03)}
+      else{b.x=nx;b.y=ny;b.life=0;puff(b.x,b.y,b.col);continue}
+    }else{b.x=nx;b.y=ny}
     if(state!=='play')continue;
     for(const t of bots){if(t.team===b.owner.team||t.hp<=0||t.inv>0)continue;
-      if(Math.hypot(t.x-b.x,t.y-b.y)<t.r+7){b.life=0;hit(t,pw(b.owner),b.x-b.vx*.05,b.y-b.vy*.05,'ポン！');break}}
+      if(Math.hypot(t.x-b.x,t.y-b.y)<t.r+(b.r||7)){b.life=0;hit(t,(b.dmg||1)*pw(b.owner),b.x-b.vx*.05,b.y-b.vy*.05,'ポン！');break}}
   }
   bullets=bullets.filter(b=>b.life>0);
   for(const b of bombs){
@@ -540,10 +586,10 @@ function drawBot(f){
   const a=f.ang+(f.spin>0?f.spin*14:0);
   // けん
   if(f.swing>0){
-    const p=1-f.swing/.28,ba=a-1.3+2.6*p,L=fr+60;
-    ctx.fillStyle=f.glow+'66';
-    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,L,a-1.3,ba);ctx.closePath();ctx.fill();
-    ctx.save();ctx.rotate(ba);ctx.shadowColor=f.glow;ctx.shadowBlur=18;
+    const sk=f.swingKind,p=1-f.swing/.28,a0=sk&&sk.full?a:a-1.3,ba=sk&&sk.full?a+Math.PI*2*p:a-1.3+2.6*p,L=fr+(sk?sk.reach+2:60),gc=sk?sk.col:f.glow;
+    ctx.fillStyle=gc+'66';
+    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,L,a0,ba);ctx.closePath();ctx.fill();
+    ctx.save();ctx.rotate(ba);ctx.shadowColor=gc;ctx.shadowBlur=18;
     ctx.strokeStyle='#fff';ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(fr*.6,0);ctx.lineTo(L,0);ctx.stroke();ctx.restore();
   }else{
     ctx.save();ctx.rotate(a+2.3);ctx.strokeStyle=f.glow;ctx.lineWidth=6;ctx.lineCap='round';
@@ -568,6 +614,7 @@ function drawBot(f){
   else{ctx.fillStyle='#17242b';for(const sx of [-9,9]){ctx.beginPath();ctx.arc(sx+ex,-fr+20+ey,4.5,0,Math.PI*2);ctx.fill()}
     if(f.isAI){ctx.strokeStyle='#17242b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-15,-fr+11);ctx.lineTo(-4,-fr+14);ctx.moveTo(15,-fr+11);ctx.lineTo(4,-fr+14);ctx.stroke()}}
   ctx.fillStyle='#fff9';ctx.fillRect(-8,fr*.35,16,5);
+  if(f.buff.frozen>0){ctx.globalAlpha=.55;ctx.fillStyle='#bdf0ff';rr(-fr-4,-fr-4,fr*2+8,fr*2+8,14);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#fff';star(-12,-fr+4,6);star(14,6,5)}
   ctx.restore();
   // なまえ・アイテムの のこり じかん
   if(!f.isAI){
@@ -602,13 +649,13 @@ function draw(){
   drawFloor();
   if(bots.length){
     for(const b of bullets){ctx.save();ctx.shadowColor=b.col;ctx.shadowBlur=14;ctx.fillStyle='#fff';
-      ctx.beginPath();ctx.arc(b.x,b.y,7,0,Math.PI*2);ctx.fill();ctx.fillStyle=b.col;ctx.beginPath();ctx.arc(b.x,b.y,4,0,Math.PI*2);ctx.fill();ctx.restore()}
+      const br=b.r||7;ctx.beginPath();ctx.arc(b.x,b.y,br,0,Math.PI*2);ctx.fill();ctx.fillStyle=b.col;ctx.beginPath();ctx.arc(b.x,b.y,br*.6,0,Math.PI*2);ctx.fill();ctx.restore()}
     for(const b of bombs){
-      if(b.t>=b.flight){const pulse=.25+.15*Math.sin(time*18);ctx.fillStyle=`rgba(255,80,60,${pulse})`;ctx.beginPath();ctx.arc(b.tx,b.ty,BOOM_R,0,Math.PI*2);ctx.fill();
+      if(b.t>=b.flight){const pulse=.25+.15*Math.sin(time*18);ctx.fillStyle=`rgba(255,80,60,${pulse})`;ctx.beginPath();ctx.arc(b.tx,b.ty,b.R||BOOM_R,0,Math.PI*2);ctx.fill();
         ctx.strokeStyle='#ff6a5a';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.stroke();ctx.setLineDash([])}
       ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(b.x,b.y+12,14,6,0,0,Math.PI*2);ctx.fill();
       const by=b.y-b.z,blink=b.t>=b.flight&&b.fuse<.6&&Math.floor(time*16)%2;
-      ctx.fillStyle=blink?'#e2483d':'#2a2a35';ctx.beginPath();ctx.arc(b.x,by,15,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=blink?'#e2483d':(b.col||'#2a2a35');ctx.beginPath();ctx.arc(b.x,by,15,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle=b.owner.col;ctx.lineWidth=3;ctx.stroke();
       ctx.fillStyle='#fff8';ctx.beginPath();ctx.arc(b.x-5,by-5,4,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle='#c9a46a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.x+6,by-12);ctx.quadraticCurveTo(b.x+12,by-22,b.x+16,by-20);ctx.stroke();
@@ -617,10 +664,10 @@ function draw(){
     drawDrops();
     for(const f of bots)if(f.hp<=0)drawBot(f);
     for(const f of bots)if(f.hp>0)drawBot(f);
-    for(const o of booms){const k=o.t/.5;ctx.globalAlpha=1-k;
-      ctx.fillStyle='#ffe24a';ctx.beginPath();ctx.arc(o.x,o.y,BOOM_R*(.4+.7*k),0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(o.x,o.y,BOOM_R*(.25+.4*k),0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='#ff9b3d';ctx.lineWidth=8;ctx.beginPath();ctx.arc(o.x,o.y,BOOM_R*(.5+.8*k),0,Math.PI*2);ctx.stroke()}
+    for(const o of booms){const k=o.t/.5,R0=o.R||BOOM_R;ctx.globalAlpha=1-k;
+      ctx.fillStyle=o.ice?'#9fe8ff':'#ffe24a';ctx.beginPath();ctx.arc(o.x,o.y,R0*(.4+.7*k),0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(o.x,o.y,R0*(.25+.4*k),0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle=o.ice?'#3db8ff':'#ff9b3d';ctx.lineWidth=8;ctx.beginPath();ctx.arc(o.x,o.y,R0*(.5+.8*k),0,Math.PI*2);ctx.stroke()}
     ctx.globalAlpha=1;
     for(const q of parts){ctx.globalAlpha=clamp(q.life*2,0,1);ctx.fillStyle=q.col;star(q.x,q.y,6)}
     ctx.globalAlpha=1;
@@ -654,6 +701,8 @@ function startGame(){
   if(cpu&&cpu.isBoss)texts.push({x:cpu.x,y:cpu.y-90,txt:'キングロボが あらわれた！',life:2.2});
   if(mode==='vs')texts.push({x:W/2,y:(TOP+H)/2,txt:'よーい、スタート！',life:1.5});
   $('title').hidden=true;$('result').hidden=true;$('btns0').hidden=false;$('btns1').hidden=!two();
+  for(const p of players){const b=document.querySelector(`#btns${p.pi} .b-sp`);b.hidden=!p.weapon;
+    if(p.weapon){b.innerHTML='';b.append(p.weapon.look);const sm=document.createElement('small');sm.textContent=p.weapon.name;b.appendChild(sm);b.style.setProperty('--wc',p.weapon.col)}}
   sticks[0].id=sticks[1].id=null;beep(523,.12);setTimeout(()=>beep(784,.18),120);
 }
 function showResult(){
@@ -695,6 +744,72 @@ for(let i=0;i<STAGES.length;i++){const b=document.createElement('button');b.clas
   b.addEventListener('click',()=>{stageIdx=i;markStage();spawn()});$('stages').appendChild(b)}
 function markStage(){[...$('stages').children].forEach((b,i)=>b.classList.toggle('on',i===stageIdx))}
 markStage();
+
+// ---------- じぶんだけの ぶき ----------
+const WTYPES={
+  beam:{icon:'🔫',label:'ビーム',sp:[['big','おおきい たま'],['spread','5ほう いっぺんに'],['fast','れんしゃ'],['bounce','はねかえる']]},
+  sword:{icon:'⚔️',label:'けん',sp:[['long','ながーい'],['spin','ぐるっと かいてん'],['push','ふっとばす']]},
+  throw:{icon:'💣',label:'なげる',sp:[['big','だいばくはつ'],['triple','3こ なげ'],['ice','こおらせる']]},
+};
+const WLOOKS=['🪄','🔱','🏹','🪃','🔨','🌟','🍭','🎸','🐟','🦴','🌂','🥖','🔫','⚔️','💣','🧸'];
+const WCOLS=['#ff4d6d','#ff9b3d','#ffd23a','#3ddc84','#3db8ff','#b36bff'];
+let myWeapons=[{look:'🪄',type:'beam',sp:'bounce',col:'#b36bff',name:'はねかえりステッキ'}],equip=[0,0];
+try{const v=JSON.parse(localStorage.getItem('roboWeapons'));
+  if(v&&Array.isArray(v.list)){myWeapons=v.list.filter(w=>w&&WLOOKS.includes(w.look)&&WTYPES[w.type]&&WTYPES[w.type].sp.some(q=>q[0]===w.sp)&&WCOLS.includes(w.col)).slice(0,3).map(w=>({look:w.look,type:w.type,sp:w.sp,col:w.col,name:String(w.name||'').slice(0,10)||'ふしぎな ぶき'}));
+    equip=[0,1].map(i=>Number.isInteger(v.equip&&v.equip[i])&&v.equip[i]<myWeapons.length?v.equip[i]:-1)}}catch(e){}
+function saveWeapons(){try{localStorage.setItem('roboWeapons',JSON.stringify({list:myWeapons,equip}))}catch(e){}}
+let wpick={type:'beam',sp:'big',look:'🌟',col:'#ffd23a'};
+function renderWMaker(){
+  const box=$('myWeapons');box.innerHTML='';
+  if(!myWeapons.length)box.textContent='まだ ないよ';
+  myWeapons.forEach((w,i)=>{const d=document.createElement('div');d.className='mine';d.style.borderColor=w.col;
+    const t=WTYPES[w.type],spl=t.sp.find(q=>q[0]===w.sp)[1];
+    d.innerHTML='<b></b><span></span>';d.querySelector('b').textContent=w.look;d.querySelector('span').textContent=w.name+'（'+t.icon+spl+'）';
+    for(const pi of [0,1]){const e=document.createElement('button');e.className='eq'+(pi?' p2':'')+(equip[pi]===i?' on':'');e.textContent=pi?'2P':'1P';
+      e.addEventListener('click',()=>{equip[pi]=equip[pi]===i?-1:i;saveWeapons();renderWMaker()});d.appendChild(e)}
+    const x=document.createElement('button');x.textContent='✖';x.addEventListener('click',()=>{myWeapons.splice(i,1);equip=equip.map(q=>q===i?-1:q>i?q-1:q);saveWeapons();renderWMaker()});d.appendChild(x);box.appendChild(d)});
+  const full=myWeapons.length>=3;$('weditor').hidden=full;$('wfull').hidden=!full;$('eqHelp').hidden=!myWeapons.length;
+  const mk=(id,list,cur,set,txt)=>{$(id).innerHTML='';for(const v of list){const b=document.createElement('button');txt(b,v);b.classList.toggle('on',cur===(Array.isArray(v)?v[0]:v));b.addEventListener('click',()=>{set(Array.isArray(v)?v[0]:v);renderWMaker()});$(id).appendChild(b)}};
+  mk('wtypes',Object.keys(WTYPES).map(k=>[k]),wpick.type,v=>{wpick.type=v;wpick.sp=WTYPES[v].sp[0][0]},(b,v)=>b.textContent=WTYPES[v[0]].icon+' '+WTYPES[v[0]].label);
+  mk('wspecials',WTYPES[wpick.type].sp,wpick.sp,v=>wpick.sp=v,(b,v)=>b.textContent='✨ '+v[1]);
+  mk('wlooks',WLOOKS,wpick.look,v=>wpick.look=v,(b,v)=>b.textContent=v);
+  mk('wcols',WCOLS,wpick.col,v=>wpick.col=v,(b,v)=>{b.style.background=v});
+}
+$('openWMaker').addEventListener('click',()=>{$('title').hidden=true;$('wmaker').hidden=false;$('wname').value='';renderWMaker()});
+$('wmakerBack').addEventListener('click',()=>{$('wmaker').hidden=true;$('title').hidden=false});
+$('saveWeapon').addEventListener('click',()=>{
+  const name=($('wname').value.trim()||'ふしぎな ぶき').slice(0,10);
+  myWeapons.push({...wpick,name});
+  for(const pi of [0,1])if(equip[pi]<0)equip[pi]=myWeapons.length-1;
+  saveWeapons();$('wname').value='';renderWMaker();
+  beep(523,.1);setTimeout(()=>beep(784,.1),90);setTimeout(()=>beep(1047,.15),180);
+});
+function useWeapon(f){
+  const w=f.weapon;if(!w||f.wCd>0||f.swing>0)return;
+  const target=nearestEnemy(f);let a=f.ang;
+  if(target){const ta=Math.atan2(target.y-f.y,target.x-f.x);if(Math.abs(angDiff(a,ta))<.5)a=ta}
+  const shot=(aa,o)=>bullets.push({x:f.x+Math.cos(aa)*(f.r+16),y:f.y+Math.sin(aa)*(f.r+16),vx:Math.cos(aa)*o.sp,vy:Math.sin(aa)*o.sp,owner:f,life:o.life||2.2,col:w.col,r:o.r||7,dmg:o.dmg||1,bounce:o.bounce||0});
+  if(w.type==='beam'){
+    if(w.sp==='big'){f.wCd=.6;shot(a,{sp:380,r:16,dmg:2})}
+    else if(w.sp==='spread'){f.wCd=.7;for(const d of [-.5,-.25,0,.25,.5])shot(a+d,{sp:480})}
+    else if(w.sp==='fast'){f.wCd=.12;shot(a+(Math.random()-.5)*.12,{sp:850,r:5})}
+    else{f.wCd=.45;shot(a,{sp:520,bounce:4,life:3.5})}
+    beep(w.sp==='big'?300:1100,.1,'square',w.sp==='big'?150:700,.05);
+  }else if(w.type==='sword'){
+    f.swing=.28;f.swingHit=false;f.wCd=w.sp==='spin'?.9:.6;
+    f.swingKind={long:{reach:120,full:false,kb:360,dmg:2},spin:{reach:70,full:true,kb:420,dmg:2},push:{reach:58,full:false,kb:1000,dmg:2}}[w.sp];
+    f.swingKind.col=w.col;
+    beep(250,.22,'sawtooth',1400,.06);
+  }else{
+    f.wCd=w.sp==='triple'?3:2.6;
+    let dist=230;if(target){const td=Math.hypot(target.x-f.x,target.y-f.y);if(Math.abs(angDiff(f.ang,Math.atan2(target.y-f.y,target.x-f.x)))<.6&&td<420)dist=clamp(td,100,420)}
+    const offs=w.sp==='triple'?[-.35,0,.35]:[0];
+    for(const d of offs){const tx=clamp(f.x+Math.cos(a+d)*dist,20,W-20),ty=clamp(f.y+Math.sin(a+d)*dist,TOP+20,H-20);
+      bombs.push({sx:f.x,sy:f.y,x:f.x,y:f.y,tx,ty,t:0,flight:.65,fuse:1.3,z:0,owner:f,col:w.col,R:w.sp==='big'?160:BOOM_R,dmg:w.sp==='big'?3:w.sp==='ice'?2:3,ice:w.sp==='ice'})}
+    beep(400,.25,'sine',900,.06);
+  }
+  if(w.sp!=='fast')texts.push({x:f.x,y:f.y-f.r-20,txt:w.look+' '+w.name+'！',life:.7});
+}
 
 // ---------- じぶんだけの アイテム ----------
 const POWERS=[
