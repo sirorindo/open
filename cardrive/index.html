@@ -15,12 +15,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #left{left:16px}#right{right:16px}
 button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:16px;background:var(--panel);color:var(--ink);touch-action:none}
 .pad button{width:80px;height:72px;font-size:18px;padding:0;white-space:nowrap}
+#toMenu{position:absolute;right:16px;bottom:168px;font-size:15px;padding:6px 12px;white-space:nowrap}
+@media (max-width:700px){#toMenu{bottom:220px}}
 #horn{position:absolute;right:16px;bottom:100px;width:100px;height:56px;padding:0;white-space:nowrap}
 #act{position:absolute;left:16px;bottom:100px;width:172px;height:56px;padding:0;white-space:nowrap;background:#ffe24a}
 #place{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);background:#fffdf4e6;border:3px solid var(--ink);border-radius:12px;padding:6px 16px;font-size:20px;font-weight:700;white-space:nowrap;pointer-events:none}
 @media (max-width:700px){#place{bottom:170px;font-size:16px}}
 #help{position:absolute;top:10px;left:10px;background:#fffdf4e6;border:3px solid var(--ink);border-radius:12px;padding:6px 12px;font-size:14px;line-height:1.6;pointer-events:none;display:grid;grid-template-columns:auto auto;column-gap:14px}
-@media (max-width:700px){#help{top:64px;font-size:12px}}
+@media (max-width:900px){#help{top:64px}}
+@media (max-width:700px){#help{font-size:12px}}
 .sheet{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-start;background:#0007;padding:16px}
 /* ボタンがミニカーを置く点線の枠にかからないよう、横向きは左、縦向きは下に寄せる */
 .sheet .card{max-width:min(470px,calc(50vw - 125px))}
@@ -48,6 +51,7 @@ button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:16
 <div class="pad" id="left"><button data-k="l" aria-label="ひだり">◀</button><button data-k="r" aria-label="みぎ">▶</button></div>
 <div class="pad" id="right"><button data-k="b">バック</button><button data-k="f">すすむ</button></div>
 <button id="horn">プップー</button>
+<button id="toMenu" hidden>◀ モードえらび（OPTIONS）</button>
 <button id="act" data-k="a" hidden></button>
 <div id="place" hidden></div>
 <div class="sheet" id="start"><div class="card">
@@ -109,7 +113,7 @@ function enter(){
  begin();
 }
 function begin(){
- sound();car={x:0,y:0,a:0,v:0};items=[];pops=[];fire=thief=cargo=drop=null;held=spray=siren=false;
+ sound();$("toMenu").hidden=false;car={x:0,y:0,a:0,v:0};items=[];pops=[];fire=thief=cargo=drop=null;held=spray=siren=false;
  setup();state="play";$("start").hidden=true;
  const j=mode==="job";$("act").hidden=$("helpKey").hidden=$("helpAct").hidden=!j;
  $("place").hidden=!j;
@@ -118,7 +122,7 @@ function begin(){
 }
 function setup(){if(mode==="item")spawn();if(mode==="job")({fire:newFire,police:newThief,crane:newCargo})[job]()}
 function next(){if(mode==="goal")gi=(gi+1)%goals.length;else setup();state="play";$("clear").hidden=true}
-function menu(){state="start";sheetAt=last;spray=siren=false;$("clear").hidden=true;$("start").hidden=false;showSet("modes")}
+function menu(){state="start";sheetAt=last;spray=siren=false;["toMenu","act","place","helpKey","helpAct"].forEach(k=>$(k).hidden=true);$("clear").hidden=true;$("start").hidden=false;showSet("modes")}
 function clear(msg,sc){state="clear";sheetAt=last;spray=siren=false;$("msg").textContent=msg;$("score").textContent=sc||"";$("next").textContent=(mode==="goal"?"つぎへ":"もういちど")+"（OPTIONS）";$("clear").hidden=false;[523,659,784,1047].forEach((f,k)=>beep(f,k*.14,.18))}
 // 画面が出た直後の連打で次へ進まないよう、少し待つ
 const ready=()=>last-sheetAt>700;
@@ -169,7 +173,7 @@ function nextLeg(){
 function newCargo(){cargo=roadPoint(700);do drop=roadPoint(0);while(Math.hypot(drop.x-cargo.x,drop.y-cargo.y)<1500);held=false}
 
 // ---- 入力 ----
-$("next").onclick=next;$("menu").onclick=menu;$("back").onclick=()=>showSet("modes");
+$("next").onclick=next;$("menu").onclick=menu;$("toMenu").onclick=menu;$("back").onclick=()=>showSet("modes");
 document.querySelectorAll("#modes .mode").forEach((b,i)=>b.onclick=()=>{menuSet="modes";pick(i);enter()});
 document.querySelectorAll("#jobs .mode").forEach((b,i)=>b.onclick=()=>{menuSet="jobs";pick(i);enter()});
 $("horn").onpointerdown=horn;
@@ -180,7 +184,8 @@ document.querySelectorAll("[data-k]").forEach(b=>{
 const map={ArrowLeft:"l",ArrowRight:"r",ArrowUp:"f",ArrowDown:"b"," ":"a"};
 onkeydown=e=>{if(map[e.key])keys[map[e.key]]=1;if(e.key===" "&&!e.repeat)tapA=1;
  if(state==="start"){if(e.key==="ArrowLeft")pick(sel-1);if(e.key==="ArrowRight")pick(sel+1);if(e.key==="Enter")enter();if(e.key==="Escape"&&menuSet==="jobs")showSet("modes")}
- else if(state==="clear"&&ready()){if(e.key==="Enter")next();if(e.key==="Escape")menu()}};
+ else if(state==="clear"&&ready()){if(e.key==="Enter")next();if(e.key==="Escape")menu()}
+ else if(state==="play"&&e.key==="Escape")menu()};
 onkeyup=e=>{if(map[e.key])keys[map[e.key]]=0};
 document.addEventListener("contextmenu",e=>e.preventDefault());
 
@@ -196,6 +201,7 @@ function input(){
   const ax=p.axes[0]||0;
   if(state==="start"){if(down(14)||(ax<-.6&&prevAx>=-.6))pick(sel-1);if(down(15)||(ax>.6&&prevAx<=.6))pick(sel+1);if(ready()&&(down(9)||down(0)))enter();if(down(3)&&menuSet==="jobs")showSet("modes")}
   else if(state==="clear"&&ready()){if(down(9)||down(0))next();if(down(3))menu()}
+  else if(state==="play"&&down(9))menu();
   prev=p.buttons.map(x=>x.pressed);prevAx=ax;
  }
  return{steer:Math.max(-1,Math.min(1,steer)),gas,back,act,actDown};
@@ -340,7 +346,7 @@ function draw(){
  if(mode==="item"){t=items.reduce((b,it)=>!b||Math.hypot(it.x-car.x,it.y-car.y)<Math.hypot(b.x-car.x,b.y-car.y)?it:b,null);msg=score+" ポイント　のこり "+items.length}
  if(mode==="job"){
   if(job==="fire"&&fire){t=fire;msg=Math.hypot(fire.x-car.x,fire.y-car.y)<FIRE_R?"△で みずを かけよう":"かじだ！ げんばへ いそげ"}
-  if(job==="police"&&thief){t=thief;msg=siren?"サイレンで どろぼうが おそく なった！":"どろぼうを つかまえろ！"}
+  if(job==="police"&&thief){t=thief;msg=siren?"どろぼうが おそく なった！":"どろぼうを つかまえろ！"}
   if(job==="crane"&&cargo){const h=hook();t=held?drop:cargo;msg=held?(Math.hypot(drop.x-h.x,drop.y-h.y)<CRANE_R?"△で おろそう":"おく ばしょへ はこぼう"):(Math.hypot(cargo.x-h.x,cargo.y-h.y)<CRANE_R?"△で つかもう":"にもつを とりに いこう")}
  }
  $("hud").textContent=msg;
