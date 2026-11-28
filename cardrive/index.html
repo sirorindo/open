@@ -16,20 +16,22 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:16px;background:var(--panel);color:var(--ink);touch-action:none}
 .pad button{width:80px;height:72px;font-size:18px;padding:0;white-space:nowrap}
 #horn{position:absolute;right:16px;bottom:100px;width:100px;height:56px;padding:0;white-space:nowrap}
+#act{position:absolute;left:16px;bottom:100px;width:172px;height:56px;padding:0;white-space:nowrap;background:#ffe24a}
 #help{position:absolute;top:10px;left:10px;background:#fffdf4e6;border:3px solid var(--ink);border-radius:12px;padding:6px 12px;font-size:14px;line-height:1.6;pointer-events:none;display:grid;grid-template-columns:auto auto;column-gap:14px}
 @media (max-width:700px){#help{top:64px;font-size:12px}}
 .sheet{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-start;background:#0007;padding:16px}
 /* ボタンがミニカーを置く点線の枠にかからないよう、横向きは左、縦向きは下に寄せる */
-.sheet .card{max-width:min(420px,calc(50vw - 125px))}
-@media (orientation:portrait){.sheet{align-items:flex-end;justify-content:center}.sheet .card{max-width:420px}}
-.card{background:var(--panel);border-radius:20px;padding:20px 24px;text-align:center;max-width:420px;line-height:1.7}
+.sheet .card{max-width:min(470px,calc(50vw - 125px))}
+@media (orientation:portrait){.sheet{align-items:flex-end;justify-content:center}.sheet .card{max-width:470px}}
+.card{background:var(--panel);border-radius:20px;padding:20px 24px;text-align:center;line-height:1.7}
 .card h1{margin:0 0 8px;font-size:28px}
 .card button{padding:10px 28px;font-size:22px;background:var(--go);color:#fff;margin-top:8px}
-.card .modes{display:flex;gap:10px;justify-content:center}
-.card button.mode{background:var(--panel);color:var(--ink);font-size:20px;padding:10px 14px;line-height:1.3}
-.card button.mode small{display:block;font-size:13px;font-weight:400}
+.card .modes{display:flex;gap:8px;justify-content:center}
+.card button.mode{background:var(--panel);color:var(--ink);font-size:18px;padding:8px 10px;line-height:1.3;flex:1}
+.card button.mode small{display:block;font-size:12px;font-weight:400}
 .card button.mode.on{background:var(--go);color:#fff;outline:4px solid #ffe24a}
 .card button.sub{background:var(--panel);color:var(--ink);font-size:16px;padding:8px 14px}
+#jobs button.mode{font-size:15px;padding:8px 4px;white-space:nowrap}
 #score{font-size:22px;font-weight:700}
 </style>
 <canvas id="c"></canvas>
@@ -39,19 +41,28 @@ button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:16
 <b>R2 か ×</b><span>すすむ</span>
 <b>L2 か □</b><span>バック</span>
 <b>○</b><span>クラクション</span>
+<b id="helpKey" hidden>△</b><span id="helpAct" hidden></span>
 </div>
 <div class="pad" id="left"><button data-k="l" aria-label="ひだり">◀</button><button data-k="r" aria-label="みぎ">▶</button></div>
 <div class="pad" id="right"><button data-k="b">バック</button><button data-k="f">すすむ</button></div>
 <button id="horn">プップー</button>
+<button id="act" data-k="a" hidden></button>
 <div class="sheet" id="start"><div class="card">
-<h1>ミニカーでおでかけ</h1>
-まんなかの点線にミニカーをおいてね<br>
-<small id="status">コントローラは、ボタンを1回おすと認識します</small>
-<div class="modes">
+<h1 id="title">ミニカーでおでかけ</h1>
+<div id="lead">まんなかの点線にミニカーをおいてね<br>
+<small id="status">コントローラは、ボタンを1回おすと認識します</small></div>
+<div class="modes" id="modes">
 <button class="mode on" data-m="goal">もくてきち<small>たてものに いこう</small></button>
 <button class="mode" data-m="item">アイテム<small>あつめて ポイント</small></button>
+<button class="mode" data-m="job">おしごと<small>はたらく くるま</small></button>
+</div>
+<div class="modes" id="jobs" hidden>
+<button class="mode on" data-j="fire">しょうぼうしゃ<small>かじを けす</small></button>
+<button class="mode" data-j="police">パトカー<small>どろぼう たいほ</small></button>
+<button class="mode" data-j="crane">クレーンしゃ<small>にもつを はこぶ</small></button>
 </div>
 <small>← → で えらんで、× か OPTIONS で しゅっぱつ</small>
+<div id="backWrap" hidden><button id="back" class="sub">もどる（△）</button></div>
 </div></div>
 <div class="sheet" id="clear" hidden><div class="card"><h1 id="msg"></h1><div id="score"></div><button id="next">つぎへ（OPTIONS）</button><br><button id="menu" class="sub">モードをえらぶ（△）</button></div></div>
 <script>
@@ -63,64 +74,126 @@ const goals=[
  {name:"ガソリンスタンド",x:1500,y:1000,h:true,color:"#f08c1e"}];
 const $=id=>document.getElementById(id);
 const cv=$("c"),g=cv.getContext("2d");
-let W,Hh,car={x:0,y:0,a:0,v:0},gi=0,state="start",keys={},prev=[],prevAx=0,ac,engine,gain,last=0;
-// モード: goal=目的地に行く、item=道路のアイテムを集めてポイント
-const MODES=["goal","item"],ITEMS=20,BIG=4;
-let mode="goal",sel=0,items=[],score=0,pops=[];
+let W,Hh,car={x:0,y:0,a:0,v:0},gi=0,state="start",keys={},prev=[],prevAx=0,prevPadAct=0,tapA=0,ac,engine,gain,last=0,sheetAt=0;
+// モード: goal=目的地に行く、item=道路のアイテムを集めてポイント、job=おしごと（しょうぼうしゃ・パトカー・クレーンしゃ）
+const MODES=["goal","item","job"],JOBS=["fire","police","crane"],ITEMS=20,BIG=4;
+const ACT={fire:["みずを かける","△ みず"],police:["サイレン","△ サイレン"],crane:["つかむ・はなす","△ つかむ"]};
+let mode="goal",job="fire",menuSet="modes",sel=0,items=[],score=0,pops=[];
+let fire=null,spray=false,thief=null,siren=false,cargo=null,drop=null,held=false;
 function size(){const d=devicePixelRatio||1;W=cv.clientWidth;Hh=cv.clientHeight;cv.width=W*d;cv.height=Hh*d;g.setTransform(d,0,0,d,0,0)}
 addEventListener("resize",size);size();
 
+let sirenO,sirenG,waterG;
 function sound(){
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
- if(!engine){engine=ac.createOscillator();gain=ac.createGain();engine.type="sawtooth";gain.gain.value=0;engine.connect(gain).connect(ac.destination);engine.start()}}catch(e){}
+ if(!engine){engine=ac.createOscillator();gain=ac.createGain();engine.type="sawtooth";gain.gain.value=0;engine.connect(gain).connect(ac.destination);engine.start();
+  sirenO=ac.createOscillator();sirenG=ac.createGain();sirenO.type="triangle";sirenG.gain.value=0;sirenO.connect(sirenG).connect(ac.destination);sirenO.start();
+  // 放水の「シャー」という音（ノイズ）
+  const buf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=buf.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=Math.random()*2-1;
+  const ns=ac.createBufferSource(),f=ac.createBiquadFilter();ns.buffer=buf;ns.loop=true;f.type="highpass";f.frequency.value=1500;waterG=ac.createGain();waterG.gain.value=0;ns.connect(f).connect(waterG).connect(ac.destination);ns.start()}}catch(e){}
 }
 function beep(f,t,d){if(!ac)return;const o=ac.createOscillator(),v=ac.createGain();o.type="square";o.frequency.value=f;v.gain.value=.08;o.connect(v).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+d)}
 function horn(){beep(420,0,.15);beep(420,.22,.3)}
 
-function pick(k){sel=k;document.querySelectorAll(".mode").forEach((b,i)=>b.classList.toggle("on",i===sel))}
-function begin(){sound();mode=MODES[sel];car={x:0,y:0,a:0,v:0};items=[];pops=[];if(mode==="item")spawn();state="play";$("start").hidden=true;navigator.wakeLock?.request("screen").catch(()=>{})}
-function next(){if(mode==="goal")gi=(gi+1)%goals.length;else spawn();state="play";$("clear").hidden=true}
-function menu(){state="start";$("clear").hidden=true;$("start").hidden=false}
-function clear(msg,sc){state="clear";$("msg").textContent=msg;$("score").textContent=sc||"";$("next").textContent=(mode==="goal"?"つぎへ":"もういちど")+"（OPTIONS）";$("clear").hidden=false;[523,659,784,1047].forEach((f,k)=>beep(f,k*.14,.18))}
+// ---- メニュー ----
+const btns=()=>[...document.querySelectorAll(menuSet==="modes"?"#modes .mode":"#jobs .mode")];
+function pick(k){const b=btns();sel=Math.max(0,Math.min(b.length-1,k));b.forEach((x,i)=>x.classList.toggle("on",i===sel))}
+function showSet(s){menuSet=s;$("modes").hidden=s!=="modes";$("jobs").hidden=s!=="jobs";$("backWrap").hidden=s!=="jobs";$("lead").hidden=s==="jobs";$("title").textContent=s==="jobs"?"どの くるまで はたらく？":"ミニカーでおでかけ";pick(s==="jobs"?JOBS.indexOf(job):MODES.indexOf(mode))}
+function enter(){
+ if(menuSet==="modes"){if(MODES[sel]==="job"){mode="job";sheetAt=last;showSet("jobs");return}mode=MODES[sel]}
+ else{mode="job";job=JOBS[sel]}
+ begin();
+}
+function begin(){
+ sound();car={x:0,y:0,a:0,v:0};items=[];pops=[];fire=thief=cargo=drop=null;held=spray=siren=false;
+ setup();state="play";$("start").hidden=true;
+ const j=mode==="job";$("act").hidden=$("helpKey").hidden=$("helpAct").hidden=!j;
+ if(j){$("helpAct").textContent=ACT[job][0];$("act").textContent=ACT[job][1]}
+ navigator.wakeLock?.request("screen").catch(()=>{});
+}
+function setup(){if(mode==="item")spawn();if(mode==="job")({fire:newFire,police:newThief,crane:newCargo})[job]()}
+function next(){if(mode==="goal")gi=(gi+1)%goals.length;else setup();state="play";$("clear").hidden=true}
+function menu(){state="start";sheetAt=last;spray=siren=false;$("clear").hidden=true;$("start").hidden=false;showSet("modes")}
+function clear(msg,sc){state="clear";sheetAt=last;spray=siren=false;$("msg").textContent=msg;$("score").textContent=sc||"";$("next").textContent=(mode==="goal"?"つぎへ":"もういちど")+"（OPTIONS）";$("clear").hidden=false;[523,659,784,1047].forEach((f,k)=>beep(f,k*.14,.18))}
+// 画面が出た直後の連打で次へ進まないよう、少し待つ
+const ready=()=>last-sheetAt>700;
+
+// 道路の上のランダムな地点
+function roadPoint(minFromCar){
+ for(let n=0;n<5000;n++){
+  const k=Math.floor(Math.random()*(2*N+1))-N,along=(Math.random()*2-1)*(LIM+H-120),across=(Math.random()*2-1)*(H-100),v=Math.random()<.5;
+  const x=v?k*P+across:along,y=v?along:k*P+across;
+  if(onRoad(x,y)&&Math.hypot(x-car.x,y-car.y)>=minFromCar)return{x,y};
+ }
+ return{x:0,y:-P};
+}
 // 道路の上にアイテムをばらまく（大きい★は5ポイント、コインは1ポイント）
 function spawn(){
  items=[];score=0;pops=[];let n=0;
  while(items.length<ITEMS&&n++<5000){
-  const k=Math.floor(Math.random()*(2*N+1))-N,along=(Math.random()*2-1)*(LIM+H-120),across=(Math.random()*2-1)*(H-100),v=Math.random()<.5;
-  const x=v?k*P+across:along,y=v?along:k*P+across;
-  if(!onRoad(x,y)||Math.hypot(x-car.x,y-car.y)<500||items.some(it=>Math.hypot(it.x-x,it.y-y)<300))continue;
-  items.push({x,y,big:items.length<BIG});
+  const p=roadPoint(500);
+  if(items.some(it=>Math.hypot(it.x-p.x,it.y-p.y)<300))continue;
+  items.push({x:p.x,y:p.y,big:items.length<BIG});
  }
 }
-document.querySelectorAll(".mode").forEach((b,i)=>b.onclick=()=>{pick(i);begin()});
-$("next").onclick=next;$("menu").onclick=menu;
+// 家（木でない区画）の中から火事の場所を選ぶ
+function houses(){
+ const r=[];
+ for(let i=-N;i<N;i++)for(let j=-N;j<N;j++)for(let a=0;a<2;a++)for(let b=0;b<2;b++){
+  const x=i*P+280+a*240,y=j*P+280+b*240,n=Math.abs(i*7+j*13+a*3+b*5);
+  if(n%4&&!goals.some(t=>Math.hypot(t.x-x-90,t.y-y-90)<500))r.push({x:x+90,y:y+90});
+ }
+ return r;
+}
+function newFire(){const h=houses().filter(p=>Math.hypot(p.x-car.x,p.y-car.y)>1200);const p=h[Math.floor(Math.random()*h.length)];fire={x:p.x,y:p.y,hp:1}}
+// どろぼうは交差点から交差点へ走る
+function newThief(){
+ let i,j;do{i=Math.floor(Math.random()*(2*N+1))-N;j=Math.floor(Math.random()*(2*N+1))-N}while(Math.hypot(i*P-car.x,j*P-car.y)<1900);
+ thief={x:i*P,y:j*P,fi:i,fj:j,ti:i,tj:j,a:0};nextLeg();
+}
+function nextLeg(){
+ const t=thief;t.fi=t.ti;t.fj=t.tj;
+ let opts=[[1,0],[-1,0],[0,1],[0,-1]].map(([di,dj])=>[t.fi+di,t.fj+dj]).filter(([i,j])=>Math.abs(i)<=N&&Math.abs(j)<=N);
+ const back=t.pi!==undefined?opts.filter(([i,j])=>!(i===t.pi&&j===t.pj)):opts;if(back.length)opts=back;
+ // パトカーが近いと、遠ざかる道を選びやすい
+ const near=Math.hypot(t.x-car.x,t.y-car.y)<1300;
+ opts.sort((p,q)=>Math.hypot(q[0]*P-car.x,q[1]*P-car.y)-Math.hypot(p[0]*P-car.x,p[1]*P-car.y));
+ const [ni,nj]=near&&Math.random()<.75?opts[0]:opts[Math.floor(Math.random()*opts.length)];
+ t.pi=t.fi;t.pj=t.fj;t.ti=ni;t.tj=nj;
+}
+function newCargo(){cargo=roadPoint(700);do drop=roadPoint(0);while(Math.hypot(drop.x-cargo.x,drop.y-cargo.y)<1500);held=false}
+
+// ---- 入力 ----
+$("next").onclick=next;$("menu").onclick=menu;$("back").onclick=()=>showSet("modes");
+document.querySelectorAll("#modes .mode").forEach((b,i)=>b.onclick=()=>{menuSet="modes";pick(i);enter()});
+document.querySelectorAll("#jobs .mode").forEach((b,i)=>b.onclick=()=>{menuSet="jobs";pick(i);enter()});
 $("horn").onpointerdown=horn;
 document.querySelectorAll("[data-k]").forEach(b=>{
- b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[b.dataset.k]=1};
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[b.dataset.k]=1;if(b.dataset.k==="a")tapA=1};
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[b.dataset.k]=0;
 });
-const map={ArrowLeft:"l",ArrowRight:"r",ArrowUp:"f",ArrowDown:"b"};
-onkeydown=e=>{if(map[e.key])keys[map[e.key]]=1;
- if(state==="start"){if(e.key==="ArrowLeft")pick(0);if(e.key==="ArrowRight")pick(1);if(e.key==="Enter")begin()}
- else if(state==="clear"){if(e.key==="Enter")next();if(e.key==="Escape")menu()}};onkeyup=e=>{if(map[e.key])keys[map[e.key]]=0};
+const map={ArrowLeft:"l",ArrowRight:"r",ArrowUp:"f",ArrowDown:"b"," ":"a"};
+onkeydown=e=>{if(map[e.key])keys[map[e.key]]=1;if(e.key===" "&&!e.repeat)tapA=1;
+ if(state==="start"){if(e.key==="ArrowLeft")pick(sel-1);if(e.key==="ArrowRight")pick(sel+1);if(e.key==="Enter")enter();if(e.key==="Escape"&&menuSet==="jobs")showSet("modes")}
+ else if(state==="clear"&&ready()){if(e.key==="Enter")next();if(e.key==="Escape")menu()}};
+onkeyup=e=>{if(map[e.key])keys[map[e.key]]=0};
 document.addEventListener("contextmenu",e=>e.preventDefault());
 
 function input(){
- let steer=(keys.r||0)-(keys.l||0),gas=keys.f||0,back=keys.b||0,p=null;
+ let steer=(keys.r||0)-(keys.l||0),gas=keys.f||0,back=keys.b||0,act=keys.a||0,actDown=tapA,p=null;tapA=0;
  try{p=[...navigator.getGamepads()].find(x=>x)}catch(e){$("status").textContent="この画面ではコントローラが使えません"}
  if(p){
   $("status").textContent="コントローラ接続OK";
   const b=i=>p.buttons[i]?.value||0,down=i=>p.buttons[i]?.pressed&&!prev[i];
   if(Math.abs(p.axes[0])>.15)steer=p.axes[0];
-  steer+=b(15)-b(14);gas=Math.max(gas,b(7),b(0));back=Math.max(back,b(6),b(2));
+  steer+=b(15)-b(14);gas=Math.max(gas,b(7),b(0));back=Math.max(back,b(6),b(2));const pa=b(3)>.5?1:0;act=Math.max(act,pa);if(pa&&!prevPadAct)actDown=1;prevPadAct=pa;
   if(down(1))horn();
   const ax=p.axes[0]||0;
-  if(state==="start"){if(down(14)||(ax<-.6&&prevAx>=-.6))pick(0);if(down(15)||(ax>.6&&prevAx<=.6))pick(1)}
-  if(down(9)||down(0)){if(state==="start")begin();else if(state==="clear")next()}
-  if(down(3)&&state==="clear")menu();
+  if(state==="start"){if(down(14)||(ax<-.6&&prevAx>=-.6))pick(sel-1);if(down(15)||(ax>.6&&prevAx<=.6))pick(sel+1);if(ready()&&(down(9)||down(0)))enter();if(down(3)&&menuSet==="jobs")showSet("modes")}
+  else if(state==="clear"&&ready()){if(down(9)||down(0))next();if(down(3))menu()}
   prev=p.buttons.map(x=>x.pressed);prevAx=ax;
  }
- return{steer:Math.max(-1,Math.min(1,steer)),gas,back};
+ return{steer:Math.max(-1,Math.min(1,steer)),gas,back,act,actDown};
 }
 const mod=n=>((n%P)+P)%P;
 function onRoad(x,y){
@@ -128,10 +201,16 @@ function onRoad(x,y){
  const nx=mod(x),ny=mod(y),r=H-m;
  return nx<r||nx>P-r||ny<r||ny>P-r;
 }
+// ミニカーの枠（170×380）から見た位置
+function local(x,y){const c=Math.cos(car.a),s=Math.sin(car.a),dx=x-car.x,dy=y-car.y;return{lx:dx*c+dy*s,ly:-dx*s+dy*c}}
+const touches=(x,y,r)=>{const{lx,ly}=local(x,y);return Math.abs(lx)<85+r&&Math.abs(ly)<190+r};
+// クレーンのフック（車の前）
+const hook=()=>({x:car.x+Math.sin(car.a)*260,y:car.y-Math.cos(car.a)*260});
+
 function update(dt){
  const i=input();
  pops=pops.filter(q=>(q.t+=dt)<1);
- if(state!=="play"){car.v=0;if(gain)gain.gain.value=0;return}
+ if(state!=="play"){car.v=0;if(gain)gain.gain.value=0;if(sirenG)sirenG.gain.value=0;if(waterG)waterG.gain.value=0;return}
  const target=i.gas*420-i.back*220;
  car.v+=(target-car.v)*Math.min(1,dt*(i.gas||i.back?1.8:2.5));
  car.a+=i.steer*1.7*dt*Math.max(-1,Math.min(1,car.v/180));
@@ -147,18 +226,39 @@ function update(dt){
   if(Math.hypot(t.x-car.x,t.y-car.y)<140)clear(t.name+"に とうちゃく！");
   return;
  }
- // ミニカーの枠（170×380）にアイテムがかかったら取る
- const c=Math.cos(car.a),s=Math.sin(car.a);
- items=items.filter(it=>{
-  const dx=it.x-car.x,dy=it.y-car.y,lx=dx*c+dy*s,ly=-dx*s+dy*c;
-  if(Math.abs(lx)>130||Math.abs(ly)>235)return true;
-  const pt=it.big?5:1;score+=pt;pops.push({x:it.x,y:it.y,t:0,txt:"+"+pt});
-  it.big?[784,988,1175].forEach((f,k)=>beep(f,k*.07,.1)):beep(988,0,.08);
-  return false;
- });
- if(!items.length)clear("ぜんぶ あつめた！",score+" ポイント");
+ if(mode==="item"){
+  items=items.filter(it=>{
+   if(!touches(it.x,it.y,45))return true;
+   const pt=it.big?5:1;score+=pt;pops.push({x:it.x,y:it.y,t:0,txt:"+"+pt});
+   it.big?[784,988,1175].forEach((f,k)=>beep(f,k*.07,.1)):beep(988,0,.08);
+   return false;
+  });
+  if(!items.length)clear("ぜんぶ あつめた！",score+" ポイント");
+  return;
+ }
+ if(job==="fire"){
+  // △をおしているあいだ放水。火事に近ければ水が火にとどく
+  spray=!!i.act;if(waterG)waterG.gain.value=spray?.05:0;
+  if(spray&&Math.hypot(fire.x-car.x,fire.y-car.y)<FIRE_R){fire.hp-=dt/3;if(fire.hp<=0)clear("かじを けしたよ！")}
+ }
+ if(job==="police"){
+  if(i.actDown)siren=!siren;
+  if(sirenG){sirenO.frequency.value=(last/450|0)%2?960:770;sirenG.gain.value=siren?.05:0}
+  const t=thief,tx=t.ti*P,ty=t.tj*P,d=Math.hypot(tx-t.x,ty-t.y),sp=(Math.hypot(t.x-car.x,t.y-car.y)<1300?300:200)*dt;
+  if(d<=sp){t.x=tx;t.y=ty;nextLeg()}else{t.x+=(tx-t.x)/d*sp;t.y+=(ty-t.y)/d*sp;t.a=Math.atan2(tx-t.x,-(ty-t.y))}
+  if(touches(t.x,t.y,50))clear("どろぼうを たいほ！");
+ }
+ if(job==="crane"&&i.actDown){
+  const h=hook();
+  if(!held&&Math.hypot(cargo.x-h.x,cargo.y-h.y)<CRANE_R){held=true;beep(660,0,.1);beep(880,.1,.1)}
+  else if(held){held=false;cargo={x:h.x,y:h.y};beep(440,0,.12);
+   if(Math.hypot(drop.x-h.x,drop.y-h.y)<CRANE_R)clear("にもつを はこんだよ！")}
+ }
 }
+const FIRE_R=520,CRANE_R=190;
 const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+function label(x,y,txt,size,fg,bg){g.save();g.translate(x,y);g.rotate(car.a);g.font="bold "+size+"px sans-serif";g.textAlign="center";g.textBaseline="middle";const w=g.measureText(txt).width+20;if(bg)rect(-w/2,-size*.75,w,size*1.5,bg);g.fillStyle=fg;g.fillText(txt,0,0);g.restore()}
+function box(x,y){rect(x-60,y-60,120,120,"#a0672b");g.strokeStyle="#5a3611";g.lineWidth=6;g.strokeRect(x-60,y-60,120,120);g.beginPath();g.moveTo(x-60,y-60);g.lineTo(x+60,y+60);g.moveTo(x+60,y-60);g.lineTo(x-60,y+60);g.stroke()}
 function draw(){
  rect(0,0,W,Hh,"#79b564");
  g.save();g.translate(W/2,Hh/2);g.rotate(-car.a);g.translate(-car.x,-car.y);
@@ -182,7 +282,7 @@ function draw(){
   // 建物は道の横、駐車マスは道の上
   const bx=t.h?t.x:t.x+(t.x>0?H+170:-H-170),by=t.h?t.y+H+170:t.y;
   rect(bx-140,by-140,280,280,t.color);g.strokeStyle="#222";g.lineWidth=8;g.strokeRect(bx-140,by-140,280,280);
-  g.save();g.translate(bx,by);g.rotate(car.a);rect(-135,-30,270,60,"#fff");g.fillStyle="#17242b";g.font="bold 30px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(t.name,0,0);g.restore();
+  label(bx,by,t.name,30,"#17242b","#fff");
   if(on&&mode==="goal"){const s=150+Math.sin(last/200)*12;rect(t.x-s,t.y-s,2*s,2*s,"#ffe24a99");g.strokeStyle="#ffe24a";g.lineWidth=14;g.strokeRect(t.x-s,t.y-s,2*s,2*s)}
  });
  items.forEach(it=>{
@@ -192,16 +292,53 @@ function draw(){
   else g.arc(0,0,38,0,7);
   g.fill();g.stroke();g.fillStyle="#7a4a00";g.font="bold 32px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(it.big?"5":"1",0,3);g.restore();
  });
+ if(mode==="job"){
+  if(job==="fire"&&fire){
+   // 燃えている家：火の大きさは残りの火の強さに合わせる
+   const k=Math.max(0,fire.hp);
+   if(k>0){g.fillStyle="#555a";g.beginPath();g.arc(fire.x+30,fire.y-140-Math.sin(last/300)*20,70*k+20,0,7);g.fill()}
+   for(let f=0;f<7;f++){const fx=fire.x-80+f*27,h=(60+40*Math.sin(last/90+f*1.7))*k+10*k;
+    g.fillStyle=f%2?"#ff9f1c":"#e63946";g.beginPath();g.moveTo(fx-24,fire.y+40);g.quadraticCurveTo(fx,fire.y+40-h*2.2,fx+24,fire.y+40);g.fill()}
+   if(spray){
+    const nzx=car.x+Math.sin(car.a)*190,nzy=car.y-Math.cos(car.a)*190,inR=Math.hypot(fire.x-car.x,fire.y-car.y)<FIRE_R;
+    const tx=inR?fire.x:car.x+Math.sin(car.a)*600,ty=inR?fire.y:car.y-Math.cos(car.a)*600;
+    g.strokeStyle="#7fd3ffcc";g.lineWidth=26;g.lineCap="round";g.setLineDash([40,24]);g.lineDashOffset=-last/4;
+    g.beginPath();g.moveTo(nzx,nzy);g.quadraticCurveTo((nzx+tx)/2,(nzy+ty)/2-120,tx,ty);g.stroke();g.setLineDash([]);g.lineCap="butt";
+    for(let d=0;d<6;d++){g.fillStyle="#bfe9ff";g.beginPath();g.arc(tx+Math.sin(last/60+d*2)*50,ty+Math.cos(last/70+d*3)*50,14,0,7);g.fill()}
+   }
+   label(fire.x,fire.y-150,"かじだ！",36,"#fff","#d9362b");
+  }
+  if(job==="police"&&thief){
+   g.save();g.translate(thief.x,thief.y);g.rotate(thief.a);
+   rect(-55,-95,110,190,"#2b2b2b");rect(-45,-60,90,45,"#9cc3d5");rect(-45,30,90,35,"#9cc3d5");g.restore();
+   label(thief.x,thief.y-150,"どろぼう",32,"#fff","#2b2b2b");
+  }
+  if(job==="crane"){
+   const s=CRANE_R;g.strokeStyle="#ffe24a";g.lineWidth=12;g.setLineDash([40,25]);g.strokeRect(drop.x-s*.8,drop.y-s*.8,s*1.6,s*1.6);g.setLineDash([]);
+   label(drop.x,drop.y-s,"ここに おく",30,"#17242b","#ffe24a");
+   const h=hook(),cx=held?h.x:cargo.x,cy=held?h.y:cargo.y;
+   if(held){g.strokeStyle="#333";g.lineWidth=8;g.beginPath();g.moveTo(car.x+Math.sin(car.a)*150,car.y-Math.cos(car.a)*150);g.lineTo(cx,cy);g.stroke()}
+   box(cx,cy);if(!held)label(cx,cy-110,"にもつ",30,"#fff","#a0672b");
+   // フックの位置
+   g.strokeStyle=held?"#333":"#fff";g.lineWidth=6;g.beginPath();g.arc(h.x,h.y,28,0,7);g.stroke();
+  }
+ }
  pops.forEach(q=>{g.save();g.translate(q.x,q.y);g.rotate(car.a);g.globalAlpha=1-q.t;g.fillStyle="#fff";g.strokeStyle="#17242b";g.lineWidth=8;g.font="bold 56px sans-serif";g.textAlign="center";g.strokeText(q.txt,0,-q.t*120);g.fillText(q.txt,0,-q.t*120);g.restore()});
  g.restore();
+ // パトカーのサイレン：画面のふちが赤と青に光る
+ if(mode==="job"&&job==="police"&&siren){const red=(last/250|0)%2;const gr=g.createLinearGradient(red?0:W,0,W/2,0);gr.addColorStop(0,red?"#ff2a2a99":"#2a6bff99");gr.addColorStop(.25,"#0000");g.fillStyle=gr;g.fillRect(0,0,W,Hh)}
  // ミニカーを置く場所
  g.strokeStyle="#fff";g.lineWidth=3;g.setLineDash([12,8]);g.strokeRect(W/2-85,Hh/2-190,170,380);g.setLineDash([]);
  g.fillStyle="#fff";g.font="bold 16px sans-serif";g.textAlign="center";g.fillText("▲ まえ",W/2,Hh/2-200);
- // 目的地への矢印
- // 目的地モードは建物、アイテムモードはいちばん近いアイテムを指す
- let t=goals[gi];
- if(mode==="item"){t=items.reduce((b,it)=>!b||Math.hypot(it.x-car.x,it.y-car.y)<Math.hypot(b.x-car.x,b.y-car.y)?it:b,null);$("hud").textContent=score+" ポイント　のこり "+items.length}
- else $("hud").textContent=t.name+"へ いこう";
+ // 矢印：いま向かう場所を指す
+ let t=goals[gi],msg=t.name+"へ いこう";
+ if(mode==="item"){t=items.reduce((b,it)=>!b||Math.hypot(it.x-car.x,it.y-car.y)<Math.hypot(b.x-car.x,b.y-car.y)?it:b,null);msg=score+" ポイント　のこり "+items.length}
+ if(mode==="job"){
+  if(job==="fire"&&fire){t=fire;msg=Math.hypot(fire.x-car.x,fire.y-car.y)<FIRE_R?"△で みずを かけよう":"かじだ！ げんばへ いそげ"}
+  if(job==="police"&&thief){t=thief;msg="どろぼうを つかまえろ！"}
+  if(job==="crane"&&cargo){const h=hook();t=held?drop:cargo;msg=held?(Math.hypot(drop.x-h.x,drop.y-h.y)<CRANE_R?"△で おろそう":"おく ばしょへ はこぼう"):(Math.hypot(cargo.x-h.x,cargo.y-h.y)<CRANE_R?"△で つかもう":"にもつを とりに いこう")}
+ }
+ $("hud").textContent=msg;
  if(!t)return;
  const ang=Math.atan2(t.x-car.x,-(t.y-car.y))-car.a;
  g.save();g.translate(W/2+Math.min(W/2-60,200),90);g.rotate(ang);
