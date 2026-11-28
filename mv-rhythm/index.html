@@ -224,4 +224,5 @@ function resumeGame(){if(!playerReady||ytPlayer.getPlayerState()!==YT.PlayerStat
 function resetGame(){running=false;paused=false;cancelAnimationFrame(raf);for(const t of [...targets])removeTarget(t);spawned.clear();score=combo=hits=attempts=0;updateStats();$('gameStatus').textContent='READY';$('startBtn').textContent='▶ START';$('overlayIntro').style.display='grid';}
 $('startBtn').onclick=startGame;$('pauseBtn').onclick=pauseGame;$('resetBtn').onclick=resetGame;
 </script>
+<script data-goatcounter="https://sirorindo.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
