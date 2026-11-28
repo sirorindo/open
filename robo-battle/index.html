@@ -42,6 +42,11 @@ body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(
 .card button.big{padding:10px 34px;font-size:24px;background:var(--go);color:#fff;margin-top:8px}
 .card button.sub{font-size:16px;padding:8px 16px;margin-top:8px}
 #resultTitle{font-size:40px}
+.stat{display:inline-block;background:#fff3c4;border:3px solid #f2a20c;border-radius:14px;padding:4px 14px;font-weight:700;font-size:17px;margin:2px 0 4px}
+.stat:empty{display:none}
+.stat.big{font-size:20px;margin:6px 0}
+.card .modes.stages button.mode{position:relative}
+.medal{position:absolute;top:-10px;right:-8px;background:#ffd23a;border:2px solid #17242b;border-radius:10px;font-size:12px;padding:0 5px;line-height:18px;color:#17242b}
 .card{max-height:calc(100vh - 32px);overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 .lbl{font-weight:700;margin:10px 0 4px;text-align:left;font-size:16px}
 .card .modes.stages button.mode{font-size:14px;padding:6px 2px;line-height:1.3;white-space:nowrap}
@@ -83,6 +88,7 @@ body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(
 <div class="sheet" id="title">
   <div class="card">
     <h1>🤖 ロボット バトル ⚔️</h1>
+    <div id="statLine" class="stat"></div>
     <div class="lbl">👥 だれと あそぶ？</div>
     <div class="modes pmodes" id="pmodes">
       <button class="mode on" data-m="solo">👤<br>ひとりで<br>&nbsp;</button>
@@ -119,6 +125,7 @@ body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(
   <div class="card">
     <div id="resultTitle"></div>
     <p id="resultMsg"></p>
+    <div id="resultStats" class="stat big"></div>
     <button class="big" id="next" hidden>つぎの ステージへ ▶</button>
     <button class="big" id="again">もういっかい</button><br>
     <button class="sub" id="menu">メニューに もどる</button>
@@ -896,7 +903,7 @@ function showResult(){
     t=boss?'🏆 チャンピオン！ 🏆':(mode==='coop'?'🎉 ふたりの かち！ 🎉':'🎉 かち！ 🎉');
     m=boss?'キングロボに かった！ '+who+'が いちばん つよい！':'すごい！ あかロボに かったよ！';
   }else{t='まけちゃった…';m=(boss?'キングロボ':'あかロボ')+'の かち。もういっかい ちょうせんしよう！'}
-  $('resultTitle').textContent=t;$('resultMsg').textContent=m;
+  $('resultTitle').textContent=t;$('resultMsg').textContent=m;$('resultStats').textContent=recordResult();showStats();
   $('next').hidden=!(mode!=='vs'&&win&&stageIdx<STAGES.length-1);
   $('result').hidden=false;padStartPrev=true;
   if(outcome!=='lose'){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.15),i*130))}
@@ -927,8 +934,31 @@ addEventListener('resize',()=>{if(state==='title')showHowto()});
 // ステージ えらび
 for(let i=0;i<STAGES.length;i++){const b=document.createElement('button');b.className='mode';b.innerHTML=STAGES[i].icon+'<br>'+STAGES[i].name;
   b.addEventListener('click',()=>{stageIdx=i;markStage();spawn()});$('stages').appendChild(b)}
+// ---------- かった かず ----------
+let stats={wins:0,losses:0,streak:0,best:0,stage:STAGES.map(()=>0),vsF:{p1:0,p2:0},vsA:{me:0,ai:0}};
+try{const v=JSON.parse(localStorage.getItem('roboStats'));if(v&&typeof v==='object'){const n=x=>Number.isFinite(x)&&x>=0?Math.floor(x):0;
+  stats={wins:n(v.wins),losses:n(v.losses),streak:n(v.streak),best:n(v.best),stage:STAGES.map((_,i)=>n(v.stage&&v.stage[i])),
+    vsF:{p1:n(v.vsF&&v.vsF.p1),p2:n(v.vsF&&v.vsF.p2)},vsA:{me:n(v.vsA&&v.vsA.me),ai:n(v.vsA&&v.vsA.ai)}}}}catch(e){}
+function saveStats(){try{localStorage.setItem('roboStats',JSON.stringify(stats))}catch(e){}}
+function recordResult(){
+  if(mode==='vs'){
+    if(outcome==='draw')return'ひきわけ！';
+    if(p2ai){outcome==='p1'?stats.vsA.me++:stats.vsA.ai++;saveStats();return`🔵 きみ ${stats.vsA.me} − ${stats.vsA.ai} みどりロボ 🤖`}
+    outcome==='p1'?stats.vsF.p1++:stats.vsF.p2++;saveStats();return`🔵 1P ${stats.vsF.p1} − ${stats.vsF.p2} 2P 🟢`;
+  }
+  if(outcome==='win'){stats.wins++;stats.streak++;stats.best=Math.max(stats.best,stats.streak);stats.stage[stageIdx]++;saveStats();
+    return`🏆 これで ${stats.wins}かいめの かち！`+(stats.streak>=2?`　🔥 ${stats.streak}れんしょう！`:'')}
+  stats.losses++;stats.streak=0;saveStats();return`🏆 これまでの かち：${stats.wins}かい`;
+}
+function showStats(){
+  $('statLine').textContent=stats.wins||stats.best?`🏆 かった かず：${stats.wins}かい　🔥 さいこう ${stats.best}れんしょう`:'';
+  [...$('stages').children].forEach((b,i)=>{let m=b.querySelector('.medal');const n=stats.stage[i];
+    if(!n){if(m)m.remove();return}
+    if(!m){m=document.createElement('span');m.className='medal';b.appendChild(m)}
+    m.textContent=(STAGES[i].boss?'🏆':'⭐')+n});
+}
 function markStage(){[...$('stages').children].forEach((b,i)=>b.classList.toggle('on',i===stageIdx))}
-markStage();
+markStage();showStats();
 
 // ---------- じぶんだけの ぶき ----------
 const WTYPES={
