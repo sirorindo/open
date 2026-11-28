@@ -249,7 +249,7 @@ function update(dt){
  if(job==="police"){
   if(i.actDown)siren=!siren;
   if(sirenG){sirenO.frequency.value=(last/450|0)%2?960:770;sirenG.gain.value=siren?.05:0}
-  const t=thief,tx=t.ti*P,ty=t.tj*P,d=Math.hypot(tx-t.x,ty-t.y),sp=(Math.hypot(t.x-car.x,t.y-car.y)<1300?300:200)*dt;
+  const t=thief,tx=t.ti*P,ty=t.tj*P,d=Math.hypot(tx-t.x,ty-t.y),sp=(Math.hypot(t.x-car.x,t.y-car.y)<1300?300:200)*(siren?SIREN_SLOW:1)*dt;
   if(d<=sp){t.x=tx;t.y=ty;nextLeg()}else{t.x+=(tx-t.x)/d*sp;t.y+=(ty-t.y)/d*sp;t.a=Math.atan2(tx-t.x,-(ty-t.y))}
   if(touches(t.x,t.y,50))clear("どろぼうを たいほ！");
  }
@@ -260,7 +260,7 @@ function update(dt){
    if(Math.hypot(drop.x-h.x,drop.y-h.y)<CRANE_R)clear("にもつを はこんだよ！")}
  }
 }
-const FIRE_R=520,CRANE_R=190;
+const FIRE_R=520,CRANE_R=190,SIREN_SLOW=.5; // サイレン中はどろぼうの速さが半分
 const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
 function label(x,y,txt,size,fg,bg){g.save();g.translate(x,y);g.rotate(car.a);g.font="bold "+size+"px sans-serif";g.textAlign="center";g.textBaseline="middle";const w=g.measureText(txt).width+20;if(bg)rect(-w/2,-size*.75,w,size*1.5,bg);g.fillStyle=fg;g.fillText(txt,0,0);g.restore()}
 function box(x,y){rect(x-60,y-60,120,120,"#a0672b");g.strokeStyle="#5a3611";g.lineWidth=6;g.strokeRect(x-60,y-60,120,120);g.beginPath();g.moveTo(x-60,y-60);g.lineTo(x+60,y+60);g.moveTo(x+60,y-60);g.lineTo(x-60,y+60);g.stroke()}
@@ -340,7 +340,7 @@ function draw(){
  if(mode==="item"){t=items.reduce((b,it)=>!b||Math.hypot(it.x-car.x,it.y-car.y)<Math.hypot(b.x-car.x,b.y-car.y)?it:b,null);msg=score+" ポイント　のこり "+items.length}
  if(mode==="job"){
   if(job==="fire"&&fire){t=fire;msg=Math.hypot(fire.x-car.x,fire.y-car.y)<FIRE_R?"△で みずを かけよう":"かじだ！ げんばへ いそげ"}
-  if(job==="police"&&thief){t=thief;msg="どろぼうを つかまえろ！"}
+  if(job==="police"&&thief){t=thief;msg=siren?"サイレンで どろぼうが おそく なった！":"どろぼうを つかまえろ！"}
   if(job==="crane"&&cargo){const h=hook();t=held?drop:cargo;msg=held?(Math.hypot(drop.x-h.x,drop.y-h.y)<CRANE_R?"△で おろそう":"おく ばしょへ はこぼう"):(Math.hypot(cargo.x-h.x,cargo.y-h.y)<CRANE_R?"△で つかもう":"にもつを とりに いこう")}
  }
  $("hud").textContent=msg;
