@@ -4,4 +4,4 @@
 
 | フォルダ | 内容 | URL |
 | --- | --- | --- |
-| [cardrive/](cardrive/) | トミカでおでかけ（iPad＋コントローラのドライブゲーム試作） | https://sirorindo.github.io/open/cardrive/ |
+| [cardrive/](cardrive/) | ミニカーでおでかけ（iPad＋コントローラのドライブゲーム試作） | https://sirorindo.github.io/open/cardrive/ |
