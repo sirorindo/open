@@ -17,6 +17,8 @@ button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:16
 .pad button{width:80px;height:72px;font-size:18px;padding:0;white-space:nowrap}
 #horn{position:absolute;right:16px;bottom:100px;width:100px;height:56px;padding:0;white-space:nowrap}
 #act{position:absolute;left:16px;bottom:100px;width:172px;height:56px;padding:0;white-space:nowrap;background:#ffe24a}
+#place{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);background:#fffdf4e6;border:3px solid var(--ink);border-radius:12px;padding:6px 16px;font-size:20px;font-weight:700;white-space:nowrap;pointer-events:none}
+@media (max-width:700px){#place{bottom:170px;font-size:16px}}
 #help{position:absolute;top:10px;left:10px;background:#fffdf4e6;border:3px solid var(--ink);border-radius:12px;padding:6px 12px;font-size:14px;line-height:1.6;pointer-events:none;display:grid;grid-template-columns:auto auto;column-gap:14px}
 @media (max-width:700px){#help{top:64px;font-size:12px}}
 .sheet{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-start;background:#0007;padding:16px}
@@ -47,6 +49,7 @@ button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:16
 <div class="pad" id="right"><button data-k="b">バック</button><button data-k="f">すすむ</button></div>
 <button id="horn">プップー</button>
 <button id="act" data-k="a" hidden></button>
+<div id="place" hidden></div>
 <div class="sheet" id="start"><div class="card">
 <h1 id="title">ミニカーでおでかけ</h1>
 <div id="lead">まんなかの点線にミニカーをおいてね<br>
@@ -77,6 +80,7 @@ const cv=$("c"),g=cv.getContext("2d");
 let W,Hh,car={x:0,y:0,a:0,v:0},gi=0,state="start",keys={},prev=[],prevAx=0,prevPadAct=0,tapA=0,ac,engine,gain,last=0,sheetAt=0;
 // モード: goal=目的地に行く、item=道路のアイテムを集めてポイント、job=おしごと（しょうぼうしゃ・パトカー・クレーンしゃ）
 const MODES=["goal","item","job"],JOBS=["fire","police","crane"],ITEMS=20,BIG=4;
+const JOBNAME={fire:"しょうぼうしゃ",police:"パトカー",crane:"クレーンしゃ"};
 const ACT={fire:["みずを かける","△ みず"],police:["サイレン","△ サイレン"],crane:["つかむ・はなす","△ つかむ"]};
 let mode="goal",job="fire",menuSet="modes",sel=0,items=[],score=0,pops=[];
 let fire=null,spray=false,thief=null,siren=false,cargo=null,drop=null,held=false;
@@ -108,7 +112,8 @@ function begin(){
  sound();car={x:0,y:0,a:0,v:0};items=[];pops=[];fire=thief=cargo=drop=null;held=spray=siren=false;
  setup();state="play";$("start").hidden=true;
  const j=mode==="job";$("act").hidden=$("helpKey").hidden=$("helpAct").hidden=!j;
- if(j){$("helpAct").textContent=ACT[job][0];$("act").textContent=ACT[job][1]}
+ $("place").hidden=!j;
+ if(j){$("helpAct").textContent=ACT[job][0];$("act").textContent=ACT[job][1];$("place").textContent=JOBNAME[job]+"を おいて あそぼう"}
  navigator.wakeLock?.request("screen").catch(()=>{});
 }
 function setup(){if(mode==="item")spawn();if(mode==="job")({fire:newFire,police:newThief,crane:newCargo})[job]()}
