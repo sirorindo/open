@@ -32,6 +32,15 @@ body.two.port #btns2{right:auto;bottom:auto;left:16px;top:70px;transform:rotate(
 #pauseBtn{position:absolute;right:12px;top:8px;font-size:16px;padding:6px 12px;border-radius:12px}
 #rideBtn{position:absolute;right:96px;top:8px;font-size:16px;padding:6px 12px;border-radius:12px;background:#ffe9a8}
 #rideBtn.on{background:#ff9b3d;color:#fff}
+.dexgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;margin:8px 0}
+.dexgrid button{display:flex;flex-direction:column;align-items:center;padding:4px;font-size:12px;border-radius:14px;line-height:1.3}
+.dexgrid button.on{outline:4px solid #f2a20c}
+.dexgrid canvas{width:70px;height:60px}
+.dexgrid .emo{font-size:40px;height:60px;line-height:60px}
+.dexgrid button.unk{background:#e8e8ee;color:#888}
+.dexd{display:flex;align-items:center;gap:12px;border:3px solid var(--ink);border-radius:16px;padding:8px 12px;background:#fff;text-align:left;min-height:96px}
+.dexd canvas{width:110px;height:90px;flex:none}.dexd .emo{font-size:64px;width:110px;text-align:center;flex:none}
+.dexd h3{margin:0;font-size:20px}.dexd p{margin:2px 0;font-size:14px}
 #roomCv{width:min(440px,100%);aspect-ratio:2/1.2;border-radius:18px;border:3px solid var(--ink);display:block;margin:6px auto;touch-action:manipulation}
 .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.acts button{font-size:18px;padding:8px 14px}
 .love{height:14px;border-radius:7px;background:#eee;overflow:hidden;border:2px solid var(--ink);max-width:300px;margin:4px auto}.love i{display:block;height:100%;background:#ff6fb5}
@@ -97,6 +106,7 @@ body.two.port #btns2{right:auto;bottom:auto;left:16px;top:70px;transform:rotate(
     <button class="big" id="goMap">🗺️ ぼうけんに でる</button><br>
     <button class="sub" id="goShop" style="background:#9ff0ff">🛠️ そうび こうぼう</button>
     <button class="sub" id="goRoom" style="background:#ffd6e8">🏠 ペットの おへや</button>
+    <button class="sub" id="goDex" style="background:#e3d4ff">📖 ずかん</button>
     <button class="sub" id="sndBtn">🔊 おと：あり</button>
     <p style="font-size:13px">🕹️ ひだりがわを なぞって うごく　🔫 ビーム　⚔️ けん　💨 ダッシュ（むてき）</p>
   </div>
@@ -111,6 +121,7 @@ body.two.port #btns2{right:auto;bottom:auto;left:16px;top:70px;transform:rotate(
     <div class="stages" id="stageList"></div>
     <button class="sub" id="mShop" style="background:#9ff0ff">🛠️ そうび こうぼう</button>
     <button class="sub" id="mRoom" style="background:#ffd6e8">🏠 ペット</button>
+    <button class="sub" id="mDex" style="background:#e3d4ff">📖 ずかん</button>
     <button class="sub" id="mBack">◀ もどる</button>
   </div>
 </div>
@@ -132,6 +143,20 @@ body.two.port #btns2{right:auto;bottom:auto;left:16px;top:70px;transform:rotate(
     <h2>⏸ ひとやすみ</h2>
     <button class="big" id="pResume">つづける</button><br>
     <button class="sub" id="pMap">🗺️ マップに もどる</button>
+  </div>
+</div>
+
+<div class="sheet" id="dex" hidden>
+  <div class="card">
+    <h1>📖 ずかん</h1>
+    <div class="gear" id="dexPct"></div>
+    <div class="tabs" id="dexTabs">
+      <button data-d="enemy" class="on">👾 てき</button><button data-d="boss">👑 ボス</button><button data-d="animal">🐾 ペット</button><button data-d="weapon">🔫 ぶき</button><button data-d="skill">🌟 スキル</button>
+    </div>
+    <div id="dexDetail" class="dexd"></div>
+    <div class="dexgrid" id="dexGrid"></div>
+    <p style="font-size:13px">はじめて たおした てきは ずかんに とうろく されて ⚙️ねじが もらえるよ！</p>
+    <button class="sub" id="dexBack">◀ もどる</button>
   </div>
 </div>
 
@@ -288,7 +313,7 @@ function itemDesc(it){
 }
 // ---- セーブ ----
 const STARTER={id:'s0',slot:'weapon',pow:'normal',star:1,look:'🔫',col:'#ffd23a',name:'はじめの ビーム',starter:true};
-let save={animals:[],animal:null,pets:[],pet:null,skills:[],skill:null,sStar:1,gears:20,items:[],equip:{weapon:'s0',armor:null,boots:null,charm:null},cleared:0,total:0};
+let save={dex:{},animals:[],animal:null,pets:[],pet:null,skills:[],skill:null,sStar:1,gears:20,items:[],equip:{weapon:'s0',armor:null,boots:null,charm:null},cleared:0,total:0};
 function loadSave(){
   try{const v=JSON.parse(localStorage.getItem('rb2Save'));if(!v||typeof v!=='object')return;
     const n=x=>Number.isFinite(x)&&x>=0?Math.floor(x):0;
@@ -297,7 +322,8 @@ function loadSave(){
     const sks=Array.isArray(v.skills)?v.skills.filter(k=>SKILLS[k]):[];
     const pets=Array.isArray(v.pets)?v.pets.filter(q=>q&&PETS[q.type]&&PETLOOKS.includes(q.look)&&COLS.includes(q.col)&&Number.isInteger(q.star)&&q.star>=1&&q.star<=MAXSTAR&&typeof q.id==='string').slice(0,3).map(q=>({id:q.id,type:q.type,look:q.look,col:q.col,star:q.star,name:String(q.name||'').slice(0,8)||'おとも'})):[];
     const ans=Array.isArray(v.animals)?v.animals.filter(q=>q&&ANIMALS[q.kind]&&typeof q.id==='string').slice(0,8).map(q=>({id:q.id,kind:q.kind,name:String(q.name||'').slice(0,8)||ANIMALS[q.kind].name,love:n(q.love)})):[];
-    save={animals:ans,animal:ans.some(q=>q.id===v.animal)?v.animal:null,pets,pet:pets.some(q=>q.id===v.pet)?v.pet:null,skills:sks,skill:sks.includes(v.skill)?v.skill:null,sStar:clamp(n(v.sStar)||1,1,MAXSTAR),gears:n(v.gears),items,equip:{weapon:'s0',armor:null,boots:null,charm:null},cleared:Math.min(n(v.cleared),STAGES.length),total:n(v.total)};
+    const dex={};if(v.dex&&typeof v.dex==='object')for(const k in v.dex)if(ETYPES[k]&&v.dex[k])dex[k]={seen:n(v.dex[k].seen),kills:n(v.dex[k].kills)};
+    save={dex,animals:ans,animal:ans.some(q=>q.id===v.animal)?v.animal:null,pets,pet:pets.some(q=>q.id===v.pet)?v.pet:null,skills:sks,skill:sks.includes(v.skill)?v.skill:null,sStar:clamp(n(v.sStar)||1,1,MAXSTAR),gears:n(v.gears),items,equip:{weapon:'s0',armor:null,boots:null,charm:null},cleared:Math.min(n(v.cleared),STAGES.length),total:n(v.total)};
     if(v.equip)for(const k in save.equip){const id=v.equip[k];if(id==='s0'&&k==='weapon'||items.some(it=>it.id===id&&it.slot===k))save.equip[k]=id}
   }catch(e){}
 }
@@ -375,6 +401,70 @@ function stats(){
   return{w,a,b,c,maxHp:10+(a?T.hp[a.star]:0),speed:230*(1+(b?T.spd[b.star]:0)),dashCd:b?T.dash[b.star]:1.2,dmgMul,
     regen:c&&c.pow==='heal'?T.regen[c.star]:0,magnet:c&&c.pow==='magnet'?T.magnet[c.star]:40,barrier:c&&c.pow==='barrier'?T.barrier[c.star]:0};
 }
+// ================= ずかん =================
+const DEXE={
+  roller:{name:'ころころ ロボ',desc:'ころころ ころがって ぶつかってくる。いちばん よく でる ザコロボ。'},
+  shooter:{name:'うつ ロボ',desc:'はなれた ところから ビームを うってくる。よこに うごいて よけよう。'},
+  tank:{name:'かたい ロボ',desc:'かたくて なかなか たおれない。3ぽうこうに ビームを うつ。'},
+  ufo:{name:'UFO ロボ',desc:'くるくる とびまわって うってくる。うちゅうや めいろに いる。'},
+  bigroll:{name:'ビッグころころ',desc:'もりの ボス。つっこんできて、ころころ ロボを よぶ。'},
+  crab:{name:'ミサイル ガニ',desc:'さばくの ボス。ミサイルと ビームの あめを ふらせる。'},
+  mega:{name:'メガロボ Z',desc:'こうじょうの ボス。いろんな わざを つかう つよい ロボ。'},
+  squid:{name:'タコタコ ロボ',desc:'うみの ボス。ぐるぐる ビームと おおきな すみだま。'},
+  snowman:{name:'ゆきだるま ロボ',desc:'ゆきやまの ボス。ゆきだまを なげて ころがってくる。'},
+  galaxy:{name:'ギャラクシー キング',desc:'うちゅうの ボス。あかい せんの あとに ギャラクシー ビーム！'},
+  cake:{name:'ケーキ ロボ',desc:'おかしの くにの ボス。カップケーキと グミロボで おもてなし。'},
+  magic:{name:'マジシャン ロボ',desc:'めいろの ボス。きえたり あらわれたり、マジック ショット！'},
+  dragon:{name:'ドラゴン ロボ',desc:'かざんの ボス。ほのお ブレスと いわ おとし。'},
+};
+const WDESC={normal:'まっすぐ とぶ ふつうの ビーム',triple:'3ぼん いっぺんに うつ',big:'おおきくて つよい たま',rapid:'ちいさい たまを いっぱい うつ',bounce:'かべで はねかえる',laser:'ならんだ てきを つらぬく ひかり',rocket:'あたると ドカーン！ まわりも まきこむ',sniper:'とおくの てきを ねらって ズドン！',lockon:'おいかけて くっついて ドカーン'};
+const WICON={normal:'🔫',triple:'🔱',big:'🟡',rapid:'💨',bounce:'🏓',laser:'🔦',rocket:'🚀',sniper:'🎯',lockon:'📡'};
+let dexTab='enemy',dexSel=null,dexReturn='title';
+function bossStage(type){const i=STAGES.findIndex(st=>st.zones.some(z=>z.some(q=>q[0]==='boss'&&q[1]===type)));return i>=0?STAGES[i]:null}
+function dexEntries(tab){
+  if(tab==='enemy')return['roller','shooter','tank','ufo'].map(k=>({k,known:!!(save.dex[k]&&save.dex[k].kills),seen:!!(save.dex[k]&&save.dex[k].seen),enemy:true}));
+  if(tab==='boss')return STAGES.map(st=>st.zones[st.zones.length-1].find(q=>q[0]==='boss')[1]).map(k=>({k,known:!!(save.dex[k]&&save.dex[k].kills),seen:!!(save.dex[k]&&save.dex[k].seen),enemy:true}));
+  if(tab==='animal')return Object.keys(ANIMALS).map(k=>({k,known:save.animals.some(q=>q.kind===k),emo:ANIMALS[k].emoji}));
+  if(tab==='weapon'){const have=new Set(['normal',...save.items.filter(i=>i.slot==='weapon').map(i=>i.pow)]);return SLOTS.weapon.pows.map(([k])=>({k,known:have.has(k),emo:WICON[k]}))}
+  return Object.keys(SKILLS).map(k=>({k,known:save.skills.includes(k),emo:SKILLS[k].icon}));
+}
+function dexCount(){let a=0,b=0;for(const t of ['enemy','boss','animal','weapon','skill'])for(const e of dexEntries(t)){b++;if(e.known)a++}return[a,b]}
+function drawEnemyThumb(cv,type,known){
+  const pd=Math.min(2,devicePixelRatio||1),W0=cv.clientWidth||70,H0=cv.clientHeight||60;cv.width=W0*pd;cv.height=H0*pd;const g=cv.getContext('2d');g.setTransform(pd,0,0,pd,0,0);
+  g.clearRect(0,0,W0,H0);
+  const keep={ctx,camX,scale,offY,TOP};const t=ETYPES[type],sc=Math.min(W0,H0)*.36/t.r;
+  ctx=g;camX=0;scale=sc;offY=0;TOP=0;
+  try{drawEnemy({type,x:W0/2/sc,y:(H0/2+2)/sc,r:t.r,t,ang:Math.PI/2,hp:t.hp,maxHp:t.hp,spawnT:0,state:0,side:1})}finally{ctx=keep.ctx;camX=keep.camX;scale=keep.scale;offY=keep.offY;TOP=keep.TOP}
+  if(!known){g.globalCompositeOperation='source-atop';g.fillStyle='#3a3a4a';g.fillRect(0,0,W0,H0)}
+  g.globalCompositeOperation='destination-over';g.fillStyle=known?'#3d5468':'#c9c9d6';g.fillRect(0,0,W0,H0);g.globalCompositeOperation='source-over';
+  if(!known){g.fillStyle='#fff';g.font='bold 20px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('？',W0/2,H0/2)}
+}
+function openDex(ret){dexReturn=ret;state='dex';showOnly('dex');showBtns(false);$('pauseBtn').hidden=true;dexSel=null;renderDex()}
+function renderDex(){
+  const [a,b]=dexCount();$('dexPct').textContent=`📖 あつめた かず：${a} / ${b}（${Math.round(a/b*100)}%）`+(a===b?' 🏆コンプリート！':'');
+  [...$('dexTabs').children].forEach(x=>x.classList.toggle('on',x.dataset.d===dexTab));
+  const list=dexEntries(dexTab),grid=$('dexGrid');grid.innerHTML='';
+  if(!dexSel||!list.some(e=>e.k===dexSel))dexSel=list[0].k;
+  for(const e of list){const bt=document.createElement('button');if(!e.known)bt.classList.add('unk');bt.classList.toggle('on',e.k===dexSel);
+    if(e.enemy){const c=document.createElement('canvas');bt.appendChild(c);requestAnimationFrame(()=>drawEnemyThumb(c,e.k,e.known))}
+    else{const d=document.createElement('div');d.className='emo';d.textContent=e.known?e.emo:'❓';bt.appendChild(d)}
+    const nm=document.createElement('span');nm.textContent=e.known?dexName(e.k):'？？？';bt.appendChild(nm);
+    bt.addEventListener('click',()=>{dexSel=e.k;beep(800,.04,'sine');renderDex()});grid.appendChild(bt)}
+  const e=list.find(q=>q.k===dexSel),box=$('dexDetail');box.innerHTML='';
+  if(e.enemy){const c=document.createElement('canvas');box.appendChild(c);requestAnimationFrame(()=>drawEnemyThumb(c,e.k,e.known))}else{const d=document.createElement('div');d.className='emo';d.textContent=e.known?e.emo:'❓';box.appendChild(d)}
+  const tx=document.createElement('div');const h=document.createElement('h3');h.textContent=e.known?dexName(e.k):'？？？';tx.appendChild(h);
+  const p1=document.createElement('p');p1.textContent=e.known?dexDesc(e.k):dexHint(e);tx.appendChild(p1);
+  if(e.enemy&&e.known){const p2=document.createElement('p');p2.textContent='⚔️ たおした かず：'+save.dex[e.k].kills+'　👀 あった かず：'+save.dex[e.k].seen;tx.appendChild(p2);
+    if(ETYPES[e.k].boss){const st=bossStage(e.k);if(st){const p3=document.createElement('p');p3.textContent='🗺️ ばしょ：'+st.icon+' '+st.name;tx.appendChild(p3)}}}
+  box.appendChild(tx);
+}
+function dexName(k){if(DEXE[k])return DEXE[k].name;if(ANIMALS[k]&&dexTab==='animal')return ANIMALS[k].name;if(SKILLS[k]&&dexTab==='skill')return SKILLS[k].name;return powLabel('weapon',k)}
+function dexDesc(k){if(DEXE[k])return DEXE[k].desc;if(dexTab==='animal')return ANIMALS[k].desc;if(dexTab==='skill')return SKILLS[k].desc;return WDESC[k]||''}
+function dexHint(e){if(e.enemy)return e.seen?'あった ことは あるけど、まだ たおして いないよ。たおすと とうろく！':'まだ あった ことが ないよ。ぼうけんで さがそう！';
+  if(dexTab==='animal')return'🏠 ペットの おへやで むかえると とうろく！';if(dexTab==='weapon')return'🛠️ そうび こうぼうで つくると とうろく！';return'🛠️ そうび こうぼうの スキルで おぼえると とうろく！'}
+$('dexTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dexTab=b.dataset.d;dexSel=null;beep(700,.05,'sine');renderDex()});
+$('dexBack').addEventListener('click',()=>{if(dexReturn==='map')toMap();else toTitle()});
+$('goDex').addEventListener('click',()=>{unlockAudio();openDex('title')});$('mDex').addEventListener('click',()=>{unlockAudio();openDex('map')});
 // ================= ペット（どうぶつ） =================
 const ANIMALS={
   dog:{emoji:'🐶',name:'いぬ',cost:30,voice:'ワン！',col:'#c98a5a',desc:'てきに ガブッと かみつく。のると いちばん はやい！',ride:'はしる はやさ アップ'},
@@ -611,7 +701,7 @@ function spawnZone(z){
       const e=mkEnemy(type,x,y);e.spawnT=.6+k*.15;enemies.push(e)}
   }
 }
-function mkEnemy(type,x,y){const t=ETYPES[type];return{type,x,y,r:t.r,hp:t.hp,maxHp:t.hp,t,ang:Math.PI,vx:0,vy:0,kbx:0,kby:0,cd:rnd(.8,2),inv:0,state:0,stT:rnd(1,2),side:Math.random()<.5?1:-1,spawnT:0,angry:false,say:null}}
+function mkEnemy(type,x,y){const t=ETYPES[type];{const d=save.dex[type]||(save.dex[type]={seen:0,kills:0});d.seen++}return{type,x,y,r:t.r,hp:t.hp,maxHp:t.hp,t,ang:Math.PI,vx:0,vy:0,kbx:0,kby:0,cd:rnd(.8,2),inv:0,state:0,stT:rnd(1,2),side:Math.random()<.5?1:-1,spawnT:0,angry:false,say:null}}
 function inRock(x,y,pad=0){for(const r of rocks)if(x>r.x-pad&&x<r.x+r.w+pad&&y>r.y-pad&&y<r.y+r.h+pad)return true;return false}
 function pushOut(f){
   for(const r of rocks){const cx=clamp(f.x,r.x,r.x+r.w),cy=clamp(f.y,r.y,r.y+r.h);let dx=f.x-cx,dy=f.y-cy,d=Math.hypot(dx,dy);
@@ -670,6 +760,8 @@ function hitEnemy(e,dmg,fx,fy,word){
   burst(e.x,e.y,['#ffe24a','#fff','#9ff0ff'],8,180);texts.push({x:e.x,y:e.y-e.r-10,txt:word,life:.6});beep(620,.08,'triangle',1100,.06);
   if(e.t.boss&&!e.angry&&e.hp<=e.maxHp/2){e.angry=true;say(e,'おこったぞ〜！');beep(120,.5,'sawtooth',60,.08)}
   if(e.hp<=0){
+    {const d=save.dex[e.type]||(save.dex[e.type]={seen:1,kills:0});d.kills++;saveDirty=true;
+      if(d.kills===1){const bonus=e.t.boss?20:5;save.gears+=bonus;runGears+=bonus;texts.push({x:e.x,y:e.y-e.r-40,txt:'📖 ずかん とうろく！ ⚙️+'+bonus,life:1.8,big:true});setTimeout(()=>{[880,1175,1568].forEach((f,i)=>setTimeout(()=>beep(f,.08,'sine'),i*70))},200)}}
     for(const q of players)q.skillCd-=.5;
     burst(e.x,e.y,['#ffe24a','#ff9b3d','#fff','#ffb3e6'],e.t.boss?40:18,e.t.boss?380:240);shake=e.t.boss?.5:.15;beep(e.t.boss?200:440,.3,'square',e.t.boss?60:880,.07);
     const g=e.t.gears;const n=Math.min(g,e.t.boss?12:3);for(let i=0;i<n;i++)drops.push({x:e.x+rnd(-20,20),y:e.y+rnd(-20,20),kind:'gear',v:Math.round(g/n)||1,t:0,vx:rnd(-160,160),vy:rnd(-160,160)});
@@ -1132,7 +1224,7 @@ let last=performance.now();
 function drawBackdrop(){ctx.fillStyle='#2b3a4a';ctx.fillRect(0,0,W,H);ctx.fillStyle='#ffffff10';for(let i=0;i<14;i++){ctx.beginPath();ctx.arc((i*173+time*20)%(W+100)-50,(i*97)%H,30+i%4*10,0,Math.PI*2);ctx.fill()}}
 
 // ================= がめん =================
-const SHEETS=['title','map','result','pause','shop','room'];
+const SHEETS=['title','map','result','pause','shop','room','dex'];
 function showOnly(id){for(const s of SHEETS)$(s).hidden=s!==id}
 function toTitle(){state='title';showOnly('title');showBtns(false);$('pauseBtn').hidden=true;$('tGear').textContent='⚙️ ねじ：'+save.gears;playMusic('map')}
 function showTwo(){[...$('pmode').children].forEach(b=>b.classList.toggle('on',(b.dataset.two==='1')===twoP));$('twoHelp').hidden=!twoP;$('twoHelp').textContent='🔵1P と 🟢2P で いっしょに ぼうけん！ iPadを よこに すると ひだりが 1P、みぎが 2P（たてなら したが 1P、うえが 2P）。そうびは ふたりとも おなじ だよ。やられても 5びょうで ふっかつ！'}
