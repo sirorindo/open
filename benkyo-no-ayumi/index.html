@@ -1,0 +1,1701 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>勉強のあゆみ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: 方眼ノートの1ページ。上に赤い二重線の題、パンくず、教科→単元→回の順に降りていく */
+:root {
+  --paper: #fbfdff;
+  --grid: #d6e2f6;
+  --card: #ffffff;
+  --ink: #222a3a;
+  --soft: #566178;
+  --red: #cf2f26;
+  --on-red: #ffffff;
+  --blue: #2c5bb0;
+  --line: #a9bddf;
+  --hi: #fff0a0;
+  --miss: #6d7890;
+  --shadow: #c4d3ee;
+  --f-display: 'Yusei Magic', 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', sans-serif;
+  --f-body: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  --f-kyo: 'UD Digi Kyokasho NP-R', 'UD Digi Kyokasho N-R', 'Kyokasho ICA', 'Yu Kyokasho', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #12172a; --grid: #222c47; --card: #1a2138; --ink: #e9edf8; --soft: #a4afc6;
+    --red: #ff6f65; --on-red: #1c1220; --blue: #8fb1ff; --line: #3b4a72; --hi: #5a4f12;
+    --miss: #8a95ad; --shadow: #0b0f1d; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #12172a; --grid: #222c47; --card: #1a2138; --ink: #e9edf8; --soft: #a4afc6;
+  --red: #ff6f65; --on-red: #1c1220; --blue: #8fb1ff; --line: #3b4a72; --hi: #5a4f12;
+  --miss: #8a95ad; --shadow: #0b0f1d; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.7;
+  padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+ruby rt { font-size: .5em; font-weight: 500; }
+button { font: inherit; color: inherit; }
+button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.head { background: var(--card); padding: 12px 14px 14px; border: 2px solid var(--line); }
+.label { margin: 0; color: var(--red); font-weight: 700; font-size: .85rem; letter-spacing: .12em; }
+.head h1 {
+  margin: 4px 0 8px; padding: 6px 2px;
+  font-family: var(--f-display); font-weight: 400;
+  font-size: clamp(1.7rem, 8vw, 2.3rem); line-height: 1.3;
+  border-block: 2px solid var(--red);
+  text-wrap: balance;
+}
+.sub { margin: 0; color: var(--soft); font-size: .92rem; }
+
+.crumb { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; font-size: .9rem; }
+.crumb button { background: none; border: 0; padding: 0; color: var(--blue); text-decoration: underline; cursor: pointer; font-weight: 700; }
+.crumb .sep { color: var(--soft); }
+.crumb .cur { font-weight: 700; }
+
+.h2 { margin: 0; color: var(--red); font-weight: 700; font-size: .85rem; letter-spacing: .12em; }
+.list { display: flex; flex-direction: column; gap: 10px; }
+.item {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px;
+  background: var(--card); border: 2px solid var(--line); box-shadow: 3px 3px 0 var(--shadow); cursor: pointer;
+}
+.item:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--shadow); }
+.item.hl { background: var(--hi); border-color: var(--red); }
+.item .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.item .dt { color: var(--soft); font-size: .8rem; font-weight: 700; }
+.item .nm { font-family: var(--f-display); font-size: 1.3rem; line-height: 1.9; overflow-wrap: anywhere; }
+.item .ct { color: var(--soft); font-size: .85rem; }
+.item .ar { color: var(--red); font-weight: 700; font-size: 1.4rem; line-height: 1; }
+.note { background: var(--card); border: 2px dashed var(--line); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note p { margin: 0; }
+
+.tabs { display: flex; border: 2px solid var(--line); background: var(--card); }
+.tab { flex: 1; padding: 10px 8px; background: transparent; border: 0; cursor: pointer; font-weight: 700; color: var(--soft); }
+.tab + .tab { border-left: 2px solid var(--line); }
+.tab[aria-pressed="true"] { background: var(--hi); color: var(--ink); }
+
+.panel { display: flex; flex-direction: column; gap: 14px; }
+.btn {
+  display: block; width: 100%; padding: 12px 16px; cursor: pointer;
+  background: var(--red); color: var(--on-red); font-weight: 700; font-size: 1.05rem;
+  border: 2px solid var(--red); box-shadow: 3px 3px 0 var(--shadow);
+}
+.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--shadow); }
+.btn.ghost { background: var(--card); color: var(--ink); border-color: var(--line); }
+.link { background: none; border: 0; padding: 0; color: var(--blue); text-decoration: underline; cursor: pointer; font-weight: 700; }
+
+.intro { background: var(--card); border: 2px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.intro p { margin: 0; }
+.types, .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.types li { background: var(--hi); padding: 2px 12px; font-weight: 700; font-size: .9rem; }
+.chips li { border: 1.5px dashed var(--line); padding: 2px 10px; font-size: .88rem; line-height: 1.9; }
+.small { color: var(--soft); font-size: .85rem; }
+.best { text-align: center; color: var(--soft); font-size: .9rem; }
+.or { text-align: center; font-size: .92rem; }
+
+.cells { display: flex; gap: 4px; }
+.cell {
+  flex: 1; min-width: 0; aspect-ratio: 1; max-width: 40px;
+  display: grid; place-items: center;
+  background: var(--card); border: 1.5px solid var(--line);
+  color: var(--red); font-weight: 700; font-size: .95rem; line-height: 1;
+}
+.cell.now { border-color: var(--red); border-width: 2.5px; }
+.meta { display: flex; justify-content: space-between; gap: 8px; font-size: .88rem; color: var(--soft); font-weight: 700; flex-wrap: wrap; }
+.meta .pt { color: var(--ink); }
+
+.qcard { background: var(--card); border: 2px solid var(--line); padding: 14px 16px 18px; }
+.tag { display: inline-block; margin: 0 0 8px; background: var(--hi); padding: 0 10px; font-weight: 700; font-size: .85rem; }
+.q-small { margin: 0 0 4px; color: var(--soft); font-size: .9rem; }
+.q-idiom { margin: 0; font-family: var(--f-display); font-size: clamp(1.5rem, 7vw, 2rem); line-height: 2; text-wrap: balance; }
+.q-scene { margin: 0; font-size: 1.1rem; line-height: 1.9; }
+.q-hint { margin: 4px 0 0; color: var(--soft); font-size: .9rem; }
+.blank { display: inline-block; width: 2.2em; height: 1.1em; vertical-align: -.15em; border-bottom: 3px solid var(--red); margin-inline: .1em; }
+
+.choices { display: flex; flex-direction: column; gap: 10px; }
+.choice {
+  display: flex; gap: .7em; align-items: flex-start; width: 100%; text-align: left;
+  padding: 10px 14px; background: var(--card);
+  border: 2px solid var(--line); border-radius: 3px; cursor: pointer;
+  box-shadow: 3px 3px 0 var(--shadow); font-size: 1.02rem; line-height: 1.8;
+}
+.choice::before { content: "●"; flex: none; color: var(--soft); }
+.choice:not(:disabled):active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--shadow); }
+.choice:disabled { cursor: default; color: var(--ink); }
+.choice.right { background: var(--hi); border-color: var(--red); font-weight: 700; }
+.choice.right::before { content: "◎"; color: var(--red); }
+.choice.wrong { border-style: dashed; color: var(--miss); }
+.choice.wrong::before { content: "✕"; color: var(--miss); }
+
+.numin { display: flex; flex-direction: column; gap: 10px; }
+.abox { display: flex; align-items: baseline; justify-content: center; gap: .4em; min-height: 3.4rem; padding: 6px 14px; background: var(--card); border: 2px solid var(--ink); border-radius: 3px; font-family: var(--f-display); font-size: 2.2rem; font-variant-numeric: tabular-nums; }
+.abox .av { min-width: 1ch; letter-spacing: .08em; }
+.abox .av.empty { color: var(--soft); font-size: 1.2rem; letter-spacing: 0; }
+.abox .au { font-size: 1.1rem; color: var(--soft); }
+.abox.ng { border-color: var(--miss); border-style: dashed; }
+.abox.ok { border-color: var(--red); background: var(--hi); }
+.kp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.kp button { font: inherit; font-size: 1.5rem; font-weight: 700; padding: 10px 0; min-height: 52px; background: var(--card); color: var(--ink); border: 2px solid var(--line); border-radius: 3px; box-shadow: 3px 3px 0 var(--shadow); cursor: pointer; }
+.kp button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--shadow); }
+.kp button.fn { font-size: 1rem; color: var(--soft); }
+.kp button.go { grid-column: span 3; background: var(--red); color: #fff; border-color: var(--red); font-size: 1.1rem; }
+.kp button:disabled { opacity: .5; cursor: default; }
+.memo { border: 2px solid var(--line); background: var(--card); }
+.memo > summary { cursor: pointer; padding: 8px 12px; font-weight: 700; font-size: .92rem; }
+.memo > summary small { font-weight: 400; color: var(--soft); }
+.memow { background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 24px 24px; border-top: 1px solid var(--line); }
+.memow canvas { display: block; width: 100%; height: 210px; touch-action: none; cursor: crosshair; }
+.memob { display: flex; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--line); }
+.memob button { font: inherit; font-size: .9rem; padding: 6px 12px; min-height: 38px; background: var(--card); color: var(--ink); border: 2px solid var(--line); border-radius: 3px; cursor: pointer; }
+.nmsg { margin: 0; min-height: 1.5em; text-align: center; font-weight: 700; color: var(--miss); }
+.fb { display: flex; flex-direction: column; gap: 12px; }
+.verdict { display: flex; align-items: center; gap: 12px; }
+.vt { margin: 0; font-family: var(--f-display); font-size: 1.6rem; line-height: 1.3; color: var(--red); }
+.vs { margin: 0; color: var(--soft); font-size: .9rem; }
+.nl { color: var(--red); font-weight: 700; font-size: .8rem; letter-spacing: .12em; }
+.ni { font-family: var(--f-display); font-size: 1.3rem; line-height: 2; }
+.hint { color: var(--soft); font-size: .92rem; }
+
+.hana { width: 84px; height: 84px; flex: none; }
+.hana.big { width: 128px; height: 128px; }
+.hana path {
+  fill: none; stroke: var(--red); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1 2; stroke-dashoffset: 1; animation: draw .55s ease-out forwards;
+}
+.hana .s2 { stroke-width: 3.5; animation-delay: .5s; animation-duration: .6s; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+.result { background: var(--card); border: 2px solid var(--line); padding: 18px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.result p { margin: 0; }
+.rank { font-family: var(--f-display); font-size: 1.7rem; line-height: 1.4; text-wrap: balance; }
+.score { font-weight: 700; }
+.missbox { background: var(--card); border: 2px dashed var(--line); padding: 12px 14px; }
+.missbox h2 { margin: 0 0 6px; font-size: .9rem; color: var(--red); letter-spacing: .12em; }
+.missbox ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.missbox li p { margin: 0; }
+.missbox .mi { font-family: var(--f-display); font-size: 1.15rem; line-height: 2; }
+.row { display: flex; flex-direction: column; gap: 10px; }
+
+.cardgrid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 520px) { .cardgrid { grid-template-columns: 1fr 1fr; } }
+.fcard {
+  min-width: 0; text-align: left; padding: 12px 14px; min-height: 108px; cursor: pointer;
+  background: var(--card); border: 2px solid var(--line); box-shadow: 3px 3px 0 var(--shadow);
+  display: flex; flex-direction: column; justify-content: center; gap: 6px;
+}
+.fcard[aria-pressed="true"] { background: var(--hi); border-color: var(--red); }
+.fcard .front, .fcard .back { display: flex; flex-direction: column; gap: 6px; }
+.fcard .front b { font-family: var(--f-display); font-weight: 400; font-size: 1.35rem; line-height: 2; }
+.fcard small { color: var(--soft); font-size: .84rem; line-height: 1.6; }
+.fcard .back span { font-weight: 700; }
+
+.q-calc { margin: 6px 0 0; }
+.hissan {
+  display: inline-grid; grid-template-columns: auto auto; justify-items: stretch; align-items: center;
+  font-family: var(--f-display); font-size: 2rem; line-height: 1.5; font-variant-numeric: tabular-nums;
+}
+.hissan i { font-style: normal; text-align: left; padding-right: .5em; }
+.hissan b { font-weight: 400; text-align: right; letter-spacing: .12em; padding-left: .3em; }
+.hissan > :nth-child(n+3) { border-bottom: 2px solid var(--ink); }
+.fig { display: block; width: 100%; max-width: 440px; height: auto; margin-top: 12px; }
+.fig .box { fill: none; stroke: var(--blue); stroke-width: .7; }
+.fig .cir { fill: var(--hi); stroke: var(--red); stroke-width: .6; }
+.fig .rad { stroke: var(--red); stroke-width: .6; stroke-dasharray: 1.2 1.2; }
+.fig .ft { fill: var(--ink); font-size: 4.2px; font-family: var(--f-body); font-weight: 700; }
+
+.rd { display: inline-block; min-width: 2.4em; text-align: center; border-bottom: 3px solid var(--red); line-height: 1.5; padding: 0 .2em; margin-inline: .1em; background: var(--hi); }
+.seg { display: flex; border: 2px solid var(--line); background: var(--card); }
+.seg button { flex: 1; padding: 8px; border: 0; background: transparent; cursor: pointer; font-weight: 700; color: var(--soft); }
+.seg button + button { border-left: 2px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--hi); color: var(--ink); }
+.seg button:disabled { opacity: .45; cursor: default; }
+.pad { display: block; width: 100%; max-width: 340px; aspect-ratio: 1; margin-inline: auto; background: var(--card); border: 2px solid var(--line); touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.padbar { display: flex; gap: 10px; width: 100%; max-width: 340px; margin-inline: auto; }
+.padbar button { flex: 1; padding: 8px 6px; font-size: .95rem; font-weight: 700; background: var(--card); border: 2px solid var(--line); cursor: pointer; }
+.padbar button:disabled { opacity: .45; cursor: default; }
+.padbar .go { flex: 1.7; background: var(--red); border-color: var(--red); color: var(--on-red); }
+.gbox { position: relative; aspect-ratio: 1; background: var(--card); border: 2px solid var(--line); display: grid; place-items: center; overflow: hidden; }
+.gbox::before, .gbox::after { content: ""; position: absolute; border: 0 dashed var(--line); pointer-events: none; }
+.gbox::before { left: 50%; top: 6px; bottom: 6px; border-left-width: 1.5px; }
+.gbox::after { top: 50%; left: 6px; right: 6px; border-top-width: 1.5px; }
+.gbox canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gbox .glyph { position: relative; z-index: 1; font-family: var(--f-kyo); font-size: clamp(4.5rem, 26vw, 7rem); line-height: 1; }
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.cmp figure { margin: 0; }
+.cmp figcaption { text-align: center; font-size: .85rem; font-weight: 700; color: var(--soft); margin-top: 4px; }
+.cmp .wide { grid-column: 1 / -1; width: 100%; max-width: 240px; justify-self: center; }
+.cmp.one { grid-template-columns: 1fr; max-width: 240px; margin-inline: auto; width: 100%; }
+.guess { background: var(--card); border: 2px dashed var(--line); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.guess p { margin: 0; }
+.guess .gt { font-family: var(--f-display); font-size: 1.25rem; line-height: 1.7; }
+.judge { display: flex; flex-direction: column; gap: 10px; }
+.judge .jq { margin: 0; font-weight: 700; text-align: center; }
+.mglyph { font-family: var(--f-kyo); font-size: 1.9rem; line-height: 1.3; margin-right: .4em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hana path { animation: none; stroke-dashoffset: 0; }
+  .btn:active, .item:active, .choice:not(:disabled):active { transform: none; }
+}
+</style>
+
+<div class="wrap">
+  <header class="head">
+    <p class="label">ふりかえり</p>
+    <h1>勉強のあゆみ</h1>
+    <p class="sub">学んだことを、教科ごとに ためていくノート。</p>
+  </header>
+  <nav class="crumb" id="crumb" aria-label="いまの場所"></nav>
+  <main id="view"></main>
+</div>
+
+<script>
+(function () {
+  var rb = function (s) { return s.replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>'); };
+
+  /* ===== 学習記録 =====
+     教科(subjects) → 単元(units) → 回(lessons) → ことば(idioms)
+     新しい回は、その単元の lessons の先頭に足す。idiom の id はページ全体で重ならないようにする。 */
+  var KANYO_2 = [
+    { id: 'k2-ki', h: '{木|き}に{竹|たけ}をつぐ', m: 'ちぐはぐで、すじが通らないこと',
+      hint: '木と竹はせいしつがちがうので、つないでもしっくりこないよ。',
+      scene: '作文の前半は運動会の話なのに、後半は急にうちゅうの話になって、話のつながりがおかしい。',
+      blank: { s: '＿＿に{竹|たけ}をつぐ', a: '{木|き}', w: ['{石|いし}', '{草|くさ}'] },
+      tri: { q: '「木に竹をつぐ」が「ちぐはぐ」という意味になるのは、どうして?', a: '木と竹はせいしつがちがって、うまくつながらないから', w: ['木も竹も、とても重くて持てないから', '竹のほうが木より高いところに生えているから'] } },
+    { id: 'k2-ita', h: '{板|いた}につく', m: '仕事ぶりやたい度が、その人にぴったり合ってくること',
+      hint: 'もとは、ぶたいの板の上で、役者さんが役になじんでくること。',
+      scene: 'お店ではたらきはじめて1年。レジの仕事ぶりが、すっかりさまになってきた。',
+      blank: { s: '＿＿につく', a: '{板|いた}', w: ['{机|つくえ}', '{壁|かべ}'] },
+      tri: { q: '「板につく」の「板」は、もとは何のこと?', a: 'ぶたい（役者さんが立つ場所）', w: ['黒板（こくばん）', 'おふろのすのこ'] } },
+    { id: 'k2-mi', h: 'みもふたもない', m: 'あまりにそのままで、味わいやおもいやりがないこと',
+      hint: '入れものの「身(中身)」も「ふた」もない。ひねりもなく、そっけないようす。',
+      scene: '「やる気がないなら、帰れば?」と、おもいやりのかけらもなく、ズバッと言われた。',
+      blank: { s: '＿＿もふたもない', a: '{身|み}', w: ['{水|みず}', '{耳|みみ}'] },
+      tri: { q: '「みもふたもない」の「み」と「ふた」は、何のこと?', a: '入れものの中身と、ふた', w: ['からだと、ふとん', '本のページと、ひょうし'] } },
+    { id: 'k2-rachi', h: 'らちが{明|あ}かない', m: '物事が決まらず、先にすすまないこと',
+      hint: '「らち」は、馬を走らせる場所のかこい。かこいが開かないと先へ進めないよ。',
+      scene: '何時間も話し合ったのに、けっきょく何も決まらず、ぜんぜん先にすすまない。',
+      blank: { s: '＿＿が{明|あ}かない', a: 'らち', w: ['かち', 'まち'] },
+      tri: { q: '「らち」はもともと、何のこと?', a: '馬を走らせる場所のかこい', w: ['家のげんかんのドア', '川にかかる橋'] } },
+    { id: 'k2-hak', h: '{白紙|はくし}にもどす', m: 'もとのじょうたいに、もどすこと',
+      hint: '何も書いていない白い紙みたいに、はじめにもどすイメージ。',
+      scene: '話し合いがうまくいかなかったので、これまでのことをぜんぶなかったことにして、はじめからやり直すことにした。',
+      blank: { s: '＿＿にもどす', a: '{白紙|はくし}', w: ['{黒板|こくばん}', '{画用紙|がようし}'] },
+      tri: { q: '「白紙」って、どんな紙のこと?', a: '何も書かれていない紙', w: ['白い絵の具をぬった紙', 'やぶれてしまった紙'] } },
+    { id: 'k2-yoko', h: '{横車|よこぐるま}をおす', m: 'すじの通らないことを、むりにおし通すこと',
+      hint: '車は前におすもの。横におしても進まないのに、むりやりおすイメージ。',
+      scene: 'みんなでルールを決めたのに、「ぼくのやり方でやる!」と、むりやりおし通そうとした。',
+      blank: { s: '{横|よこ}＿＿をおす', a: '{車|くるま}', w: ['{船|ふね}', '{馬|うま}'] },
+      tri: { q: '「横車をおす」が「むりやり」という意味になるのは、どうして?', a: '車は前におすものなのに、横におそうとするから', w: ['横の道がせまくて通れないから', '車が横にすべるのがたのしいから'] } },
+    { id: 'k2-yari', h: '{横|よこ}やりを{入|い}れる', m: '横から口を出して、じゃまをすること',
+      hint: '横からやり(長い武器)でつついて、じゃまをするイメージ。',
+      scene: 'みんなで計画を立てているところに、関係ない人が横から口を出して、話をじゃましてきた。',
+      blank: { s: '{横|よこ}＿＿を{入|い}れる', a: 'やり', w: ['かさ', 'たて'] },
+      tri: { q: '「横やり」の「やり」って、何のこと?', a: '長いえの先に、とがった刃がついた武器', w: ['空をとぶロケット', '植物のつる'] } },
+    { id: 'k2-ai', h: '{相|あい}づちをうつ', m: '相手の話に合わせて、うなずいたり返事をしたりすること',
+      hint: '「相づち」は、かじ屋さんが向かい合って、かわりばんこにつちを打つこと。話もかわりばんこ。',
+      scene: '友だちの話を聞きながら、「うん、うん」「そうなんだ」と返事をしていた。',
+      blank: { s: '{相|あい}づちを＿＿', a: 'うつ', w: ['ふる', 'かける'] },
+      tri: { q: '「相づち」は、もともとだれのどんな仕事から?', a: 'かじ屋さんが向かい合って、かわりばんこにつちを打つこと', w: ['大工さんが一人でくぎを打つこと', 'お祭りでたいこをたたくこと'] } },
+    { id: 'k2-ao', h: '{青菜|あおな}に{塩|しお}', m: '元気がなくなって、しょんぼりすること',
+      hint: '青菜に塩をふると、しおれてしまうよ。人が元気をなくした姿とそっくり。',
+      scene: 'テストの点が悪かった弟は、しょんぼりして、すっかり元気がなくなってしまった。',
+      blank: { s: '{青|あお}＿＿に{塩|しお}', a: '{菜|な}', w: ['{空|そら}', '{海|うみ}'] },
+      tri: { q: '青菜に塩をかけると、どうなる?', a: 'しおれて、しなしなになる', w: ['もっと青くなる', '大きく育つ'] } },
+    { id: 'k2-ocha', h: 'お{茶|ちゃ}の{子|こ}さいさい', m: '苦ろうせずに、かんたんにできること',
+      hint: '「お茶の子」はお茶といっしょに食べる軽いおかし。「さいさい」は、はやしことば。',
+      scene: 'ずっと練習してきたから、このむずかしそうな問題も、らくらく解けてしまった。',
+      blank: { s: 'お{茶|ちゃ}の＿＿さいさい', a: '{子|こ}', w: ['{間|ま}', '{水|みず}'] },
+      tri: { q: '「お茶の子」って、何のこと?', a: 'お茶といっしょに食べる軽いおかし', w: ['お茶の木のたね', 'お茶をいれる子ども'] } },
+    { id: 'k2-wa', h: '{輪|わ}をかける', m: 'ようすを、いっそう大きくすること',
+      hint: '輪をかさねて大きくするように、どんどん大きくするイメージ。',
+      scene: 'お父さんはおしゃべりだけど、おじいちゃんは、それ以上におしゃべりだ。',
+      blank: { s: '＿＿をかける', a: '{輪|わ}', w: ['{糸|いと}', '{声|こえ}'] },
+      tri: { q: '「輪をかける」は、どんなイメージ?', a: '輪をかさねて、どんどん大きくするイメージ', w: ['輪をはずして、小さくするイメージ', '輪をまわして遊ぶイメージ'] } }
+  ];
+
+  /* I(id, 慣用句, いみ, ことばうめの文, 答え, まちがい1, まちがい2, ヒント, なかま)
+     なかま(g)が同じことばは、いみが近いので、まちがい選択肢に出さない */
+  function I(id, h, m, s, a, w1, w2, hint, g) {
+    return { id: id, h: h, m: m, hint: hint || '', g: g || '', blank: { s: s, a: a, w: [w1, w2] } };
+  }
+
+  KANYO_2[0].g = 'suji'; KANYO_2[5].g = 'suji'; KANYO_2[8].g = 'shobon';
+
+  var KAO_1 = [
+    I('o1-mawaru', '目が{回|まわ}る', 'とてもいそがしいようす', '＿＿が{回|まわ}る', '目', '耳', '歯'),
+    I('o1-koeru', '目がこえる', 'よいものを見なれて、よい悪いを見分ける力がつくこと', '目が＿＿', 'こえる', 'すべる', 'とぶ'),
+    I('o1-maruku', '目を{丸|まる}くする', 'おどろいて、目を大きく開けること', '目を＿＿くする', '{丸|まる}', '{四角|しかく}', '{長|なが}', '', 'odoroku'),
+    I('o1-nai', '目がない', 'ひじょうに好きなこと。よい悪いをはんだんする力がないこと', '目が＿＿', 'ない', 'まるい', 'ふとい'),
+    I('o1-tsuburu', '目をつぶる', '人のしっぱいを見て、見ないふりをすること', '目を＿＿', 'つぶる', 'つなぐ', 'つくる'),
+    I('o1-kataki', '目の{敵|かたき}', '何かにつけて、にくく思う人のこと', '目の＿＿', '{敵|かたき}', '{味方|みかた}', '{友|とも}'),
+    I('o1-kurenai', '目もくれない', 'まったく見向きもしないこと。気にもかけないこと', '目も＿＿ない', 'くれ', 'やら', 'あげ'),
+    I('o1-hikarasu', '目を光らす', 'しっかりと見はること', '目を＿＿', 'ひからす', 'ふくらす', 'へらす'),
+    I('o1-miharu', '目を{見張|みは}る', 'おどろいたり感心したりして、目を大きく見開くこと', '目を＿＿', '{見張|みは}る', '{見下|みお}ろす', '{見過|みす}ごす', '', 'odoroku'),
+    I('o1-amaru', '目にあまる', 'あまりにひどくて、見すごすことができない', '目に＿＿', 'あまる', 'たまる', 'のこる', '', 'hidoi'),
+    I('o1-ateru', '目も{当|あ}てられない', '気のどくで見ていられない。あまりにもひどいようすで、見ていられないこと', '目も＿＿られない', '{当|あ}て', '{投|な}げ', '{閉|し}め', '', 'hidoi'),
+    I('o1-kuramu', '目がくらむ', '目がくらくらすること。心をうばわれて、正しいはんだんができなくなること', '目が＿＿', 'くらむ', 'ひかる', 'こげる', '', 'ubau'),
+    I('o1-ubawareru', '目をうばわれる', 'うつくしいものなどに見とれて、ほかのものが目に入らないこと', '目を＿＿', 'うばわれる', 'まわされる', 'かくされる', '', 'ubau')
+  ];
+
+  var KAO_2 = [
+    I('o2-sara', '目をさらのようにする', '目を大きく開けて、よく見ること', '目を＿＿のようにする', 'さら', 'はし', 'かご', '', 'odoroku'),
+    I('o2-ichimoku', '{一目散|いちもくさん}', 'わき目もふらず、まっしぐらに走るようす', '＿＿目散', '{一|いち}', '{二|に}', '{三|さん}'),
+    I('o2-uroko', '目からうろこが落ちる', '何かがきっかけとなって、わからなかったことが、きゅうに理かいできるようになること', '目から＿＿が落ちる', 'うろこ', 'なみだ', 'すな', 'うろこが落ちたように、きゅうによく見えるようになるイメージ。'),
+    I('o2-hana-ashirau', '{鼻|はな}であしらう', 'つめたくあつかうこと', '{鼻|はな}で＿＿', 'あしらう', 'みがく', 'ぬぐう'),
+    I('o2-hana-oru', '{鼻|はな}をおる', 'とく意になっている人の気持ちをくじくこと', '{鼻|はな}を＿＿', 'おる', 'のばす', 'かむ'),
+    I('o2-hana-warau', '{鼻|はな}でわらう', 'ばかにしたように、鼻先でふんとわらうこと', '{鼻|はな}で＿＿', 'わらう', 'おこる', 'うたう'),
+    I('o2-kuchi-omoi', '口が{重|おも}い', 'あまりしゃべらない人', '口が＿＿', '{重|おも}い', '{長|なが}い', '{高|たか}い'),
+    I('o2-aketa', '{開|あ}けた口がふさがらない', 'あきれて、ものが言えないようす', '{開|あ}けた＿＿がふさがらない', '口', '手', '目'),
+    I('o2-togaraseru', '口をとがらせる', 'ふまんな気持ちを、顔に出すこと', '口を＿＿', 'とがらせる', 'まるめる', 'ふくらます'),
+    I('o2-ha-kinu', '{歯|は}に{衣|きぬ}{着|き}せぬ', 'えんりょせずに、はっきり言うこと', '{歯|は}に＿＿{着|き}せぬ', '{衣|きぬ}', '{服|ふく}', '{帽子|ぼうし}'),
+    I('o2-ha-tatanai', '{歯|は}が立たない', '力の差があって、かなわないこと。むずかしすぎて、できないこと', '{歯|は}が＿＿', '{立|た}たない', '{打|う}たない', '{走|はし}らない', '', 'komaru'),
+    I('o2-nodo', 'のどから手が出る', 'とてもほしくて、たまらないようす', 'のどから＿＿が出る', '{手|て}', '{足|あし}', '{顔|かお}'),
+    I('o2-iki-korosu', '{息|いき}をころす', '息の音もさせないで、しずかにしていること', '{息|いき}を＿＿', 'ころす', 'あらう', 'ひろう')
+  ];
+
+  var KAO_3 = [
+    I('o3-iki-nomu', '{息|いき}をのむ', 'おどろいて、息を止めること', '{息|いき}を＿＿', 'のむ', 'かむ', 'なめる', '', 'odoroku'),
+    I('o3-katazu', '{固唾|かたず}をのむ', 'どうなるかと、じっと見守るようす', '{固唾|かたず}を＿＿', 'のむ', 'ける', 'ふむ'),
+    I('o3-shita', '{舌|した}をまく', 'ことばも出ないほど、ひじょうにおどろいたり、感心したりすること', '{舌|した}を＿＿', 'まく', 'のばす', 'あらう', '', 'odoroku'),
+    I('o3-mimi-itai', '{耳|みみ}がいたい', '自分の弱みやけっ点を言われて、聞くのがつらいこと', '{耳|みみ}が＿＿', 'いたい', 'かたい', 'まるい'),
+    I('o3-mimi-sumasu', '{耳|みみ}をすます', '声や音をよく聞こうと、意しきを集中させること。しずかに聞くこと', '{耳|みみ}を＿＿', 'すます', 'あらう', 'ふさぐ', '', 'kiku'),
+    I('o3-mimi-kasu', '{耳|みみ}をかす', '人の話をきちんと聞くこと。相談にのること', '{耳|みみ}を＿＿', 'かす', 'すてる', 'とじる', '', 'kiku'),
+    I('o3-mimi-utagau', '{耳|みみ}をうたがう', '聞いたことが信じられないほど、おどろくこと', '{耳|みみ}を＿＿', 'うたがう', 'ほめる', 'ならす', '', 'odoroku'),
+    I('o3-mimi-soroeru', '{耳|みみ}をそろえる', 'まとまった金がくを、ふ足なく用意すること', '{耳|みみ}を＿＿', 'そろえる', 'ひろげる', 'まげる'),
+    I('o3-mimi-katamukeru', '{耳|みみ}をかたむける', '注意して、ねっ心に聞くこと', '{耳|みみ}を＿＿', 'かたむける', 'ならべる', 'たたく', '', 'kiku'),
+    I('o3-atama-hiyasu', '{頭|あたま}をひやす', 'こうふんした気持ちをしずめて、れいせいになること', '{頭|あたま}を＿＿', 'ひやす', 'あたためる', 'あらう', 'ひやすと、あつくなった頭がおちつくイメージ。'),
+    I('o3-atama-kakaeru', '{頭|あたま}をかかえる', '心ぱい事やなやみ事があって、考えこむ。よい考えがうかばず、こまりはてること', '{頭|あたま}を＿＿', 'かかえる', 'なでる', 'ふる', '', 'komaru'),
+    I('o3-atama-sagaru', '{頭|あたま}が{下|さ}がる', '相手の人がらや行いが立ぱで、そんけいする気持ちになること。感心させられること', '{頭|あたま}が＿＿', '{下|さ}がる', 'ふとる', 'ちぢむ')
+  ];
+
+  var KAO_4 = [
+    I('o4-atama-katai', '{頭|あたま}がかたい', '自分の考えにこだわって、物事を自由に考えることができないこと', '{頭|あたま}が＿＿', 'かたい', 'あかるい', 'ほそい'),
+    I('o4-atama-itai', '{頭|あたま}がいたい', 'なやみや心ぱいがあること', '{頭|あたま}が＿＿', 'いたい', 'まるい', 'あまい', '', 'nayami'),
+    I('o4-atama-agaranai', '{頭|あたま}が{上|あ}がらない', '相手の力が上だったり、世話になっていたりして、対とうにふるまえないこと', '{頭|あたま}が＿＿', '{上|あ}がらない', '{泳|およ}がない', '{飛|と}ばない'),
+    I('o4-kao-hi', '{顔|かお}から火が出る', 'とてもはずかしくて、顔が真っ赤になること', '{顔|かお}から＿＿が出る', '{火|ひ}', '{水|みず}', '{煙|けむり}', '', 'haji'),
+    I('o4-kao-kiku', '{顔|かお}がきく', 'しん用や力があって、よく知られていることから、相手にむりなたのみを聞いてもらえること', '{顔|かお}が＿＿', 'きく', 'ひく', 'みる'),
+    I('o4-hoo', 'ほおをそめる', 'はずかしくて、ほおを赤くすること', 'ほおを＿＿', 'そめる', 'あらう', 'ぬぐう', '', 'haji'),
+    I('o4-ushirogami', '{後|うし}ろ{髪|がみ}を{引|ひ}かれる', 'あとに思いがのこって、思いきれないこと。その場から立ち去りたくない気持ち', '{後|うし}ろ＿＿を{引|ひ}かれる', '{髪|がみ}', '{足|あし}', '{手|て}'),
+    I('o4-namida', '{涙|なみだ}をのむ', 'なきたいほどのつらいことや、くやしいことを、じっとがまんすること', '{涙|なみだ}を＿＿', 'のむ', 'かむ', 'ける')
+  ];
+
+  var KARADA_1 = [
+    I('r1-kubi-hineru', '{首|くび}をひねる', '理かいできないことや、ぎ問に思ったことについて、考えこむこと', '{首|くび}を＿＿', 'ひねる', 'ほぐす', 'あらう', '', 'komaru'),
+    I('r1-kubi-nagaku', '{首|くび}を{長|なが}くする', '物事が実現することを、今か今かと待ちこがれること', '{首|くび}を＿＿くする', '{長|なが}', '{短|みじか}', '{太|ふと}'),
+    I('r1-kata-motsu', '{肩|かた}をもつ', '一方の味方をすること。ひいきすること', '{肩|かた}を＿＿', 'もつ', 'わたす', 'はこぶ')
+  ];
+
+  var KARADA_2 = [
+    I('r2-kata-kaze', '{肩|かた}で{風|かぜ}を切る', '肩をはって、とく意そうなたいどを見せること', '{肩|かた}で＿＿を切る', '{風|かぜ}', '{雨|あめ}', '{雪|ゆき}', '', 'tokui'),
+    I('r2-kata-otosu', '{肩|かた}を落とす', 'がっかりすること。しょんぼりすること', '{肩|かた}を＿＿', '{落|お}とす', '{上|あ}げる', '{回|まわ}す', '', 'shobon'),
+    I('r2-te-oenai', '手に{負|お}えない', '自分の力では、どうすることもできないこと', '手に＿＿', '{負|お}えない', '{勝|か}てない', '{買|か}えない', '', 'komaru'),
+    I('r2-te-ashi', '手も足も出ない', '自分の力が足りなくて、どうすることもできないこと', '手も＿＿も出ない', '{足|あし}', '{耳|みみ}', '{顔|かお}', '', 'komaru'),
+    I('r2-te-yaku', '手をやく', 'どうすることもできず、もてあますこと。世話がかかって、こまりはてること', '手を＿＿', 'やく', 'ほす', 'ひやす', '', 'komaru'),
+    I('r2-te-ase', '手にあせをにぎる', 'どうなることかと、はらはらすること', '手に＿＿をにぎる', 'あせ', 'みず', 'しお'),
+    I('r2-te-nuku', '手をぬく', '手間をはぶいて、いいかげんにすませること', '手を＿＿', 'ぬく', 'つなぐ', 'わる'),
+    I('r2-te-hirogeru', '手を{広|ひろ}げる', 'かかわっている範囲を広くすること。仕事のはんいを広げること', '手を＿＿', '{広|ひろ}げる', '{細|ほそ}める', '{丸|まる}める'),
+    I('r2-te-komanezu', '手をこまねく', '何もせずに、だまって見すごすこと', '手を＿＿', 'こまねく', 'たたむ', 'かぞえる', '', 'miteru'),
+    I('r2-yubi', '{指|ゆび}をくわえる', 'ほしいけど手が出せずに、むなしくながめていること', '{指|ゆび}を＿＿', 'くわえる', 'まげる', 'ぬらす', '', 'miteru'),
+    I('r2-teshio', '手{塩|しお}にかける', '自分の手で世話をして、大切に育てること', '手＿＿にかける', '{塩|しお}', '{砂糖|さとう}', '{水|みず}', '「手塩」は、自分の手でちょうどよく味つけする塩。ていねいに世話をするイメージ。'),
+    I('r2-ude-yori', 'うでによりをかける', 'うで前を十分に発きしようと、意気ごむこと', 'うでに＿＿をかける', 'より', 'かさ', 'ふた')
+  ];
+
+  var KARADA_3 = [
+    I('r3-ude-agaru', 'うでが{上|あ}がる', '技じゅつやぎのうが高まること。上手になること', 'うでが＿＿', '{上|あ}がる', '{飛|と}ぶ', '{走|はし}る'),
+    I('r3-ude-naru', 'うでが{鳴|な}る', 'うで前を早く発きしたくて、じっとしていられないこと', 'うでが＿＿', '{鳴|な}る', '{歌|うた}う', '{光|ひか}る'),
+    I('r3-hara-kuroi', '{腹|はら}が{黒|くろ}い', '心に悪だくみがあること。こんじょうが悪いこと', '{腹|はら}が＿＿', '{黒|くろ}い', '{赤|あか}い', '{青|あお}い'),
+    I('r3-hara-kimeru', '{腹|はら}を{決|き}める', '決心すること。かくごを決めること', '{腹|はら}を＿＿', '{決|き}める', '{割|わ}る', '{折|お}る', '', 'kakugo'),
+    I('r3-hara-kukuru', '{腹|はら}をくくる', 'かくごを決めること。心がまえをかためること', '{腹|はら}を＿＿', 'くくる', 'おろす', 'まるめる', '', 'kakugo'),
+    I('r3-hara-sue', '{腹|はら}にすえかねる', 'はらが立って、がまんできなくなること', '{腹|はら}に＿＿かねる', 'すえ', 'のせ', 'おき'),
+    I('r3-heso', 'へそをまげる', 'きげんを悪くして、言うことを聞かなくなること', 'へそを＿＿', 'まげる', 'みがく', 'おとす', '', 'fukigen'),
+    I('r3-mune-itamu', '{胸|むね}がいたむ', 'ひどく心ぱいすること。悲しく思うこと。つらく思うこと', '{胸|むね}が＿＿', 'いたむ', 'ひかる', 'ふとる', '', 'nayami'),
+    I('r3-mune-nadeoroshi', '{胸|むね}をなでおろす', '心ぱい事がかい消して、安心すること', '{胸|むね}を＿＿おろす', 'なで', 'たたき', 'ひき'),
+    I('r3-mune-haru', '{胸|むね}をはる', 'どうどうとすること。とく意げなようす', '{胸|むね}を＿＿', 'はる', 'ひく', 'かく', '', 'tokui')
+  ];
+
+  var IKIMONO = [
+    I('i-neko-te', '{猫|ねこ}の手もかりたい', 'とてもいそがしくて、人手が足りないようす', '＿＿の手もかりたい', '{猫|ねこ}', '{犬|いぬ}', '{鳥|とり}'),
+    I('i-neko-hitai', '{猫|ねこ}の{額|ひたい}', '場所が、ひじょうにせまいこと', '{猫|ねこ}の＿＿', '{額|ひたい}', 'しっぽ', 'ひげ'),
+    I('i-karite-neko', 'かりてきた{猫|ねこ}', 'ふだんとちがって、とてもおとなしいこと', 'かりてきた＿＿', '{猫|ねこ}', '{犬|いぬ}', '{馬|うま}'),
+    I('i-uma-au', '{馬|うま}が{合|あ}う', '気持ちや考え方が合い、相性がいいこと', '{馬|うま}が＿＿', '{合|あ}う', '{泣|な}く', '{走|はし}る', '馬に乗る人と馬の息がぴったり合うように、気が合うイメージ。'),
+    I('i-shiriuma', '{尻馬|しりうま}にのる', 'よく考えずに、人の言動に合わせること', '＿＿馬にのる', '{尻|しり}', '{鼻|はな}', '{足|あし}', '人が乗っている馬のしりに乗っかるように、人のまねをするイメージ。'),
+    I('i-tora-ko', '{虎|とら}の{子|こ}', '大切にしている品物やお金のこと', '＿＿の子', '{虎|とら}', '{猫|ねこ}', '{熊|くま}', '虎は、子どもを大切に育てるといわれているよ。'),
+    I('i-unomi', '{鵜|う}のみにする', '物事を考えずに、そのまま受け入れること', '＿＿のみにする', 'う', 'たか', 'つる', '鵜という鳥は、魚をかまずに丸ごとのみこむよ。'),
+    I('i-suzume', 'すずめの{涙|なみだ}', 'ひじょうに少ないことのたとえ', 'すずめの＿＿', '{涙|なみだ}', '{汗|あせ}', '{声|こえ}'),
+    I('i-mushi-ii', '{虫|むし}がいい', '自分の都合ばかり考えて、身勝手なようす。ずうずうしいこと', '＿＿がいい', '{虫|むし}', '{鳥|とり}', '{魚|さかな}'),
+    I('i-mushi-shiraseru', '{虫|むし}が{知|し}らせる', 'なんとなく、よくない予感がすること', '{虫|むし}が＿＿', '{知|し}らせる', '{教|おし}える', '{歌|うた}う'),
+    I('i-mushi-idokoro', '{虫|むし}の{居所|いどころ}が{悪|わる}い', 'ふきげんで、ちょっとしたことでも気にさわるようす', '＿＿の居所が悪い', '{虫|むし}', '{鳥|とり}', '{犬|いぬ}', '', 'fukigen'),
+    I('i-bakyaku', '{馬脚|ばきゃく}をあらわす', 'かくしていた正体や悪事が、表に出てしまうこと', '{馬脚|ばきゃく}を＿＿', 'あらわす', 'かくす', 'ひろう', '芝居で馬の足の役の人が、うっかり姿をあらわしてしまうことから。')
+  ];
+
+  var IKI_2 = [
+    I('i2-itachi', 'いたちごっこ', 'おたがいに同じことをくり返して、なかなか決着がつかないこと', '＿＿ごっこ', 'いたち', 'たぬき', 'きつね', 'おたがいに同じことをくり返して、きりがないイメージ。'),
+    I('i2-unagi', 'うなぎ{登|のぼ}り', '物事のてい度や、ねうちなどが、どんどん上がっていくこと', '＿＿{登|のぼ}り', 'うなぎ', 'たこ', 'かに', 'うなぎがするすると上へのぼっていくイメージ。'),
+    I('i2-todo', 'とどのつまり', 'いろいろあったが、さいごにはけっきょく', '＿＿のつまり', 'とど', 'ふぐ', 'さば', '魚のボラは大きくなるにつれて名前がかわり、さいごに「トド」とよばれるよ。'),
+    I('i2-kenmo', 'けんもほろろ', '人のたのみなどを、つめたくことわるさま', 'けんも＿＿', 'ほろろ', 'ぱらら', 'ころろ', '「けん」も「ほろろ」も、キジの鳴き声のこと。'),
+    I('i2-mizu-sakana', '{水|みず}を{得|え}た{魚|さかな}のよう', '自分に合った環境や、とく意なじょうきょうの中で、いきいきと活やくしているようす', '{水|みず}を{得|え}た＿＿のよう', '{魚|さかな}', '{鳥|とり}', '{虫|むし}'),
+    I('i2-ne-horu', '{根|ね}ほり{葉|は}ほり', 'こまかいところまで、しつこく聞き出そうとするようす', '{根|ね}ほり＿＿ほり', '{葉|は}', '{花|はな}', '{実|み}'),
+    I('i2-ne-motsu', '{根|ね}に{持|も}つ', 'いつまでも、うらみに思ってわすれないこと', '{根|ね}に＿＿', '{持|も}つ', '{置|お}く', '{投|な}げる'),
+    I('i2-ne-ha-nai', '{根|ね}も{葉|は}もない', 'なんの根きょもないこと。でたらめなこと', '{根|ね}も＿＿もない', '{葉|は}', '{花|はな}', '{実|み}'),
+    I('i2-hachiku', '{破竹|はちく}のいきおい', '止めることができないほど、はげしいいきおい', '{破竹|はちく}の＿＿', 'いきおい', 'ねだん', 'おもさ', '竹は、いったん割れ目が入ると、いっきに先まで割れていくよ。'),
+    I('i2-mi-musubu', '{実|み}をむすぶ', '実がなること。せいこうすること', '{実|み}を＿＿', 'むすぶ', 'ほどく', 'わる')
+  ];
+
+  var IKI_3 = [
+    I('i3-hana-motaseru', '{花|はな}を{持|も}たせる', '勝ちやてがらを相手にゆずって、相手を引き立てること', '{花|はな}を＿＿', '{持|も}たせる', '{切|き}らせる', '{洗|あら}わせる'),
+    I('i3-ryoute', '{両手|りょうて}に{花|はな}', '二つのよいものを同時に手に入れること。すばらしいものを、ひとりじめすること', '{両手|りょうて}に＿＿', '{花|はな}', '{木|き}', '{草|くさ}')
+  ];
+
+  var DOUGU_1 = [
+    I('d1-hi-abura', '{火|ひ}に{油|あぶら}を{注|そそ}ぐ', 'いきおいのさかんなものに、さらにいきおいをくわえること', '{火|ひ}に＿＿を{注|そそ}ぐ', '{油|あぶら}', '{水|みず}', '{砂|すな}', '火に油を注ぐと、もっと燃えさかるよ。'),
+    I('d1-saji', 'さじを{投|な}げる', '物事の見こみが立たず、あきらめること', '＿＿を{投|な}げる', 'さじ', 'はし', 'ふで', '「さじ」はスプーンのこと。もとは、お医者さんが薬をまぜるさじを投げ出して、なおすのをあきらめたことから。'),
+    I('d1-abura-uru', '{油|あぶら}を{売|う}る', 'むだ話に時間をついやすこと。人の目をぬすんで、仕事をなまけること', '{油|あぶら}を＿＿', '{売|う}る', '{買|か}う', '{飲|の}む'),
+    I('d1-mizu-sasu', '{水|みず}をさす', 'うまくいっている物事や間がらなどを、じゃますること', '{水|みず}を＿＿', 'さす', 'のむ', 'ひく'),
+    I('d1-mato', '{的|まと}を{射|い}る', '物事の大事なところを、正しくとらえること', '{的|まと}を＿＿', '{射|い}る', '{切|き}る', '{折|お}る'),
+    I('d1-origami', '{折|お}り{紙|がみ}つき', 'ねうちなどが、たしかであるとみとめられたもの', '{折|お}り＿＿つき', '{紙|がみ}', '{糸|いと}', '{板|いた}', '「折り紙」は、ねうちを保証する証明書のこと。', 'tashika'),
+    I('d1-kugi', 'くぎをさす', 'ちがいがないように、十分に注意したり、かくにんしたりすること', '＿＿をさす', 'くぎ', 'ねじ', 'はり', 'あとでもめないように、くぎでしっかり止めておくイメージ。'),
+    I('d1-taiko', '{太鼓判|たいこばん}をおす', 'ぜったいにまちがいないと、ほしょうすること', '{太鼓判|たいこばん}を＿＿', 'おす', 'つく', 'きる', '「太鼓判」は、大きなはんこのこと。大きなはんこをおすように、しっかり保証するイメージ。', 'tashika')
+  ];
+
+  /* ===== 算数: 数がかわる問題 =====
+     ノートやプリントと同じ形で、数字だけをかえて、何回でも新しい問題を作る。 */
+  function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function numChoices(correct, cands, fmt, must) {
+    var seen = {}, out = [];
+    var add = function (c) {
+      if (out.length < 3 && c > 0 && isFinite(c) && c % 1 === 0 && !seen[c]) { seen[c] = 1; out.push(c); }
+    };
+    seen[correct] = 1;
+    (must || []).forEach(add);
+    shuffle(cands).forEach(add);
+    var step = correct > 40 ? 10 : 1, k = 1;
+    while (out.length < 3 && k < 50) { add(correct + step * k); add(correct - step * k); k++; }
+    return [{ h: fmt(correct), ok: 1 }].concat(out.map(function (c) { return { h: fmt(c), ok: 0 }; }));
+  }
+  function noCarry(a, b) {
+    return parseInt(String(a).split('').map(function (d) { return String((+d * b) % 10); }).join(''), 10);
+  }
+  function zeroDrop(c) { return parseInt(String(c).replace('0', ''), 10); }
+  /* ===== 場面クイズ・ヒント・ものしりクイズをそろえる（後から追加した回にも、初回と同じ種類の問題を出すため） ===== */
+  var ENRICH = {"o1-mawaru": {"scene": "お店は大にぎわい。お客さんがひっきりなしに来て、くたくたになるほど動きまわっている。", "hint": "ぐるぐる目が回るくらい、動きまわるイメージ。"}, "o1-koeru": {"scene": "おじいちゃんは長年たくさんの焼き物を見てきたので、よい作品かどうかを、ひと目で見分けられる。", "hint": "たくさん見て、「見る力」がゆたか（こえる）になるイメージ。", "tri": {"q": "「目がこえる」の「こえる」は、どういうこと?", "a": "見る力がゆたかになる", "w": ["目が大きくなる", "目がつかれる"]}}, "o1-maruku": {"scene": "ふいに目の前へ大きな犬がとび出してきて、妹はびっくりして、目をまんまるに開けた。", "hint": "おどろくと、目が丸くなるよね。"}, "o1-nai": {"scene": "ぼくは、チョコレートのおかしが大すき。見つけると、いつも食べすぎてしまう。", "hint": "好きすぎて、ほかのものが目に入らないイメージ。"}, "o1-tsuburu": {"scene": "友だちがちこくしたけれど、わけがありそうなので、先生は見なかったことにしてあげた。", "hint": "目をとじて、見ないふりをするよ。"}, "o1-kataki": {"scene": "あの人は、ぼくが何をしても気に入らず、いつもにらんでくる。", "hint": "「かたき」はにくい相手。目に入るたびにおこるイメージ。"}, "o1-kurenai": {"scene": "兄はゲームに夢中で、おやつが出ても、ちらりとも見ようとしない。", "hint": "「くれる」は「やる」の意味。目をやらない、つまり見向きもしない。"}, "o1-hikarasu": {"scene": "試合中、先生はルールいはんがないか、ぎらりと目を光らせて、しっかり見はっている。", "hint": "目がきらりと光るほど、よく見はるイメージ。"}, "o1-miharu": {"scene": "新人の選手のすばらしい走りに、みんなが感心して、目を見開いて見入った。", "hint": "「見はる」は目を大きく開けること。おどろきや感心のとき。"}, "o1-amaru": {"scene": "ろうかで走ったり大声を出したり、あまりのいたずらに、とうとう見すごせなくなった。", "hint": "目に入りきらないほどひどい、というイメージ。"}, "o1-ateru": {"scene": "大切な試合で大しっぱいして、ひさんなようすで、とても見ていられなかった。", "hint": "ひどすぎて、目をむけることもできないよ。"}, "o1-kuramu": {"scene": "たくさんのお金を見せられて、正しいはんだんができなくなってしまった。", "hint": "まぶしくて、目がくらくら。心がうばわれてしまうイメージ。"}, "o1-ubawareru": {"scene": "夜空にかがやく花火のうつくしさに、ほかのものが目に入らなくなった。", "hint": "目が、ひきつけられて、はなれないイメージ。"}, "o2-sara": {"scene": "おとし物をさがして、まわりをすみずみまで、目を大きく開けて見わたした。", "hint": "さらのようにまんまるで大きな目で、よく見るよ。"}, "o2-ichimoku": {"scene": "犬に追いかけられて、わき目もふらず、まっすぐ家まで走ってにげた。", "hint": "「散」は走り去ること。わき見をせず、いっきに走るよ。"}, "o2-uroko": {"scene": "先生の説明を聞いたとたん、ずっとわからなかった問題の考え方が、とつぜん理かいできた。", "hint": "目をおおっていたうろこが取れて、きゅうによく見えるようになるよ。", "tri": {"q": "「目からうろこが落ちる」は、何の話がもとになっているといわれる?", "a": "聖書（せいしょ）の中の話", "w": ["魚屋さんの仕事のようす", "昔話のかぐやひめ"]}}, "o2-hana-ashirau": {"scene": "転校生が話しかけてきたが、彼女はつめたい返事をして、まともに取り合わなかった。", "hint": "「あしらう」は、てきとうにあつかうこと。鼻先でふんとあしらうイメージ。", "g": "reitan"}, "o2-hana-oru": {"scene": "「ぼくが一番!」と自まんしていた兄は、弟に負けて、いばっていた気持ちをくじかれた。", "hint": "高い鼻（じまん）をぽきっとおるイメージ。"}, "o2-hana-warau": {"scene": "「きみにはむりだよ」と、ばかにしたように、ふんとわらわれた。", "hint": "鼻先で、ふんとわらうイメージ。", "g": "reitan"}, "o2-kuchi-omoi": {"scene": "妹は、自分から話すのが苦手で、聞かれても、あまりしゃべらない。", "hint": "口が重たくて、ひらきにくいイメージ。"}, "o2-aketa": {"scene": "あまりにもひどいうそを聞いて、あきれて、ことばも出なかった。", "hint": "口をあけたまま、とじるのをわすれるほどあきれるよ。"}, "o2-togaraseru": {"scene": "宿題が多いと言われて、ぼくは「えー」と、ふまんそうな顔をした。", "hint": "ぷんとふまんなとき、口がとがるよね。"}, "o2-ha-kinu": {"scene": "おじさんは、思ったことをえんりょなく、はっきりと言う人だ。", "hint": "歯に着物を着せない＝かざらずに、そのまま言うよ。", "tri": {"q": "「歯に衣着せぬ」の「衣（きぬ）」は何のこと?", "a": "着物（服）", "w": ["かさ", "はぶらし"]}}, "o2-ha-tatanai": {"scene": "相手チームは強すぎて、まったく勝てそうになかった。", "hint": "かたいものにかみついても、歯が立たないイメージ。"}, "o2-nodo": {"scene": "ずっとほしかった限定のカードを見て、どうしても手に入れたくてたまらない。", "hint": "のどから手がのびるほど、ほしいイメージ。"}, "o2-iki-korosu": {"scene": "かくれんぼで、おにが近づいてきたので、音を立てずにじっとしていた。", "hint": "息の音も出さないくらい、しずかにするよ。"}, "o3-iki-nomu": {"scene": "とつぜん目の前に、まっ白なきりの中から大きな鹿があらわれて、おどろいて動けなくなった。", "hint": "おどろいて、すう息がひゅっと止まるイメージ。"}, "o3-katazu": {"scene": "最後のシュートが入るかどうか、観客はみんな、どきどきしながら、じっと見守った。", "hint": "「固唾」は、きんちょうしたときに口にたまるつば。", "tri": {"q": "「固唾」って、何のこと?", "a": "きんちょうして、口にたまるつば", "w": ["かたいおかし", "古いしょくぶつ"]}}, "o3-shita": {"scene": "小さな子がむずかしい曲をかんぺきにひいて、みんな、ことばも出ないほど感心した。", "hint": "おどろいて、舌がまいてしまい、しゃべれないイメージ。"}, "o3-mimi-itai": {"scene": "「あなたは、よく宿題をわすれるね」と言われて、本当のことなので、聞くのがつらかった。", "hint": "聞きたくない話で、耳がちくちくするイメージ。"}, "o3-mimi-sumasu": {"scene": "しずかな森で、小鳥の声を聞きのがさないよう、意しきを集中した。", "hint": "耳を「すます」＝すみきらせる。よく聞こうとするよ。"}, "o3-mimi-kasu": {"scene": "友だちがなやんでいたので、ゆっくり話を聞いて、相談にのってあげた。", "hint": "自分の耳を、相手にかしてあげるイメージ。"}, "o3-mimi-utagau": {"scene": "「ぼくが一位だよ」と先生に呼ばれて、聞きまちがいかと、信じられなかった。", "hint": "聞いたことが、信じられないくらいおどろくよ。"}, "o3-mimi-soroeru": {"scene": "かりていたお金を、ぜんぶ、ふ足なく用意して返した。", "hint": "お金を、きちんとそろえて用意するイメージ。"}, "o3-mimi-katamukeru": {"scene": "ゲストのお話を、メモをとりながら、ねっ心に聞いた。", "hint": "耳をかたむけて、よく聞こうとするすがた。"}, "o3-atama-hiyasu": {"scene": "けんかでかっとなったので、外の風にあたって、気持ちをおちつけて考えた。", "hint": "あつくなった頭を、ひやして、れいせいに。"}, "o3-atama-kakaeru": {"scene": "宿題がぜんぜん終わらず、よい考えもうかばず、こまりはてた。", "hint": "こまったとき、頭をかかえてしまうよね。"}, "o3-atama-sagaru": {"scene": "毎朝、早くから町をそうじしている人の姿を見て、りっぱだとそんけいした。", "hint": "そんけいして、思わず頭を下げたくなるよ。"}, "o4-atama-katai": {"scene": "自分のやり方にこだわって、ほかの人の意見を、まったく聞き入れられない。", "hint": "頭がかたくて、やわらかく考えられないイメージ。"}, "o4-atama-itai": {"scene": "テストの点も悪く、友だちともけんか。なやみごとが多くて、こまっている。", "hint": "なやみすぎて、頭がずきずきするイメージ。"}, "o4-atama-agaranai": {"scene": "いつも宿題を手伝ってもらっているお姉ちゃんには、何も言い返せない。", "hint": "相手が上で、頭を上げられないイメージ。"}, "o4-kao-hi": {"scene": "発表の途中で、大きなまちがいに気づいて、はずかしくて、顔が真っ赤になった。", "hint": "はずかしくて、顔がほのおのように赤くなるよ。"}, "o4-kao-kiku": {"scene": "あの商店街では、おじいちゃんは有名なので、むりなお願いも聞いてもらえる。", "hint": "「きく」はききめがある、ということ。"}, "o4-hoo": {"scene": "みんなの前でほめられて、はずかしそうに、ほおを赤くした。", "hint": "はずかしくて、ほおがぽっと赤くなるよ。"}, "o4-ushirogami": {"scene": "転校するとき、友だちとわかれがたくて、いつまでもその場をはなれられなかった。", "hint": "うしろから、かみを引っぱられて、前にすすめないイメージ。"}, "o4-namida": {"scene": "最後の試合に負けて、くやしかったけれど、泣くのをぐっとがまんした。", "hint": "出そうな涙を、ごくんと飲みこむイメージ。"}, "r1-kubi-hineru": {"scene": "先生の説明が、どうしてもわからなくて、考えこんでしまった。", "hint": "わからないとき、首をかしげたり、ひねったりするよね。"}, "r1-kubi-nagaku": {"scene": "夏休みに、おじさんが来るのを、まだかまだかと待ちこがれている。", "hint": "首をのばして、遠くを見ながら待つイメージ。"}, "r1-kata-motsu": {"scene": "兄弟げんかで、お母さんは、いつも弟のほうだけを味方する。", "hint": "その人の肩（かた）をもって、ささえてあげるイメージ。"}, "r2-kata-kaze": {"scene": "優勝した選手は、胸をはって、とく意そうに歩いていた。", "hint": "肩をいからせて、風を切って歩くイメージ。"}, "r2-kata-otosu": {"scene": "楽しみにしていた遠足が中止になって、がっかりした。", "hint": "がっかりすると、肩の力がぬけて、下がるよね。"}, "r2-te-oenai": {"scene": "あばれまわる子犬は、ぼくの力では、とてもおさえきれない。", "hint": "自分の手では、せおいきれない、ということ。"}, "r2-te-ashi": {"scene": "相手のうでまえが上すぎて、何もできずに負けてしまった。", "hint": "手も足も、何もできないイメージ。"}, "r2-te-yaku": {"scene": "いたずら好きの弟のせわに、お母さんはこまりはてている。", "hint": "「やく」は、もてあます。手をやいて、こまるよ。"}, "r2-te-ase": {"scene": "妹のピアノ発表会を見ながら、まちがえないかと、はらはらしていた。", "hint": "きんちょうすると、手にあせをかくよね。"}, "r2-te-nuku": {"scene": "そうじの時間に、めんどうくさがって、いいかげんにすませてしまった。", "hint": "しなければいけない手間を、ぬいてしまうイメージ。"}, "r2-te-hirogeru": {"scene": "お店は人気が出て、新しいしゅるいの商品にも、仕事のはんいを広げた。", "hint": "手を広げて、仕事のはんいを大きくするよ。"}, "r2-te-komanezu": {"scene": "友だちがこまっているのに、何もせずに、だまって見ているだけだった。", "hint": "「こまねく」はうでを組むこと。うでを組んだまま、何もしないよ。", "tri": {"q": "「手をこまねく」の「こまねく」は、どんなこと?", "a": "うでを組むこと", "w": ["手をたたくこと", "手を洗うこと"]}}, "r2-yubi": {"scene": "ほしいおもちゃがお店にあるのに、買えなくて、ただじっと見ていた。", "hint": "ほしいけど手が出せず、指をくわえて見ているイメージ。"}, "r2-teshio": {"scene": "毎日せわをして、大切に育てた花が、やっときれいにさいた。", "hint": "「手塩」は、自分で味をととのえる少しの塩。自分の手でせわをするよ。", "tri": {"q": "「手塩」は、もともと何のこと?", "a": "食事のとき、自分で味をととのえる塩", "w": ["手にぬるクリーム", "お風呂に入れる塩"]}}, "r2-ude-yori": {"scene": "今日の料理は、お客さんに食べてもらうために、うでまえを十分に出そうと、はりきった。", "hint": "うでによりをかける＝力を、ぎゅっとこめるイメージ。", "g": "ude"}, "r3-ude-agaru": {"scene": "毎日練習したおかげで、ピアノが、前よりずっと上手になった。", "hint": "うでまえが、上がっていくよ。"}, "r3-ude-naru": {"scene": "早く試合で力をためしたくて、じっとしていられない。", "hint": "うでがうずうずして、鳴りだすイメージ。", "g": "ude"}, "r3-hara-kuroi": {"scene": "親切そうな顔をしているけれど、心の中では悪だくみを考えている人だ。", "hint": "「腹」は心の中のこと。心が黒い、というイメージ。"}, "r3-hara-kimeru": {"scene": "何日もなやんだすえ、ついに、思いきって転校することに決めた。", "hint": "おなかに力を入れて、決めるイメージ。"}, "r3-hara-kukuru": {"scene": "こうなったらしかたがない。何が起きても、かくごして、立ち向かうことにした。", "hint": "おなかのひもを、ぎゅっとくくって、気合いを入れるよ。"}, "r3-hara-sue": {"scene": "あまりにひどいことを言われて、ついに、がまんができなくなった。", "hint": "おなかの中におさめておけないくらい、はらが立つよ。", "g": "fukigen"}, "r3-heso": {"scene": "ゲームを取り上げられて、弟はきげんが悪くなり、何を言っても聞かなくなった。", "hint": "おへそがまがるくらい、きげんが悪いイメージ。"}, "r3-mune-itamu": {"scene": "飼っていたねこがいなくなって、悲しくて、つらい。", "hint": "心がつらくて、胸がちくちくするよ。"}, "r3-mune-nadeoroshi": {"scene": "心配していた検査の結果がよくて、ほっと安心した。", "hint": "ほっとして、胸をなでおろすしぐさ。"}, "r3-mune-haru": {"scene": "大きな大会で入賞できて、どうどうと、とく意げな顔をした。", "hint": "自信があるとき、胸をはるよね。"}, "i-neko-te": {"scene": "大そうじの日で、やることがたくさんあって、人手が足りなくてこまっている。", "hint": "猫の手でも、いいから手伝ってほしいほどいそがしい。"}, "i-neko-hitai": {"scene": "うちの庭は、ほんの少ししかなくて、花を二つ植えたらいっぱいになる。", "hint": "猫のひたいは、とてもせまいよね。", "tri": {"q": "どうして「猫の額」が、せまいことのたとえになった?", "a": "猫のひたいは、とてもせまいから", "w": ["猫は、せまいところが好きだから", "猫は、ひたいを見せないから"]}}, "i-karite-neko": {"scene": "いつもさわがしい弟が、よその家では、ちょこんとすわって、とてもおとなしい。", "hint": "なれない家では、猫もしずかになるよ。"}, "i-uma-au": {"scene": "新しいクラスの友だちとは、すぐに仲よくなれて、考え方もぴったりだ。", "hint": "馬と乗る人の息がぴったり合うイメージ。"}, "i-shiriuma": {"scene": "よく考えもせずに、友だちが言ったことに、そのままついて行ってしまった。", "hint": "人の乗っている馬の、うしろにのせてもらうイメージ。", "tri": {"q": "「尻馬」とは、どんな馬のこと?", "a": "人が乗っている馬の、うしろの部分", "w": ["ゴールした馬", "走るのがおそい馬"]}, "g": "kangaenai"}, "i-tora-ko": {"scene": "おばあちゃんが、ずっと大事にしまっていた貯金を、ぼくのために出してくれた。", "hint": "虎は、子どもをとても大切に育てるといわれているよ。", "tri": {"q": "「虎の子」が大切なものをさすのは、どうして?", "a": "虎が子どもをとても大切に育てるといわれるから", "w": ["虎の子がめずらしい色だから", "虎の子は高く売れるから"]}}, "i-unomi": {"scene": "ネットの情報を、本当かどうか考えずに、そのまま信じてしまった。", "hint": "鵜（う）は、魚をかまずに、丸のみにするよ。", "tri": {"q": "鵜（う）という鳥は、魚をどうやって食べる?", "a": "かまずに、丸のみにする", "w": ["細かくちぎって食べる", "水にひたして、やわらかくして食べる"]}, "g": "kangaenai"}, "i-suzume": {"scene": "お手伝いのごほうびは、百円だけ。ほんのわずかだった。", "hint": "小さなすずめの涙は、ほんのちょっぴりだよね。"}, "i-mushi-ii": {"scene": "自分は手伝わなかったのに、「おやつは多くちょうだい」と言うなんて、ずうずうしい。", "hint": "むかしの人は、体の中の「虫」が気持ちを動かすと考えたよ。"}, "i-mushi-shiraseru": {"scene": "なんとなく、いやな感じがして、早く家に帰ったら、ほんとうにこまったことが起きていた。", "hint": "体の中の「虫」が、よくない予感を教えてくれるイメージ。", "tri": {"q": "むかしの人は、「虫」を何だと考えていた?", "a": "体の中にいて、気持ちを動かすもの", "w": ["空を飛ぶ小さな生き物", "夜になるとなくもの"]}}, "i-mushi-idokoro": {"scene": "今日はお父さん、朝からきげんが悪くて、ちょっとしたことでおこる。", "hint": "体の中の「虫」が、居場所が悪くて、あばれるイメージ。"}, "i-bakyaku": {"scene": "いい人のふりをしていたのに、うっかり悪いことをしているのが、ばれてしまった。", "hint": "お芝居で、馬の足の役の人の姿が見えてしまう、という話から。", "tri": {"q": "「馬脚をあらわす」は、何の話がもとになっている?", "a": "お芝居で、馬の足の役の人の姿が見えてしまうこと", "w": ["馬のあしあとが見つかること", "馬が走るのがおそいこと"]}}, "i2-itachi": {"scene": "かたづけても、すぐ弟がちらかし、また、かたづける。いつまでもおわらない。", "hint": "むかしの子どもの遊び。かわりばんこに、いつまでもつづくよ。", "tri": {"q": "「いたちごっこ」は、もともと何?", "a": "子どもの遊びのなまえ", "w": ["いたちを使った手品", "いたちを飼う仕事"]}}, "i2-unagi": {"scene": "このゲームの人気は、毎週どんどん上がり、ついに一位になった。", "hint": "うなぎがぬるぬると、のぼっていくように、どんどん上がるよ。"}, "i2-todo": {"scene": "いろいろ話し合ったけれど、さいごには、けっきょく、最初の案に決まった。", "hint": "「とど」は、ぼらという魚が大きくなった、さいごの名前。", "tri": {"q": "「とどのつまり」の「とど」は、何のこと?", "a": "ぼらという魚が大きくなった、さいごのよび名", "w": ["川にかかる橋", "お祭りのたいこ"]}}, "i2-kenmo": {"scene": "「いっしょに遊ぼう」とたのんだのに、つめたく、ことわられてしまった。", "hint": "「けん」も「ほろろ」も、きじの鳴き声。そっけない感じ。", "tri": {"q": "「けんもほろろ」の「けん」「ほろろ」は、何のこと?", "a": "きじの鳴き声", "w": ["雨の音", "鈴の音"]}}, "i2-mizu-sakana": {"scene": "運動がとく意な妹は、運動会になると、いきいきと大活やくした。", "hint": "水からあがった魚が、水にもどって元気になる姿。"}, "i2-ne-horu": {"scene": "遊びに行ったら、お母さんに、どこで何をしたのか、こまかく聞かれた。", "hint": "木の根をほって、葉っぱまでしらべるように、こまかく聞くよ。"}, "i2-ne-motsu": {"scene": "一年前にからかわれたことを、まだうらんでいて、わすれない。", "hint": "うらみの気持ちが、根っこのように、ずっと残るイメージ。"}, "i2-ne-ha-nai": {"scene": "ぼくがけんかしたといううわさは、まったくのでたらめだ。", "hint": "根っこも葉っぱもない、何もないイメージ。"}, "i2-hachiku": {"scene": "そのチームは、十試合れんぞくで勝ち、だれにも止められなかった。", "hint": "竹は、さいしょの節を割ると、そのあと一気に割れていくよ。", "tri": {"q": "どうして「破竹」が、いきおいのたとえになった?", "a": "竹は、さいしょの節を割ると、あとは一気に割れていくから", "w": ["竹は、折れるときに大きな音が出るから", "竹は、一日で空まで育つから"]}}, "i2-mi-musubu": {"scene": "長い間の努力が、ついに、せいこうした。", "hint": "たくさんの努力が、やっと実になるよ。"}, "i3-hana-motaseru": {"scene": "試合でゴールを決められたのは仲間のおかげ。あえて、その仲間にてがらをゆずった。", "hint": "相手に、きれいな花をわたして、引き立てるイメージ。"}, "i3-ryoute": {"scene": "二つのごほうびを、同時にもらって、すばらしい一日だった。", "hint": "両手に、きれいな花をもつ、ぜいたくなイメージ。"}, "d1-hi-abura": {"scene": "けんかをやめさせようとしたのに、よけいなことを言って、もっと大きなけんかにしてしまった。", "hint": "火に油をかけると、もっと燃えあがるよね。", "tri": {"q": "火に油を注ぐと、どうなる?", "a": "もっとはげしく燃えあがる", "w": ["火が消える", "火が青くなる"]}}, "d1-saji": {"scene": "何回やってもうまくいかず、もう見こみがないと、あきらめてしまった。", "hint": "むかし、お医者さんがくすりをまぜるさじを投げ出して、治すのをあきらめたことから。", "tri": {"q": "「さじを投げる」の「さじ」は、もともと何の道具?", "a": "お医者さんが薬をまぜるときの、さじ", "w": ["おりょうりのおたま", "工作の小さなハサミ"]}}, "d1-abura-uru": {"scene": "お使いの途中で、友だちと長話をして、なかなか帰ってこない。", "hint": "むかしの油売りは、お客さんとおしゃべりしながら売っていたよ。", "tri": {"q": "むかしの「油売り」は、どんなふうに商売をした?", "a": "お客さんと話しながら、のんびり売った", "w": ["走りながら大声で売った", "夜中にこっそり売った"]}}, "d1-mizu-sasu": {"scene": "みんなで楽しく計画していたのに、「どうせむりだよ」と言って、雰囲気をだいなしにした。", "hint": "あつい物に水をさして、さますイメージ。"}, "d1-mato": {"scene": "先生の質問に、ポイントをずばりとついた答えができた。", "hint": "弓で、まとのまん中をうつイメージ。", "tri": {"q": "「的を射る」の「的」は、何のこと?", "a": "弓矢でねらう、まと", "w": ["的な雲", "的確な人"]}}, "d1-origami": {"scene": "この職人さんの作った包丁は、ねうちがたしかだと、みんなに認められている。", "hint": "もとは、刀や道具のねうちをしょうめいする紙。", "tri": {"q": "「折り紙」は、もともと何のこと?", "a": "刀や道具のねうちを保証する書きつけ", "w": ["子どもが遊ぶ色紙", "お祭りのかざり"]}}, "d1-kugi": {"scene": "「宿題をわすれないでね」と、まちがいがないよう、前もってしっかり注意した。", "hint": "くぎを打って、動かないようにしておくイメージ。"}, "d1-taiko": {"scene": "「このカレーは、ぜったいおいしいよ」と、まちがいないと、ほしょうした。", "hint": "「太鼓判」は、太鼓のように大きなはんこ。", "tri": {"q": "「太鼓判」は、どんなはんこ?", "a": "太鼓のように大きなはんこ", "w": ["太鼓の中にかくすはんこ", "太鼓をたたくときのはんこ"]}}};
+  [KAO_1, KAO_2, KAO_3, KAO_4, KARADA_1, KARADA_2, KARADA_3, IKIMONO, IKI_2, IKI_3, DOUGU_1].forEach(function (arr) {
+    arr.forEach(function (d) {
+      var e = ENRICH[d.id];
+      if (!e) { return; }
+      d.scene = e.scene;
+      if (!d.hint) { d.hint = e.hint; }
+      if (e.tri) { d.tri = e.tri; }
+      if (e.g && !d.g) { d.g = e.g; }
+    });
+  });
+
+  var PLACES = ['一の位', '十の位', '百の位', '千の位'];
+  function steps(a, b) {
+    var ds = String(a).split('').reverse().map(Number), carry = 0, out = [];
+    ds.forEach(function (d, i) {
+      var p = d * b, t = p + carry, s = PLACES[i] + ': ' + d + '×' + b + '=' + p;
+      if (carry) { s += '、くり上がりの ' + carry + ' をたして ' + t; }
+      if (i < ds.length - 1) {
+        s += t >= 10 ? ' → ' + (t % 10) + 'を書いて、' + Math.floor(t / 10) + 'をくり上げる。' : ' → ' + t + 'を書く。';
+      } else { s += ' → ' + t + 'を書く。'; }
+      out.push(s);
+      carry = Math.floor(t / 10);
+    });
+    return out.join('<br>');
+  }
+  function hissan(a, b) { return '<span class="hissan"><i></i><b>' + a + '</b><i>×</i><b>' + b + '</b></span>'; }
+  function cm(n) { return n + 'cm'; }
+
+  var MT = {};
+  function mt(id, label, make) { MT[id] = { id: id, label: label, make: make }; }
+
+  function calcQ(a, b, label, lead) {
+    var c = a * b;
+    return {
+      label: label,
+      prompt: '<p class="q-small">' + lead + '</p><p class="q-calc">' + hissan(a, b) + '</p>',
+      ch: numChoices(c, [noCarry(a, b), c + 10, c - 10, c + 100, c - 100, zeroDrop(c), c * 10, c + b], String),
+      d: { h: a + ' × ' + b + ' = ' + c, m: steps(a, b) + '<br>答えは ' + c + '。' }
+    };
+  }
+  mt('m-calc', 'ひっ算', function () {
+    var a, b;
+    do { a = Math.random() < 0.6 ? ri(12, 99) : ri(110, 499); b = ri(2, 9); } while (noCarry(a, b) === a * b);
+    return calcQ(a, b, 'ひっ算', 'ひっ算で 答えを出そう。');
+  });
+  mt('m-zero', '0のある計算', function () {
+    var a = Math.random() < 0.5 ? ri(2, 9) * 100 + ri(1, 9) : ri(1, 9) * 100 + ri(1, 9) * 10;
+    return calcQ(a, ri(2, 9), '0のある計算', '0に気をつけて、ひっ算しよう。');
+  });
+
+  var WORDS = [
+    { t: '1さつ{a}円のノートを{b}さつ買います。', q: '代金は何円ですか。', u: '円', lo: 30, hi: 98 },
+    { t: '1ふくろに{a}このあめが入っています。{b}ふくろでは、', q: 'あめは全部で何こですか。', u: 'こ', lo: 12, hi: 99 },
+    { t: '1本{a}円のジュースを{b}本買います。', q: '代金は何円ですか。', u: '円', lo: 45, hi: 99 },
+    { t: '1箱に{a}このクリップが入った箱が{b}箱あります。', q: 'クリップは全部で何こありますか。', u: 'こ', lo: 110, hi: 290 },
+    { t: '1日に{a}ページずつ本を読みます。{b}日間では、', q: '何ページ読めますか。', u: 'ページ', lo: 12, hi: 48 },
+    { t: '1本の長さが{a}cmのリボンを{b}本つなぎます。', q: '全体の長さは何cmですか。', u: 'cm', lo: 15, hi: 99 }
+  ];
+  function wordSet() {
+    var w = pick(WORDS), a, b, n = 0;
+    do { a = ri(w.lo, w.hi); b = ri(2, 9); n++; } while (noCarry(a, b) === a * b && n < 30);
+    return { w: w, a: a, b: b, story: w.t.replace('{a}', a).replace('{b}', b) };
+  }
+  mt('m-word', '文しょうだい', function () {
+    var s = wordSet(), c = s.a * s.b;
+    return {
+      label: '文しょうだい',
+      prompt: '<p class="q-scene">' + s.story + s.w.q + '</p>',
+      ch: numChoices(c, [noCarry(s.a, s.b), c + 10, c - 10, c + 100, c - 100, s.a + s.b, c + s.b], function (n) { return n + s.w.u; }),
+      d: { h: '式 ' + s.a + ' × ' + s.b + ' = ' + c, m: '1つ分が ' + s.a + '、それが ' + s.b + ' こ分。<br>' + steps(s.a, s.b) }
+    };
+  });
+  mt('m-shiki', '式をえらぼう', function () {
+    var s = wordSet();
+    return {
+      label: '式をえらぼう',
+      prompt: '<p class="q-scene">' + s.story + s.w.q + '</p><p class="q-hint">答えをもとめる式は どれかな?</p>',
+      ch: [{ h: s.a + ' × ' + s.b, ok: 1 }, { h: s.a + ' + ' + s.b, ok: 0 }, { h: s.a + ' − ' + s.b, ok: 0 }],
+      d: { h: s.a + ' × ' + s.b, m: '1つ分の数が ' + s.a + '、それが ' + s.b + ' こ分。<br>1つ分の数 × いくつ分 = ぜんぶの数 だから、かけ算の式になるよ。' }
+    };
+  });
+  mt('m-wrong', 'まちがいなおし', function () {
+    var a, b, c, nc;
+    do { a = ri(12, 99); b = ri(3, 9); c = a * b; nc = noCarry(a, b); } while (nc === c || String(nc).length !== String(a).length);
+    return {
+      label: 'まちがいなおし',
+      prompt: '<p class="q-scene">' + pick(['ゆい', 'はると', 'そうた', 'みお']) + 'さんは、ひっ算で ' + a + ' × ' + b + ' を ' + nc + ' と答えました。<br>正しい答えは どれかな?</p><p class="q-calc">' + hissan(a, b) + '</p>',
+      ch: numChoices(c, [c + 10, c - 10, c + 100, c - b], String, [nc]),
+      d: { h: a + ' × ' + b + ' = ' + c, m: 'くり上がりを たしわすれると ' + nc + ' になってしまうよ。<br>' + steps(a, b) }
+    };
+  });
+
+  var FACTS = [
+    { q: '円の直径は、半径の何倍ですか。', a: '2倍', w: ['3倍', '半分'], m: '直径は半径の2倍。半径は直径の半分だよ。' },
+    { q: '円の中心から、円のふちまでひいた直線を何といいますか。', a: '半径', w: ['直径', '中心'], m: '中心から円のふちまでの直線が半径。' },
+    { q: '円の中心を通って、ふちからふちまでひいた直線を何といいますか。', a: '直径', w: ['半径', '切り口'], m: '中心を通って、ふちからふちまでの直線が直径。' },
+    { q: '1つの円で、半径の長さはどうなっていますか。', a: 'どれも同じ長さ', w: ['場所によってちがう', '直径より長い'], m: '1つの円では、半径はみんな同じ長さ。' },
+    { q: '球をどこで切っても、切り口の形は何になりますか。', a: '円', w: ['正方形', '三角形'], m: '球は、どこで切っても切り口が円になるよ。' },
+    { q: '球を切ったとき、切り口の円がいちばん大きくなるのは、どう切ったとき?', a: 'ちょうど半分(まん中)で切ったとき', w: ['はしのほうで切ったとき', 'どこで切っても同じ大きさ'], m: '球をまん中で2つに切ったとき、切り口の円がいちばん大きくなるよ。' },
+    { q: '球をちょうど半分に切りました。切り口の円の直径は、球の直径とくらべてどうですか。', a: '同じ', w: ['半分', '2倍'], m: 'まん中で切った切り口の円は、球と同じ大きさ。だから直径も同じだよ。' },
+    { q: 'コンパスで円をかくとき、針をさすのは どこですか。', a: '円の中心', w: ['円のふち', '円の外'], m: '針を中心にさして、半径の長さに開いてかくよ。' },
+    { q: 'ボールのように、どこから見ても円に見える形を何といいますか。', a: '球', w: ['はこ(直方体)', 'つつ(円柱)'], m: 'どこから見ても円に見える形が球だよ。' }
+  ];
+  var factBag = [];
+  function nextFact() { if (!factBag.length) { factBag = shuffle(FACTS); } return factBag.pop(); }
+  mt('m-fact', 'ことばクイズ', function () {
+    var f = nextFact();
+    return {
+      label: 'ことばクイズ',
+      prompt: '<p class="q-scene">' + f.q + '</p>',
+      ch: [{ h: f.a, ok: 1 }].concat(f.w.map(function (w) { return { h: w, ok: 0 }; })),
+      d: { h: f.a, m: f.m }
+    };
+  });
+  mt('m-rd', '半径と直径', function () {
+    var r = ri(2, 12), d = r * 2;
+    if (Math.random() < 0.5) {
+      return {
+        label: '半径と直径',
+        prompt: '<p class="q-scene">直径が ' + d + 'cm の円の半径は、何cmですか。</p>',
+        ch: numChoices(r, [d, d * 2, r + 1, r - 1, r + 2], cm),
+        d: { h: d + ' ÷ 2 = ' + r + 'cm', m: '半径は直径の半分。直径 ' + d + 'cm を 2 でわって ' + r + 'cm。' }
+      };
+    }
+    return {
+      label: '半径と直径',
+      prompt: '<p class="q-scene">半径が ' + r + 'cm の円の直径は、何cmですか。</p>',
+      ch: numChoices(d, [r, d + 2, d - 2, r * 3], cm),
+      d: { h: r + ' × 2 = ' + d + 'cm', m: '直径は半径の2倍。半径 ' + r + 'cm を 2倍して ' + d + 'cm。' }
+    };
+  });
+  function rectSvg(r, n) {
+    var W = 80, s = W / (2 * r * n), R = r * s, H = 2 * R, i, cs = '';
+    for (i = 0; i < n; i++) {
+      cs += '<circle class="cir" cx="' + (R + 2 * R * i).toFixed(2) + '" cy="' + R.toFixed(2) + '" r="' + R.toFixed(2) + '"/>';
+    }
+    return '<svg class="fig" viewBox="-16 -4 ' + (W + 20) + ' ' + (H + 20).toFixed(2) + '" role="img" aria-label="長方形の中に、半径' + r + 'cmの円が' + n + 'こ、ぴったり入っている図">' +
+      '<rect class="box" x="0" y="0" width="' + W + '" height="' + H.toFixed(2) + '"/>' + cs +
+      '<line class="rad" x1="' + R.toFixed(2) + '" y1="' + R.toFixed(2) + '" x2="' + (2 * R).toFixed(2) + '" y2="' + R.toFixed(2) + '"/>' +
+      '<text class="ft" x="' + (1.5 * R).toFixed(2) + '" y="' + (R - 1.5).toFixed(2) + '" text-anchor="middle">' + r + 'cm</text>' +
+      '<text class="ft" x="-8" y="' + R.toFixed(2) + '" text-anchor="middle" dominant-baseline="middle">たて</text>' +
+      '<text class="ft" x="' + (W / 2) + '" y="' + (H + 9).toFixed(2) + '" text-anchor="middle">横</text></svg>';
+  }
+  mt('m-rect', 'ぴったり長方形', function () {
+    var r = ri(2, 9), n = ri(2, 5), yoko = Math.random() < 0.6, d = 2 * r;
+    return {
+      label: 'ぴったり長方形',
+      prompt: '<p class="q-scene">長方形の中に、半径 ' + r + 'cm の円が ' + n + 'こ、ぴったり入っています。<br>' + (yoko ? '横' : 'たて') + 'の長さは、何cmですか。</p>' + rectSvg(r, n),
+      ch: yoko ? numChoices(d * n, [r * n, d * (n + 1), d * n + r, d * (n - 1), d + n], cm) : numChoices(d, [r, d * 2, d * n, r * n, d + 2], cm),
+      d: yoko
+        ? { h: d + ' × ' + n + ' = ' + (d * n) + 'cm', m: '円1この直径は ' + r + '×2=' + d + 'cm。それが ' + n + 'こ ならぶから、' + d + '×' + n + '=' + (d * n) + 'cm。' }
+        : { h: r + ' × 2 = ' + d + 'cm', m: 'たての長さは、円の直径と同じ。半径 ' + r + 'cm の 2倍で ' + d + 'cm。' }
+    };
+  });
+  mt('m-compass', 'コンパス', function () {
+    var r = ri(2, 9), d = r * 2;
+    if (Math.random() < 0.5) {
+      return {
+        label: 'コンパス',
+        prompt: '<p class="q-scene">直径 ' + d + 'cm の円を、コンパスでかきます。コンパスは何cmに開けばよいですか。</p>',
+        ch: numChoices(r, [d, d * 2, r + 1, r - 1, d - 1], cm),
+        d: { h: 'コンパスの開き = ' + r + 'cm', m: 'コンパスの開きは半径の長さ。直径 ' + d + 'cm の半分で ' + r + 'cm。' }
+      };
+    }
+    return {
+      label: 'コンパス',
+      prompt: '<p class="q-scene">コンパスを ' + r + 'cm に開いて、円をかきました。この円の直径は、何cmですか。</p>',
+      ch: numChoices(d, [r, d + 2, d - 2, r * 3], cm),
+      d: { h: r + ' × 2 = ' + d + 'cm', m: 'コンパスの開きが半径。半径 ' + r + 'cm の 2倍で、直径は ' + d + 'cm。' }
+    };
+  });
+  mt('m-ball', 'ボールのならび', function () {
+    var n = ri(2, 5), r = ri(2, 6), d = r * 2, useR = Math.random() < 0.5, len = d * n;
+    return {
+      label: 'ボールのならび',
+      prompt: '<p class="q-scene">' + (useR ? '半径 ' + r : '直径 ' + d) + 'cm のボールが ' + n + 'こ、はこの中に 1れつにぴったり入っています。<br>ボールがならんでいる向きの、はこの長さは何cmですか。</p>',
+      ch: numChoices(len, [r * n, d + n, d * (n + 1), d * (n - 1), len + r], cm),
+      d: { h: d + ' × ' + n + ' = ' + len + 'cm', m: (useR ? '半径 ' + r + 'cm なので、ボール1この直径は ' + d + 'cm。<br>' : '') + 'ボール1この直径 ' + d + 'cm が ' + n + 'こ ならぶから、' + d + '×' + n + '=' + len + 'cm。' }
+    };
+  });
+  mt('m-half', '球を切る', function () {
+    var r = ri(2, 9), d = r * 2;
+    if (Math.random() < 0.5) {
+      return {
+        label: '球を切る',
+        prompt: '<p class="q-scene">半径 ' + r + 'cm の球を、ちょうど半分に切りました。切り口の円の直径は、何cmですか。</p>',
+        ch: numChoices(d, [r, d * 2, r + 2, d + 2], cm),
+        d: { h: '切り口の直径 = ' + d + 'cm', m: 'まん中で切った切り口の円は、球と同じ大きさ。球の直径は ' + r + '×2=' + d + 'cm だから、切り口の直径も ' + d + 'cm。' }
+      };
+    }
+    return {
+      label: '球を切る',
+      prompt: '<p class="q-scene">直径 ' + d + 'cm の球を、ちょうど半分に切りました。切り口の円の半径は、何cmですか。</p>',
+      ch: numChoices(r, [d, d * 2, r + 1, r - 1], cm),
+      d: { h: '切り口の半径 = ' + r + 'cm', m: 'まん中で切った切り口の円は、球と同じ大きさ。直径が ' + d + 'cm だから、半径は ' + d + '÷2=' + r + 'cm。' }
+    };
+  });
+
+  var KAKE_POINTS = [
+    { h: 'ひっ算の しかた', m: '一の位から じゅんに かける。答えは 位をそろえて 書く。', hint: 'かけられる数の 右はしから 左へ すすむよ。' },
+    { h: 'くり上がり', m: 'かけた答えが 10 をこえたら 上の位にくり上げて、つぎの位の答えに たす。', hint: '69×2 は、9×2=18 で 8 を書いて 1 くり上げ。6×2=12 に 1 をたして 13。答えは 138。' },
+    { h: '0のあるかけ算', m: '0 に何をかけても 0。でも、くり上がりがあるときは たすのを わすれない。', hint: '801×5 は、一の位 5、十の位 0、百の位 8×5=40 で、答えは 4005。' },
+    { h: '一の位が 0 のとき', m: '一の位の 0 を 書きわすれないこと。', hint: '450×6 は、一の位に 0 を書き、5×6=30 で 0 を書いて 3 くり上げ、4×6=24 に 3 をたして 27。答えは 2700。' },
+    { h: '文しょうだいの 式', m: '1つ分の数 × いくつ分 = ぜんぶの数', hint: '1さつ85円のノートを8さつ買うなら、85 × 8 = 680円。' },
+    { h: '見直しの ひけつ', m: 'だいたいの数にして 見当をつけると、まちがいに気づけるよ。', hint: '69×2 なら 70×2=140 くらい。答えが 138 なら、だいたい合っているね。' }
+  ];
+  var EN_POINTS = [
+    { h: '中心・半径・直径', m: '円のまん中の点が 中心。中心から ふちまでが 半径。中心を通って ふちからふちまでが 直径。' },
+    { h: '直径と半径', m: '直径は 半径の 2倍。半径は 直径の 半分。', hint: '半径 3cm なら、直径は 6cm。' },
+    { h: '半径は みんな同じ', m: '1つの円では、半径は みんな同じ長さ。', hint: 'たしかめよう のページにも出てくる、大切なことだよ。' },
+    { h: '球', m: '球は、どこで切っても 切り口が円。ちょうど半分に切ると、いちばん大きな円になる。', hint: '半分に切った切り口の円の直径は、球の直径と同じ。' },
+    { h: 'コンパス', m: '針を中心にさして、半径の長さに 開いてかく。長さを うつしとって くらべることもできる。' },
+    { h: 'ぴったり入る', m: '円や球が 1れつにならぶとき、全体の長さ = 直径 × こ数。', hint: '半径 4cm の円が 3こなら、直径 8cm × 3 = 24cm が横。たては 8cm。' }
+  ];
+
+  var SONO_1 = [
+    { id: 'so-kumo', h: '{雲|くも}をつかむよう', m: 'ぼんやりしていて、つかまえどころのないようす',
+      hint: '雲は手でつかもうとしても、つかめないよね。',
+      scene: '友だちの話はふわふわしていて、何が言いたいのか、さっぱりわからない。',
+      blank: { s: '＿＿をつかむよう', a: '{雲|くも}', w: ['{星|ほし}', '{風|かぜ}'] } },
+    { id: 'so-uri', h: 'うり{二|ふた}つ', m: '顔かたちなどが、よくにていること',
+      hint: 'うりをたてに半分に切ると、どちらもそっくりだよ。',
+      scene: 'ふたごの兄弟は、顔も声もそっくりで、先生もまちがえるほどだ。',
+      blank: { s: '＿＿{二|ふた}つ', a: 'うり', w: ['もも', 'かき'] },
+      tri: { q: '「うり二つ」は、どうして「よくにている」という意味になるの?', a: 'うりを二つに切ると、どちらもそっくりな形になるから', w: ['うりは、いつも二つならんで実がなるから', 'うりを二つ食べると、同じ味がするから'] } },
+    { id: 'so-tori', h: '{取|と}りつく{島|しま}もない', m: 'たのみ事や相談をしようとしても、相手のたい度がひややかで、話しかけるきっかけがつかめないこと',
+      hint: '海でおぼれた人が、すがれる島が見つからない、というイメージ。',
+      scene: 'しつもんしようと話しかけたのに、そっけなくぷいっとされて、それ以上何も言えなかった。',
+      blank: { s: '{取|と}りつく＿＿もない', a: '{島|しま}', w: ['{山|やま}', '{船|ふね}'] },
+      tri: { q: '「取りつく島もない」の「島」は、何のたとえ?', a: '海でおぼれたとき、たよれる場所', w: ['夏休みに行く、さいごの旅行先', '地図にのっている、ちいさな町'] } },
+    { id: 'so-awa', h: '{水|みず}のあわ', m: '努力や苦労が、すべてむだになること',
+      hint: 'あわは、すぐに消えてしまうよね。',
+      scene: 'ずっと練習してきたのに、大雨で大会が中止。これまでのがんばりが、ぜんぶむだになってしまった。',
+      blank: { s: '{水|みず}の＿＿', a: 'あわ', w: ['なみ', 'にじ'] } },
+    { id: 'so-nagasu', h: '{水|みず}に{流|なが}す', m: '過去のいざこざなどを、なかったことにする',
+      hint: '川にものを流すように、いやなことも流して消すイメージ。',
+      scene: 'きのうのけんかのことは、おたがいもう気にせず、なかったことにしよう。',
+      blank: { s: '{水|みず}に＿＿', a: '{流|なが}す', w: ['{入|い}れる', '{捨|す}てる'] } },
+    { id: 'so-ki', h: '{気|き}が{気|き}でない', m: '心配で、落ち着いていられない',
+      hint: '気になって、ほかのことが手につかないようす。',
+      scene: '明日の大事なしあいが気になって、ごはんもあまりのどを通らない。',
+      blank: { s: '{気|き}が＿＿でない', a: '{気|き}', w: ['{心|こころ}', '{体|からだ}'] } },
+    { id: 'so-oto', h: '{音|ね}を{上|あ}げる', m: 'もうたえられないと、こうさんする。弱音をはくこと',
+      hint: '「音」は「ね」と読むよ。弱音や泣き声の「ね」のこと。',
+      scene: 'マラソンの後半で、「もうむり、走れない」と弱音をはいてしまった。',
+      blank: { s: '{音|ね}を＿＿', a: '{上|あ}げる', w: ['{下|さ}げる', '{出|だ}す'] },
+      tri: { q: '「音を上げる」の「音」は、なんと読む?', a: 'ね', w: ['おと', 'こえ'] } },
+    { id: 'so-hazumu', h: '{心|こころ}がはずむ', m: 'よろこびや楽しさで、心がうきうきする',
+      hint: 'ボールがはずむように、心もぽんぽんとび上がる。',
+      scene: '明日は遠足。前の日からわくわくして、早く朝にならないかな、と思う。',
+      blank: { s: '{心|こころ}が＿＿', a: 'はずむ', w: ['しずむ', 'ひびく'] } },
+    { id: 'so-ubawa', h: '{心|こころ}をうばわれる', m: 'ほかの物事に関心が向かないくらい、夢中になる。心を強く引きつけられる',
+      hint: '心をとられて、ほかのことが見えなくなるほど。',
+      scene: '花火大会で、夜空に広がる大きな花火に目がはなせず、おしゃべりも忘れて見入った。',
+      blank: { s: '{心|こころ}を＿＿', a: 'うばわれる', w: ['ひろわれる', 'おとされる'] } },
+    { id: 'so-zu', h: '{図|ず}にのる', m: '思い通りになって、いい気になり、調子にのること',
+      hint: 'うまくいったからって、調子にのりすぎるとしっぱいするかも。',
+      scene: 'テストで一回ほめられたら、いい気になって、それから勉強をさぼりはじめた。',
+      blank: { s: '{図|ず}に＿＿', a: 'のる', w: ['いる', 'かける'] } },
+    { id: 'so-kimari', h: '{決|き}まりが{悪|わる}い', m: 'はずかしいこと。体さいが悪いこと',
+      hint: 'みんなの前ではずかしい思いをして、その場にいづらい気もち。',
+      scene: '友だちの前で名前をまちがえてよんでしまい、はずかしくて顔が赤くなった。',
+      blank: { s: '{決|き}まりが＿＿', a: '{悪|わる}い', w: ['{良|よ}い', '{高|たか}い'] } }
+  ];
+
+  var KANJI_1 = [
+    { id: 'kj-kusuri', k: '薬', n: 16, ex: ['かぜをひいたので、[[くすり]]をのむ。', 'おなかがいたいので、[[くすり]]をもらった。'] },
+    { id: 'kj-i', k: '医', n: 7, ex: ['[[い]]{者|しゃ}さんにみてもらう。', '[[い]]{学|がく}のべんきょうをする。'] },
+    { id: 'kj-sha', k: '者', n: 8, ex: ['{医|い}[[しゃ]]さんにみてもらう。', '{学|がく}[[しゃ]]になりたい。'] },
+    { id: 'kj-waru', k: '悪', n: 11, ex: ['[[わる]]いことはしない。', 'てんきが[[わる]]くなってきた。'] },
+    { id: 'kj-i2', k: '委', n: 8, ex: ['{学級|がっきゅう}[[い]]{員|いん}にえらばれた。', '[[い]]{員会|いいんかい}ではなしあう。'] },
+    { id: 'kj-in', k: '員', n: 10, ex: ['{学級|がっきゅう}{委|い}[[いん]]にえらばれた。', '{会|かい}[[いん]]になる。'] },
+    { id: 'kj-sho', k: '昭', n: 9, ex: ['[[しょう]]{和|わ}のじだいのはなしをきく。'] },
+    { id: 'kj-wa', k: '和', n: 8, ex: ['{昭|しょう}[[わ]]のじだいのはなしをきく。', '[[わ]]{食|しょく}をたべる。'] },
+    { id: 'kj-kawa', k: '皮', n: 5, ex: ['みかんの[[かわ]]をむく。', 'りんごの[[かわ]]をナイフでむく。'] },
+    { id: 'kj-ji', k: '時', n: 10, ex: ['この[[じ]]{期|き}はさむい。', 'ごぜん8[[じ]]におきる。'] },
+    { id: 'kj-ki', k: '期', n: 12, ex: ['この{時|じ}[[き]]はさむい。', 'テストの[[き]]{間|かん}がはじまる。'] },
+    { id: 'kj-no', k: '飲', n: 12, ex: ['ジュースを[[の]]む。', '{薬|くすり}を[[の]]んだ。'] },
+    { id: 'kj-ta', k: '食', n: 9, ex: ['ごはんを[[た]]べる。', '[[しょく]]{事|じ}をする。'] },
+    { id: 'kj-oki', k: '起', n: 10, ex: ['あさ7じに[[お]]きる。', 'ひとりで[[お]]きられた。'] },
+    { id: 'kj-yasu', k: '休', n: 6, ex: ['きょうはがっこうを[[やす]]む。', '[[きゅう]]{日|じつ}はうちですごす。'] },
+    { id: 'kj-iki', k: '息', n: 10, ex: ['[[いき]]をすう。', '{休|きゅう}[[そく]]する。'] }
+  ];
+
+  var DATA = [
+    { id: 'kokugo', name: '国語', units: [
+      { id: 'kanji', name: '漢字', lessons: [
+        { id: 'w1', kind: 'kanji', date: '', title: 'テストでまちがえた漢字', kanji: KANJI_1 }
+      ] },
+      { id: 'kanyou', name: '慣用句', lessons: [
+        { id: 'sono1', date: '11月16日', title: 'そのほかにまつわる慣用句 その1', idioms: SONO_1 },
+        { id: 'l2', date: '11月8日', title: '物・道具にまつわる慣用句 その2', idioms: KANYO_2 },
+        { id: 'dougu1', date: '', title: '物・道具にまつわる慣用句 その1', idioms: DOUGU_1 },
+        { id: 'iki3', date: '', title: '生き物・植物にまつわる慣用句 その3', idioms: IKI_3 },
+        { id: 'iki2', date: '', title: '生き物・植物にまつわる慣用句 その2', idioms: IKI_2 },
+        { id: 'iki', date: '10月19日', title: '生き物・植物にまつわる慣用句 その1', idioms: IKIMONO },
+        { id: 'kara3', date: '10月15日', title: '体にまつわる慣用句 その3', idioms: KARADA_3 },
+        { id: 'kara2', date: '10月13日ごろ', title: '体にまつわる慣用句 その2', idioms: KARADA_2 },
+        { id: 'kara1', date: '', title: '体にまつわる慣用句 その1', idioms: KARADA_1 },
+        { id: 'kao4', date: '', title: '顔にまつわる慣用句 その4', idioms: KAO_4 },
+        { id: 'kao3', date: '9月24日', title: '顔にまつわる慣用句 その3', idioms: KAO_3 },
+        { id: 'kao2', date: '7月7日', title: '顔にまつわる慣用句 その2', idioms: KAO_2 },
+        { id: 'kao1', date: '', title: '顔にまつわる慣用句 その1', idioms: KAO_1 }
+      ] }
+    ] },
+    { id: 'sansu', name: '算数', units: [
+      { id: 'kake', name: 'ひっ算のかけ算', lessons: [
+        { id: 'k1', kind: 'math', date: '', title: '1けたをかけるかけ算', types: ['m-calc', 'm-zero', 'm-word', 'm-shiki', 'm-wrong'], points: KAKE_POINTS }
+      ] },
+      { id: 'en', name: '円と球', lessons: [
+        { id: 'e1', kind: 'math', date: '', title: '円と球 たしかめよう', types: ['m-rd', 'm-fact', 'm-rect', 'm-compass', 'm-ball', 'm-half'], points: EN_POINTS }
+      ] }
+    ] }
+  ];
+
+  /* ===== ルート表 ===== */
+  var ROUTES = {};
+  var ALL = {};
+  function lessonItems(l) { return l.kind === 'math' ? l.types : l.kind === 'kanji' ? l.kanji : l.idioms; }
+  function unitWords(u) { var n = 0; u.lessons.forEach(function (l) { n += lessonItems(l).length; }); return n; }
+  function unitPool(u) { var p = []; u.lessons.forEach(function (l) { p = p.concat(lessonItems(l)); }); return p; }
+  function unitCards(u) { var p = []; u.lessons.forEach(function (l) { p = p.concat(l.kind === 'math' ? l.points : l.idioms); }); return p; }
+  function unitUnit(u) { var k = u.lessons[0].kind; return k === 'math' ? 'しゅるい' : k === 'kanji' ? 'じ' : 'こ'; }
+  ROUTES.home = { t: 'home' };
+  DATA.forEach(function (s) {
+    ROUTES[s.id] = { t: 'subject', s: s };
+    s.units.forEach(function (u) {
+      var uh = s.id + '-' + u.id;
+      ROUTES[uh] = { t: 'unit', s: s, u: u };
+      u.lessons.forEach(function (l) {
+        if (l.kind === 'kanji') {
+          ROUTES[uh + '-' + l.id] = { t: 'kanji', s: s, u: u, title: l.title, date: l.date, items: l.kanji };
+          return;
+        }
+        var math = l.kind === 'math';
+        if (!math) { l.idioms.forEach(function (d) { d.L = l.id; ALL[d.id] = d; }); }
+        ROUTES[uh + '-' + l.id] = {
+          t: 'quiz', s: s, u: u, scope: uh + '-' + l.id, title: l.title, date: l.date,
+          pool: lessonItems(l), extra: unitPool(u), math: math, cards: math ? l.points : l.idioms,
+          top: u.name + 'マスター', n: math ? 10 : Math.min(10, l.idioms.length)
+        };
+      });
+      if (u.lessons[0].kind === 'kanji') {
+        ROUTES[uh + '-mix'] = { t: 'kanji', s: s, u: u, title: 'ぜんぶまぜドリル', date: u.name + 'の ' + unitWords(u) + unitUnit(u), items: unitPool(u) };
+        return;
+      }
+      var umath = u.lessons[0].kind === 'math';
+      ROUTES[uh + '-mix'] = {
+        t: 'quiz', s: s, u: u, scope: uh + '-mix', title: 'ぜんぶまぜクイズ', date: u.name + 'の ' + unitWords(u) + unitUnit(u),
+        pool: unitPool(u), extra: unitPool(u), math: umath, cards: unitCards(u), top: u.name + 'マスター',
+        n: umath ? 10 : Math.min(10, unitWords(u))
+      };
+    });
+  });
+
+  var view = document.getElementById('view');
+  var crumb = document.getElementById('crumb');
+  var V = null, R = null, play = null, cardsEl = null;
+  var TYPES = ['mean', 'scene', 'blank', 'tri'];
+
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function others(d, n, sameLesson) {
+    var okx = function (x) { return x.id !== d.id && !(d.g && x.g === d.g); };
+    var c = shuffle(V.pool.filter(function (x) { return okx(x) && (!sameLesson || x.L === d.L); })).slice(0, n);
+    if (c.length < n) {
+      var have = {};
+      c.forEach(function (x) { have[x.id] = 1; });
+      c = c.concat(shuffle(V.extra.filter(function (x) { return okx(x) && !have[x.id]; })).slice(0, n - c.length));
+    }
+    return c;
+  }
+  function bestKey() { return 'ayumi-best-' + V.scope; }
+  function bestGet() { try { return +localStorage.getItem(bestKey()) || 0; } catch (e) { return 0; } }
+  function bestSet(v) { try { localStorage.setItem(bestKey(), String(v)); } catch (e) {} }
+  function item(go, date, name, count, hl) {
+    return '<button class="item' + (hl ? ' hl' : '') + '" type="button" data-go="' + go + '"><span class="tx">' +
+      (date ? '<span class="dt">' + date + '</span>' : '') + '<span class="nm">' + name + '</span></span>' +
+      (count ? '<span class="ct">' + count + '</span>' : '') + '<span class="ar" aria-hidden="true">›</span></button>';
+  }
+
+  /* ===== 画面 ===== */
+  function setCrumb(items) {
+    crumb.innerHTML = items.map(function (c, i) {
+      var last = i === items.length - 1;
+      return (i ? '<span class="sep" aria-hidden="true">›</span>' : '') +
+        (last ? '<span class="cur">' + c.label + '</span>' : '<button type="button" data-go="' + c.go + '">' + c.label + '</button>');
+    }).join('');
+  }
+
+  function route() {
+    var h = (location.hash || '').replace('#', '');
+    var r = ROUTES[h] || ROUTES.home;
+    R = null; play = null; cardsEl = null; K = null; KR = null;
+    if (r.t === 'home') {
+      setCrumb([{ label: '勉強のあゆみ' }]);
+      view.innerHTML = '<div class="list"><p class="h2">教科をえらぶ</p>' + DATA.map(function (s) {
+        var w = 0; s.units.forEach(function (u) { w += u.lessons.length; });
+        return item(s.id, '', s.name, rb('{単元|たんげん}') + s.units.length + ' ・ ' + w + '回');
+      }).join('') + '</div>';
+    } else if (r.t === 'subject') {
+      setCrumb([{ label: '勉強のあゆみ', go: 'home' }, { label: r.s.name }]);
+      view.innerHTML = '<div class="list"><p class="h2">' + rb('{単元|たんげん}') + 'をえらぶ</p>' + r.s.units.map(function (u) {
+        return item(r.s.id + '-' + u.id, '', u.name, u.lessons.length + '回 ・ ' + unitWords(u) + unitUnit(u));
+      }).join('') + '</div>';
+    } else if (r.t === 'unit') {
+      var uh = r.s.id + '-' + r.u.id;
+      setCrumb([{ label: '勉強のあゆみ', go: 'home' }, { label: r.s.name, go: r.s.id }, { label: r.u.name }]);
+      view.innerHTML = '<div class="list">' +
+        (r.u.lessons.length > 1
+          ? '<p class="h2">この' + rb('{単元|たんげん}') + 'のぜんぶで あそぶ</p>' +
+            item(uh + '-mix', '', 'ぜんぶまぜクイズ', unitWords(r.u) + unitUnit(r.u) + 'から', true)
+          : '') +
+        '<p class="h2">ノートの回をえらぶ</p>' +
+        r.u.lessons.map(function (l) { return item(uh + '-' + l.id, l.date, l.title, lessonItems(l).length + unitUnit(r.u)); }).join('') +
+        '</div>';
+    } else if (r.t === 'kanji') {
+      KR = r;
+      var uhk = r.s.id + '-' + r.u.id;
+      setCrumb([{ label: '勉強のあゆみ', go: 'home' }, { label: r.s.name, go: r.s.id }, { label: r.u.name, go: uhk }, { label: r.title }]);
+      view.innerHTML = '<div class="panel" id="kplay"></div>';
+      kjStart();
+    } else {
+      V = r;
+      var uh2 = r.s.id + '-' + r.u.id;
+      setCrumb([{ label: '勉強のあゆみ', go: 'home' }, { label: r.s.name, go: r.s.id }, { label: r.u.name, go: uh2 }, { label: r.title }]);
+      view.innerHTML = '<div class="panel">' +
+        '<div class="tabs"><button class="tab" type="button" data-tab="play" aria-pressed="true">クイズ</button>' +
+        '<button class="tab" type="button" data-tab="cards" aria-pressed="false">' + (r.math ? 'ポイントを見る' : 'カードでおぼえる') + '</button></div>' +
+        '<div class="panel" id="play"></div><div class="panel" id="cards" hidden></div></div>';
+      play = document.getElementById('play');
+      cardsEl = document.getElementById('cards');
+      renderCards();
+      renderStart();
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function setTab(name) {
+    var isPlay = name === 'play';
+    play.hidden = !isPlay;
+    cardsEl.hidden = isPlay;
+    Array.prototype.forEach.call(view.querySelectorAll('.tab'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-tab') === name ? 'true' : 'false');
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function renderCards() {
+    cardsEl.innerHTML =
+      '<p class="small">カードをタップすると、' + (V.math ? 'くわしい説明' : 'いみとヒント') + 'が出るよ。</p>' +
+      '<div class="cardgrid">' + V.cards.map(function (d) {
+        return '<button class="fcard" type="button" aria-pressed="false">' +
+          '<span class="front"><b>' + rb(d.h) + '</b><small>タップして ' + (V.math ? 'せつめいを見る' : 'いみを見る') + '</small></span>' +
+          '<span class="back" hidden><span>' + d.m + '</span>' + (d.hint ? '<small>' + d.hint + '</small>' : '') + '</span></button>';
+      }).join('') + '</div>';
+  }
+
+  /* ===== クイズ ===== */
+  function build(d, type) {
+    var q;
+    if (type === 'mean') {
+      q = {
+        label: 'いみクイズ',
+        prompt: '<p class="q-small">この慣用句の いみは?</p><p class="q-idiom">' + rb(d.h) + '</p>',
+        ch: [{ h: d.m, ok: 1 }].concat(others(d, 2, false).map(function (o) { return { h: o.m, ok: 0 }; }))
+      };
+    } else if (type === 'scene') {
+      q = {
+        label: 'どんなとき?',
+        prompt: '<p class="q-small">こんなとき、ぴったりの慣用句は?</p><p class="q-scene">' + d.scene + '</p>',
+        ch: [{ h: rb(d.h), ok: 1 }].concat(others(d, 2, true).map(function (o) { return { h: rb(o.h), ok: 0 }; }))
+      };
+    } else if (type === 'blank') {
+      q = {
+        label: 'ことばうめ',
+        prompt: '<p class="q-small">□に入ることばは?</p><p class="q-idiom">' +
+          rb(d.blank.s).replace('＿＿', '<span class="blank" role="img" aria-label="空らん"></span>') +
+          '</p><p class="q-hint">いみ: ' + d.m + '</p>',
+        ch: [{ h: rb(d.blank.a), ok: 1 }].concat(d.blank.w.map(function (w) { return { h: rb(w), ok: 0 }; }))
+      };
+    } else {
+      q = {
+        label: 'ものしりクイズ',
+        prompt: '<p class="q-small">ことばのひみつ</p><p class="q-scene">' + d.tri.q + '</p>',
+        ch: [{ h: d.tri.a, ok: 1 }].concat(d.tri.w.map(function (w) { return { h: w, ok: 0 }; }))
+      };
+    }
+    q.ch = shuffle(q.ch);
+    q.d = d;
+    return q;
+  }
+
+  function hanamaru() {
+    var d1 = [], d2 = [], a, r;
+    for (a = 0; a <= Math.PI * 2 * 1.06; a += 0.06) {
+      r = 40 * (1 + 0.09 * Math.cos(8 * a));
+      d1.push((r * Math.cos(a - Math.PI / 2)).toFixed(1) + ' ' + (r * Math.sin(a - Math.PI / 2)).toFixed(1));
+    }
+    for (a = 0; a <= Math.PI * 5; a += 0.12) {
+      r = 3 + a * 1.25;
+      d2.push((r * Math.cos(a)).toFixed(1) + ' ' + (r * Math.sin(a)).toFixed(1));
+    }
+    return '<svg class="hana" viewBox="-52 -52 104 104" aria-hidden="true">' +
+      '<path class="s1" pathLength="1" d="M' + d1.join('L') + '"/>' +
+      '<path class="s2" pathLength="1" d="M' + d2.join('L') + '"/></svg>';
+  }
+
+  function canScene(d) {
+    return !!d.scene && V.extra.filter(function (x) { return x.id !== d.id && !(d.g && x.g === d.g); }).length >= 2;
+  }
+  function pickType(d, last) {
+    var av = ['mean'];
+    if (d.blank) { av.push('blank'); }
+    if (canScene(d)) { av.push('scene'); }
+    if (d.tri) { av.push('tri'); }
+    var c = av.filter(function (t) { return t !== last; });
+    c = c.length ? c : av;
+    return c[Math.floor(Math.random() * c.length)];
+  }
+  function typeLabels() {
+    if (V.math) {
+      return V.pool.map(function (id) { return '<li>' + MT[id].label + '</li>'; }).join('');
+    }
+    var t = ['いみクイズ', 'ことばうめ'];
+    if (V.pool.some(function (d) { return canScene(d); })) { t.push('どんなとき?'); }
+    if (V.pool.some(function (d) { return !!d.tri; })) { t.push('ものしりクイズ'); }
+    return t.map(function (x) { return '<li>' + x + '</li>'; }).join('');
+  }
+
+  function buildMath(tid) {
+    var q = MT[tid].make();
+    var cor = q.ch.filter(function (c) { return c.ok === 1; })[0];
+    var nm = cor && /^(\d+)(\D*)$/.exec(String(cor.h));
+    if (nm && q.ch.every(function (c) { return /^\d+\D*$/.test(String(c.h)); })) { q.num = nm[1]; q.unit = nm[2]; q.tries = 0; }
+    q.ch = shuffle(q.ch);
+    q.d.id = tid;
+    q.d.math = true;
+    return q;
+  }
+  function start(ids, redo) {
+    var qs = [], last = '';
+    factBag = [];
+    if (V.math) {
+      var tl = [];
+      if (redo) { tl = shuffle(ids).slice(0, 10); }
+      else { while (tl.length < 10) { tl = tl.concat(shuffle(ids)); } tl = tl.slice(0, 10); }
+      tl.forEach(function (tid) { qs.push(buildMath(tid)); });
+    } else {
+      shuffle(ids).slice(0, 10).forEach(function (id) {
+        var d = ALL[id], t = pickType(d, last);
+        last = t;
+        qs.push(build(d, t));
+      });
+    }
+    R = {
+      qs: qs,
+      i: 0, score: 0, combo: 0, ok: 0, missed: [], missedD: [], done: [], ans: false
+    };
+    renderQ();
+    window.scrollTo(0, 0);
+  }
+
+  function cellsHtml() {
+    return R.qs.map(function (_, k) {
+      var s = R.done[k];
+      var now = (k === R.i && !R.ans) ? ' now' : '';
+      return '<span class="cell' + now + '">' + (s === 1 ? '◎' : s === 0 ? '・' : '') + '</span>';
+    }).join('');
+  }
+  function metaHtml() {
+    return '<span>もんだい ' + (R.i + 1) + ' / ' + R.qs.length + '</span><span>れんぞく ' + R.combo + '</span><span class="pt">' + R.score + '点</span>';
+  }
+
+  function renderStart() {
+    var b = bestGet();
+    R = null;
+    play.innerHTML =
+      '<section class="intro">' +
+      (V.date ? '<p class="small">' + V.date + '</p>' : '') +
+      '<p>' + (V.math
+        ? '数がかわる問題が 10もん 出るよ。何回やっても、ちがう問題になるよ。'
+        : 'ノートの慣用句 ' + V.pool.length + 'こ から、' + V.n + 'もん出るよ。いろいろな問題がまざっているから、おたのしみに。') + '</p>' +
+      '<ul class="types">' + typeLabels() + '</ul>' +
+      (V.math ? '' :
+        '<p class="small">出てくる慣用句</p>' +
+        '<ul class="chips">' + V.pool.map(function (d) { return '<li>' + rb(d.h) + '</li>'; }).join('') + '</ul>') +
+      '<button class="btn" type="button" data-act="begin">スタート</button>' +
+      (b ? '<p class="best">いままでのベスト ' + b + '点</p>' : '') +
+      '<p class="or">先におさらいしたい人は <button class="link" type="button" data-act="cards">' + (V.math ? 'ポイントを見る' : 'カードを見る') + '</button></p>' +
+      '</section>';
+  }
+
+  function renderQ() {
+    var q = R.qs[R.i];
+    R.ans = false;
+    play.innerHTML =
+      '<div class="cells" id="cells">' + cellsHtml() + '</div>' +
+      '<div class="meta" id="meta">' + metaHtml() + '</div>' +
+      '<section class="qcard"><p class="tag">' + q.label + '</p>' + q.prompt + '</section>' +
+      (q.num ? numHtml(q) : '<div class="choices">' + q.ch.map(function (c, k) { return '<button class="choice" type="button" data-k="' + k + '">' + c.h + '</button>'; }).join('') + '</div>') +
+      '<div id="fb" aria-live="polite"></div>';
+    NV = '';
+    if (q.num) { memoInit(); }
+  }
+  /* ===== メモ(手書き。判定はしない) ===== */
+  var MS = [];
+  function memoDraw() {
+    var cv = document.getElementById('mcv');
+    if (!cv) { return; }
+    var g = cv.getContext('2d'), dpr = cv.width / Math.max(1, cv.clientWidth);
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 3 * dpr;
+    g.strokeStyle = getComputedStyle(document.body).color; g.fillStyle = g.strokeStyle;
+    MS.forEach(function (st) {
+      if (st.length === 1) { g.beginPath(); g.arc(st[0][0] * dpr, st[0][1] * dpr, 1.6 * dpr, 0, 7); g.fill(); return; }
+      g.beginPath();
+      st.forEach(function (pt, i) { if (i) { g.lineTo(pt[0] * dpr, pt[1] * dpr); } else { g.moveTo(pt[0] * dpr, pt[1] * dpr); } });
+      g.stroke();
+    });
+  }
+  function memoInit() {
+    var cv = document.getElementById('mcv'), cur = null;
+    MS = [];
+    if (!cv) { return; }
+    var fit = function () {
+      var d = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+      if (!w) { return; }
+      if (cv.width !== Math.round(w * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); memoDraw(); }
+    };
+    fit();
+    var pos = function (e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener('pointerdown', function (e) {
+      fit(); e.preventDefault(); cur = [pos(e)]; MS.push(cur);
+      try { cv.setPointerCapture(e.pointerId); } catch (x) { /* ok */ }
+      memoDraw();
+    });
+    cv.addEventListener('pointermove', function (e) { if (cur) { cur.push(pos(e)); memoDraw(); } });
+    var end = function () { cur = null; };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    var det = cv.closest('details');
+    if (det) { det.addEventListener('toggle', fit); }
+    window.addEventListener('resize', fit);
+  }
+  function memoKey(k) {
+    if (k === 'undo') { MS.pop(); } else { MS = []; }
+    memoDraw();
+  }
+  /* ===== 数字を入力して答える(選択式ではない) ===== */
+  var NV = '';
+  function numHtml(q) {
+    var keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3'].map(function (k) { return '<button type="button" data-nk="' + k + '">' + k + '</button>'; }).join('');
+    var open = /^m-(calc|zero|word|wrong)$/.test(q.d.id) ? ' open' : '';
+    var memo = '<details class="memo"' + open + '><summary>メモ <small>(ひっ算や 式を 書いてもいいよ。暗算で そのまま 答えてもOK)</small></summary>' +
+      '<div class="memow"><canvas id="mcv" aria-label="メモ用の書きこみらん"></canvas></div>' +
+      '<div class="memob"><button type="button" data-mk="undo">1つもどす</button><button type="button" data-mk="clear">ぜんぶ けす</button></div></details>';
+    return '<div class="numin">' + memo + '<div class="abox" id="abox"><span class="av empty" id="av">こたえを 入れてね</span><span class="au">' + q.unit + '</span></div>' +
+      '<p class="nmsg" id="nmsg" aria-live="polite"></p>' +
+      '<div class="kp">' + keys +
+      '<button type="button" class="fn" data-nk="del">けす</button><button type="button" data-nk="0">0</button><button type="button" class="fn" data-nk="clr">ぜんぶけす</button>' +
+      '<button type="button" class="go" data-nk="go">こたえる</button></div></div>';
+  }
+  function numShow() {
+    var av = document.getElementById('av');
+    if (!av) { return; }
+    av.className = 'av' + (NV ? '' : ' empty');
+    av.textContent = NV || 'こたえを 入れてね';
+  }
+  function numKey(k) {
+    if (!R || R.ans) { return; }
+    var q = R.qs[R.i];
+    if (!q.num) { return; }
+    if (k === 'del') { NV = NV.slice(0, -1); }
+    else if (k === 'clr') { NV = ''; }
+    else if (k === 'go') { numCheck(q); return; }
+    else if (NV.length < 6) { NV = (NV === '0' ? '' : NV) + k; }
+    document.getElementById('abox').className = 'abox';
+    document.getElementById('nmsg').textContent = '';
+    numShow();
+  }
+  function numCheck(q) {
+    if (!NV) { document.getElementById('nmsg').textContent = '数字を 入れてから おしてね'; return; }
+    var box = document.getElementById('abox');
+    if (parseInt(NV, 10) === parseInt(q.num, 10)) {
+      box.className = 'abox ok';
+      R.ans = true;
+      Array.prototype.forEach.call(play.querySelectorAll('.kp button'), function (b) { b.disabled = true; });
+      settle(q, true, q.tries === 0);
+      return;
+    }
+    q.tries++;
+    box.className = 'abox ng';
+    if (q.tries >= 2) {
+      R.ans = true;
+      document.getElementById('av').textContent = NV + '  →  ' + q.num;
+      Array.prototype.forEach.call(play.querySelectorAll('.kp button'), function (b) { b.disabled = true; });
+      settle(q, false, false);
+    } else {
+      document.getElementById('nmsg').textContent = 'おしい! もういちど やってみよう(あと1回)';
+      NV = '';
+    }
+  }
+
+  var PRAISE = ['せいかい!', 'すごい!', 'その通り!', 'ばっちり!'];
+
+  function answer(k) {
+    var q = R.qs[R.i];
+    var ok = q.ch[k].ok === 1;
+    R.ans = true;
+    Array.prototype.forEach.call(play.querySelectorAll('.choice'), function (b, j) {
+      b.disabled = true;
+      if (q.ch[j].ok === 1) { b.classList.add('right'); }
+      else if (j === k) { b.classList.add('wrong'); }
+    });
+    settle(q, ok, true);
+  }
+  function settle(q, ok, first) {
+    if (ok) {
+      R.combo = first ? R.combo + 1 : 0; R.ok++; R.score += first ? 10 + 2 * Math.min(R.combo - 1, 4) : 5; R.done[R.i] = 1;
+    } else {
+      R.combo = 0; R.missed.push(q.d.id); R.missedD.push(q.d); R.done[R.i] = 0;
+    }
+    document.getElementById('cells').innerHTML = cellsHtml();
+    document.getElementById('meta').innerHTML = metaHtml();
+    var last = R.i === R.qs.length - 1;
+    var fb = document.getElementById('fb');
+    fb.innerHTML =
+      '<div class="fb">' +
+      '<div class="verdict">' + (ok ? hanamaru() : '') +
+      '<div><p class="vt">' + (ok ? PRAISE[Math.floor(Math.random() * PRAISE.length)] : 'おしい!') + '</p>' +
+      '<p class="vs">' + (ok ? (!first ? '2回目で せいかい!' : R.combo >= 3 ? R.combo + 'れんぞく!' : '') : (q.num ? 'こたえは ' + q.num + q.unit + ' だよ' : 'こたえは ◎ のところだよ')) + '</p></div></div>' +
+      '<div class="note"><p class="nl">' + (q.d.math ? 'とき方' : 'ノートより') + '</p><p class="ni">' + rb(q.d.h) + '</p><p>' + q.d.m + '</p>' +
+      (q.d.hint ? '<p class="hint">おぼえるヒント: ' + q.d.hint + '</p>' : '') + '</div>' +
+      '<button class="btn" type="button" data-act="next">' + (last ? 'けっかを見る' : 'つぎのもんだい') + '</button>' +
+      '</div>';
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    fb.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+  }
+
+  function renderResult() {
+    var n = R.qs.length, ok = R.ok, ratio = ok / n, rank, msg, sub = V.math ? '算数' : 'ことば';
+    if (ratio === 1) { rank = V.top; msg = 'ぜんぶ せいかい! かんぺきだよ。'; }
+    else if (ratio >= 0.8) { rank = sub + 'の名人'; msg = 'あとすこしで マスター!'; }
+    else if (ratio >= 0.5) { rank = sub + 'の見習い'; msg = 'まちがえたところを、おさらいしよう。'; }
+    else { rank = 'のびしろたっぷり'; msg = (V.math ? 'ポイント' : 'カード') + 'を見てから、もういちど チャレンジ!'; }
+    var best = bestGet();
+    if (n === 10 && R.score > best) { bestSet(R.score); best = R.score; }
+    var missed = R.missedD;
+    play.innerHTML =
+      '<section class="result">' + (ratio >= 0.8 ? hanamaru().replace('class="hana"', 'class="hana big"') : '') +
+      '<p class="rank">' + rank + '</p>' +
+      '<p class="score">' + n + 'もん中 ' + ok + 'もん せいかい / ' + R.score + '点</p>' +
+      (best ? '<p class="small">ベスト ' + best + '点</p>' : '') +
+      '<p>' + msg + '</p></section>' +
+      (missed.length
+        ? '<section class="missbox"><h2>まちがえたところ</h2><ul>' + missed.map(function (d) {
+            return '<li><p class="mi">' + rb(d.h) + '</p><p>' + d.m + '</p></li>';
+          }).join('') + '</ul></section>'
+        : '') +
+      '<div class="row">' +
+      (missed.length ? '<button class="btn" type="button" data-act="redo">' + (V.math ? 'まちがえたタイプで もう1回' : 'まちがえたのだけ もう1回') + '</button>' : '') +
+      '<button class="btn' + (missed.length ? ' ghost' : '') + '" type="button" data-act="again">あたらしい' + V.n + 'もんで あそぶ</button>' +
+      '<button class="btn ghost" type="button" data-act="cards">' + (V.math ? 'ポイント' : 'カード') + 'でおさらい</button>' +
+      '</div>';
+    window.scrollTo(0, 0);
+  }
+
+  /* ===== 漢字ドリル(書き取り) =====
+     書く → 端末の中だけで形をくらべて「この字に見えます」と候補を出す → ○✕は本人が決める。AIも通信も使わない。
+     くらべ方: 書いた線と、フォントの字を、どちらも細線にして大きさをそろえ、線どうしの近さ(チャンファー距離)で点数にする。 */
+  var KJ_DECOY = '楽葉匿考老要季秀貝買照紹招知科波被持待寺朝基飯飼良超走体林木自思恩';
+  var KJ_FONTS = [
+    "'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo','Noto Sans CJK JP','Noto Sans JP',sans-serif",
+    "'Hiragino Mincho ProN','Yu Mincho','Noto Serif CJK JP','Noto Serif JP',serif",
+    "'UD Digi Kyokasho NP-R','UD Digi Kyokasho N-R','Kyokasho ICA','Yu Kyokasho','Hiragino Mincho ProN','Yu Mincho','Noto Serif CJK JP',serif"
+  ];
+  var KN = 80, K = null, KR = null, kjCache = {}, kjOK = null, kjChars = null;
+
+  function kjCanvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  function kjBBox(src) {
+    var w = src.width, h = src.height, d = src.getContext('2d').getImageData(0, 0, w, h).data;
+    var x0 = w, y0 = h, x1 = -1, y1 = -1, x, y;
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        if (d[(y * w + x) * 4 + 3] > 50) {
+          if (x < x0) { x0 = x; } if (x > x1) { x1 = x; } if (y < y0) { y0 = y; } if (y > y1) { y1 = y; }
+        }
+      }
+    }
+    return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  }
+  /* 80×80 に外わくをそろえて(たて横は別々にのばす)、線の向き(4方向)を 8×8 のますに集めた特徴ベクトルにする */
+  function kjBlur(src, sig) {
+    var r = Math.ceil(sig * 3), k = [], sum = 0, i, x, y, v, tmp = new Float32Array(KN * KN), out = new Float32Array(KN * KN);
+    for (i = -r; i <= r; i++) { v = Math.exp(-i * i / (2 * sig * sig)); k.push(v); sum += v; }
+    for (i = 0; i < k.length; i++) { k[i] /= sum; }
+    for (y = 0; y < KN; y++) { for (x = 0; x < KN; x++) {
+      v = 0; for (i = -r; i <= r; i++) { v += k[i + r] * src[y * KN + Math.min(KN - 1, Math.max(0, x + i))]; } tmp[y * KN + x] = v;
+    } }
+    for (y = 0; y < KN; y++) { for (x = 0; x < KN; x++) {
+      v = 0; for (i = -r; i <= r; i++) { v += k[i + r] * tmp[Math.min(KN - 1, Math.max(0, y + i)) * KN + x]; } out[y * KN + x] = v;
+    } }
+    return out;
+  }
+  var KG = 8, kjPool = null;
+  function kjPoolKernel() {
+    if (!kjPool) {
+      var sig = KN / KG / 1.6, cs = [], i, p = [], x, y, c, sum;
+      for (i = 0; i < KG; i++) { cs.push(Math.floor((i + .5) * KN / KG)); }
+      for (i = 0; i < KG * KG; i++) {
+        var cy = cs[Math.floor(i / KG)], cx = cs[i % KG], w = new Float32Array(KN * KN); sum = 0;
+        for (y = 0; y < KN; y++) { for (x = 0; x < KN; x++) { c = Math.exp(-((x - cx) * (x - cx) + (y - cy) * (y - cy)) / (2 * sig * sig)); w[y * KN + x] = c; sum += c; } }
+        for (x = 0; x < w.length; x++) { w[x] /= sum; }
+        p.push(w);
+      }
+      kjPool = p;
+    }
+    return kjPool;
+  }
+  function kjFeat(img) {
+    var b = kjBlur(img, 1.0), N = KN, K4 = 4, maps = [], k, x, y, i, j;
+    for (k = 0; k < K4; k++) { maps.push(new Float32Array(N * N)); }
+    for (y = 1; y < N - 1; y++) { for (x = 1; x < N - 1; x++) {
+      var gx = (b[y * N + x + 1] - b[y * N + x - 1]) / 2, gy = (b[(y + 1) * N + x] - b[(y - 1) * N + x]) / 2;
+      var mag = Math.sqrt(gx * gx + gy * gy);
+      if (mag < 1e-6) { continue; }
+      var ang = Math.atan2(gy, gx); if (ang < 0) { ang += Math.PI; } if (ang >= Math.PI) { ang -= Math.PI; }
+      var pos = ang / Math.PI * K4, k0 = Math.floor(pos) % K4, k1 = (k0 + 1) % K4, fr = pos - Math.floor(pos);
+      maps[k0][y * N + x] += mag * (1 - fr); maps[k1][y * N + x] += mag * fr;
+    } }
+    var P = kjPoolKernel(), v = new Float32Array(K4 * KG * KG), nn = 0;
+    for (k = 0; k < K4; k++) { for (i = 0; i < P.length; i++) {
+      var w = P[i], s = 0, m = maps[k];
+      for (j = 0; j < w.length; j++) { if (m[j]) { s += w[j] * m[j]; } }
+      v[k * P.length + i] = Math.sqrt(s + 1e-9);
+    } }
+    for (i = 0; i < v.length; i++) { nn += v[i] * v[i]; }
+    nn = Math.sqrt(nn);
+    for (i = 0; i < v.length; i++) { v[i] /= nn; }
+    return v;
+  }
+  function kjFit(src) {
+    var b = kjBBox(src);
+    if (!b) { return null; }
+    var t = kjCanvas(KN, KN), c = t.getContext('2d');
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(src, b.x, b.y, b.w, b.h, 6, 6, 68, 68);
+    var d = c.getImageData(0, 0, KN, KN).data, img = new Float32Array(KN * KN), i, tot = 0;
+    for (i = 0; i < img.length; i++) { img[i] = d[i * 4 + 3] / 255; tot += img[i]; }
+    if (tot < 40) { return null; }
+    return { vec: kjFeat(img) };
+  }
+  function kjSim(U, T) {
+    var i, s = 0;
+    for (i = 0; i < U.vec.length; i++) { s += U.vec[i] * T.vec[i]; }
+    return s;
+  }
+  function kjGlyphCanvas(ch, font, color) {
+    var c = kjCanvas(256, 256), x = c.getContext('2d');
+    x.font = '200px ' + font; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = color;
+    x.fillText(ch, 128, 134);
+    return c;
+  }
+  function kjTpl(ch) {
+    if (!kjCache[ch]) {
+      kjCache[ch] = KJ_FONTS.map(function (f) { return kjFit(kjGlyphCanvas(ch, f, '#000')); }).filter(Boolean);
+    }
+    return kjCache[ch];
+  }
+  function kjFontOK() {
+    if (kjOK === null) {
+      try {
+        var a = kjFit(kjGlyphCanvas('薬', KJ_FONTS[0], '#000')), b = kjFit(kjGlyphCanvas('悪', KJ_FONTS[0], '#000'));
+        kjOK = !!(a && b) && kjSim(a, b) < 0.97;
+      } catch (e) { kjOK = false; }
+    }
+    return kjOK;
+  }
+  function kjAllChars() {
+    if (!kjChars) {
+      var seen = {}, out = [];
+      DATA.forEach(function (s) { s.units.forEach(function (u) { u.lessons.forEach(function (l) {
+        if (l.kind === 'kanji') { l.kanji.forEach(function (d) { if (!seen[d.k]) { seen[d.k] = 1; out.push(d.k); } }); }
+      }); }); });
+      KJ_DECOY.split('').forEach(function (c) { if (!seen[c]) { seen[c] = 1; out.push(c); } });
+      kjChars = out;
+    }
+    return kjChars;
+  }
+  function kjRank(ink, chars) {
+    var U = kjFit(ink);
+    if (!U) { return null; }
+    var res = chars.map(function (ch) {
+      var best = 0;
+      kjTpl(ch).forEach(function (T) { var s = kjSim(U, T); if (s > best) { best = s; } });
+      return { ch: ch, s: best };
+    });
+    res.sort(function (a, b) { return b.s - a.s; });
+    return res;
+  }
+  function kjWarm() {
+    if (!kjFontOK()) { return; }
+    var cs = kjAllChars().slice(), t;
+    t = function () {
+      var c = cs.shift();
+      if (c === undefined) { return; }
+      kjTpl(c);
+      setTimeout(t, 16);
+    };
+    setTimeout(t, 400);
+  }
+  function kjInkCanvas(strokes, W, color, lw) {
+    var S = 256, c = kjCanvas(S, S), x = c.getContext('2d'), k = S / W;
+    x.strokeStyle = color; x.fillStyle = color; x.lineWidth = lw; x.lineCap = 'round'; x.lineJoin = 'round';
+    strokes.forEach(function (s) {
+      x.beginPath();
+      s.forEach(function (p, i) { if (i) { x.lineTo(p[0] * k, p[1] * k); } else { x.moveTo(p[0] * k, p[1] * k); } });
+      if (s.length === 1) { x.lineTo(s[0][0] * k + .1, s[0][1] * k); }
+      x.stroke();
+    });
+    return c;
+  }
+  function kjFitInto(ctx, src, box, pad) {
+    var b = kjBBox(src);
+    if (!b) { return; }
+    var inner = box - pad * 2, s = Math.min(inner / b.w, inner / b.h);
+    ctx.drawImage(src, b.x, b.y, b.w, b.h, (box - b.w * s) / 2, (box - b.h * s) / 2, b.w * s, b.h * s);
+  }
+  function cssv(n, fb) { var v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v || fb; }
+
+  function kjLoad() { try { return JSON.parse(localStorage.getItem('ayumi-kanji-weak') || '{}') || {}; } catch (e) { return {}; } }
+  function kjSave(o) { try { localStorage.setItem('ayumi-kanji-weak', JSON.stringify(o)); } catch (e) {} }
+  function kjModeGet() { try { return localStorage.getItem('ayumi-kanji-mode') === 'paper' ? 'paper' : 'screen'; } catch (e) { return 'screen'; } }
+  function kjModeSet(m) { try { localStorage.setItem('ayumi-kanji-mode', m); } catch (e) {} }
+  function kjSentence(s) { return rb(s.replace(/\[\[([^\]]+)\]\]/g, '<span class="rd">$1</span>')); }
+  function kjPick(items, n, weak) {
+    var pool = items.slice(), out = [];
+    while (out.length < n && pool.length) {
+      var tot = 0, ws = pool.map(function (d) { var w = 1 + 2 * (weak[d.id] || 0); tot += w; return w; });
+      var r = Math.random() * tot, k = 0;
+      while (k < pool.length - 1 && r >= ws[k]) { r -= ws[k]; k++; }
+      out.push(pool.splice(k, 1)[0]);
+    }
+    return out;
+  }
+
+  function kjStart() {
+    var items = KR.items, weak = kjLoad(), mode = kjModeGet(), canScreen = kjFontOK();
+    if (!canScreen) { mode = 'paper'; }
+    var wk = items.filter(function (d) { return weak[d.id] > 0; }).length;
+    var n = Math.min(10, items.length);
+    document.getElementById('kplay').innerHTML =
+      '<section class="intro">' + (KR.date ? '<p class="small">' + KR.date + '</p>' : '') +
+      '<p>ノートで れんしゅうした 漢字 ' + items.length + 'こ から、' + n + 'もん 出るよ。文の 下線の ところを、漢字で 書いてみよう。</p>' +
+      '<ul class="types"><li>① 書く</li><li>② 答えあわせ</li><li>③ ○か✕は じぶんで えらぶ</li></ul>' +
+      '<p class="small">どこに 書く?</p>' +
+      '<div class="seg" role="group" aria-label="書く場所">' +
+      '<button type="button" data-kact="mode-screen" aria-pressed="' + (mode === 'screen') + '"' + (canScreen ? '' : ' disabled') + '>画面に 書く</button>' +
+      '<button type="button" data-kact="mode-paper" aria-pressed="' + (mode === 'paper') + '">ノートに 書く</button></div>' +
+      '<p class="small">' + (mode === 'screen'
+        ? '指やペンで 書くと、「この字に 見えるよ」と 見立てを 出すよ。まちがえることも あるから、さいごは 自分の目で 見くらべてね。'
+        : 'ノートに 書いてから「答えを見る」を 押して、正しい字と 見くらべよう。') + '</p>' +
+      (wk ? '<p class="small">にがての 漢字が ' + wk + 'こ あるよ。多めに 出すね。</p>' : '') +
+      '<button class="btn" type="button" data-kact="begin">スタート</button></section>';
+    kjWarm();
+  }
+  function kjBegin(items) {
+    var n = Math.min(10, items.length), mode = kjModeGet();
+    if (!kjFontOK()) { mode = 'paper'; }
+    K = {
+      q: kjPick(items, n, kjLoad()).map(function (d) { return { d: d, retry: 0, ex: Math.floor(Math.random() * d.ex.length) }; }),
+      i: 0, n: n, ok: 0, ng: [], done: [], phase: 'write', strokes: [], mode: mode, W: 300
+    };
+    kjRenderQ();
+    window.scrollTo(0, 0);
+  }
+  function kjCells() {
+    return K.q.map(function (_, k) {
+      var s = K.done[k];
+      return '<span class="cell' + (k === K.i ? ' now' : '') + '">' + (s === 1 ? '◎' : s === 0 ? '・' : '') + '</span>';
+    }).join('');
+  }
+  function kjRenderQ() {
+    var q = K.q[K.i], d = q.d, screen = K.mode === 'screen';
+    K.phase = 'write'; K.strokes = [];
+    document.getElementById('kplay').innerHTML =
+      '<div class="cells">' + kjCells() + '</div>' +
+      '<div class="meta"><span>もんだい ' + (K.i + 1) + ' / ' + K.q.length + '</span><span>' + (q.retry ? 'もういちど!' : '') + '</span></div>' +
+      '<section class="qcard"><p class="tag">' + (q.retry ? 'まちがえた字を もういちど' : '書きとり') + '</p>' +
+      '<p class="q-small">下線の ところを 漢字で 書こう</p><p class="q-idiom">' + kjSentence(d.ex[q.ex]) + '</p></section>' +
+      '<div class="panel" id="kwork">' + (screen
+        ? '<canvas class="pad" id="pad" aria-label="漢字を書く場所"></canvas>' +
+          '<div class="padbar"><button type="button" data-kact="undo" id="kundo" disabled>ひとつ もどす</button>' +
+          '<button type="button" data-kact="clear" id="kclear" disabled>ぜんぶ けす</button>' +
+          '<button type="button" class="go" data-kact="check" id="kcheck" disabled>答えあわせ</button></div>'
+        : '<p class="small" style="text-align:center">ノートに 書いたら、答えを 見よう。</p>' +
+          '<button class="btn" type="button" data-kact="reveal">答えを見る</button>') +
+      '</div>';
+    if (screen) { kjPad(document.getElementById('pad')); }
+  }
+  function kjPad(cv) {
+    var ctx = cv.getContext('2d'), cur = null;
+    function state() {
+      var n = K.strokes.length;
+      document.getElementById('kundo').disabled = !n;
+      document.getElementById('kclear').disabled = !n;
+      document.getElementById('kcheck').disabled = !n;
+    }
+    function lw() { return Math.max(4, K.W / 55); }
+    function paint() {
+      var W = K.W;
+      ctx.clearRect(0, 0, W, W);
+      ctx.save();
+      ctx.strokeStyle = cssv('--line', '#a9bddf'); ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.moveTo(W / 2, 6); ctx.lineTo(W / 2, W - 6); ctx.moveTo(6, W / 2); ctx.lineTo(W - 6, W / 2); ctx.stroke();
+      ctx.restore();
+      ctx.strokeStyle = cssv('--ink', '#222'); ctx.lineWidth = lw(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      K.strokes.forEach(function (s) {
+        ctx.beginPath();
+        s.forEach(function (p, i) { if (i) { ctx.lineTo(p[0], p[1]); } else { ctx.moveTo(p[0], p[1]); } });
+        if (s.length === 1) { ctx.lineTo(s[0][0] + .1, s[0][1]); }
+        ctx.stroke();
+      });
+    }
+    function size() {
+      var r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+      cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      K.W = r.width;
+      paint();
+    }
+    function pt(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    cv.addEventListener('pointerdown', function (e) {
+      if (!K || K.phase !== 'write') { return; }
+      e.preventDefault();
+      try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+      cur = [pt(e)]; K.strokes.push(cur); paint(); state();
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (!cur) { return; }
+      e.preventDefault();
+      var p = pt(e), l = cur[cur.length - 1];
+      cur.push(p);
+      ctx.strokeStyle = cssv('--ink', '#222'); ctx.lineWidth = lw(); ctx.lineCap = 'round'; ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(l[0], l[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
+    });
+    function up() { cur = null; }
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+    cv.addEventListener('lostpointercapture', up);
+    cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    K.repaint = function () { paint(); state(); };
+    size();
+  }
+
+  function kjGuess(d) {
+    var ink = kjInkCanvas(K.strokes, K.W, '#000', 10), res = null;
+    try { res = kjRank(ink, kjAllChars()); } catch (e) { res = null; }
+    if (!res) { return ''; }
+    var rank = 0, i;
+    for (i = 0; i < res.length; i++) { if (res[i].ch === d.k) { rank = i + 1; break; } }
+    var top = res[0].ch, msg, sub;
+    if (rank === 1) { msg = '『' + d.k + '』に 見えます'; sub = 'にた字と まちがえていないか、下の くらべで たしかめてね。'; }
+    else if (rank > 0 && rank <= 3) { msg = '『' + d.k + '』か『' + top + '』に 見えます'; sub = 'にた字に なっていないか、ちがう ところを さがしてみよう。'; }
+    else { msg = '『' + top + '』に 見えるかも'; sub = '正しい字と くらべて、ちがう ところを さがしてみよう。'; }
+    return msg + '|' + sub;
+  }
+  function kjCheck() {
+    var q = K.q[K.i], d = q.d, screen = K.mode === 'screen', html = '';
+    if (screen && !K.strokes.length) { return; }
+    K.phase = 'check';
+    if (screen) {
+      var g = kjGuess(d).split('|'), sc = K.strokes.length;
+      html += '<div class="guess"><p class="small">きかいの 見立て(あくまで 目安だよ)</p>' +
+        (g[0] ? '<p class="gt">' + g[0] + '</p><p class="small">' + g[1] + '</p>' : '<p class="small">うまく 読みとれなかったよ。目で くらべてね。</p>') +
+        '<p class="small">画数: 書いた字 ' + sc + '画 / 正しくは ' + d.n + '画' + (sc === d.n ? '(ぴったり!)' : '(ちがうかも。つなげたり、とぎれたり してない?)') + '</p></div>' +
+        '<div class="cmp"><figure><div class="gbox"><canvas id="cm" width="240" height="240"></canvas></div><figcaption>きみが 書いた字</figcaption></figure>' +
+        '<figure><div class="gbox"><span class="glyph">' + d.k + '</span></div><figcaption>正しい字</figcaption></figure>' +
+        '<figure class="wide"><div class="gbox"><canvas id="co" width="240" height="240"></canvas></div><figcaption>かさねてみる(赤が 正しい字)</figcaption></figure></div>';
+    } else {
+      html += '<div class="cmp one"><figure><div class="gbox"><span class="glyph">' + d.k + '</span></div><figcaption>正しい字(' + d.n + '画)</figcaption></figure></div>';
+    }
+    html += '<div class="judge"><p class="jq">ノートの字と 見くらべて、とめ・はね・はらい まで 合ってた?</p>' +
+      '<button class="btn" type="button" data-kact="ok">かけた ◎</button>' +
+      '<button class="btn ghost" type="button" data-kact="ng">まちがえた ✕</button></div>';
+    document.getElementById('kwork').innerHTML = html;
+    if (screen) {
+      var ink = cssv('--ink', '#222'), red = cssv('--red', '#cf2f26');
+      var cm = document.getElementById('cm').getContext('2d');
+      cm.drawImage(kjInkCanvas(K.strokes, K.W, ink, 9), 0, 0, 240, 240);
+      var co = document.getElementById('co').getContext('2d');
+      co.globalAlpha = .5;
+      kjFitInto(co, kjGlyphCanvas(d.k, KJ_FONTS[2], red), 240, 16);
+      co.globalAlpha = 1;
+      kjFitInto(co, kjInkCanvas(K.strokes, K.W, ink, 9), 240, 16);
+    }
+    var jq = document.querySelector('.judge');
+    if (jq && jq.scrollIntoView) { jq.scrollIntoView({ behavior: 'auto', block: 'nearest' }); }
+  }
+  function kjJudge(ok) {
+    var q = K.q[K.i], d = q.d, weak = kjLoad();
+    if (q.retry === 0) { if (ok) { K.ok++; } else { K.ng.push(d); } }
+    K.done[K.i] = ok ? 1 : 0;
+    weak[d.id] = ok ? Math.max(0, (weak[d.id] || 0) - 1) : Math.min(5, (weak[d.id] || 0) + 1);
+    kjSave(weak);
+    if (!ok && q.retry === 0) { K.q.push({ d: d, retry: 1, ex: (q.ex + 1) % d.ex.length }); }
+    K.i++;
+    if (K.i < K.q.length) { kjRenderQ(); window.scrollTo(0, 0); } else { kjResult(); }
+  }
+  function kjResult() {
+    var n = K.n, ok = K.ok, ratio = ok / n, rank, msg;
+    if (ratio === 1) { rank = '漢字マスター'; msg = 'ぜんぶ 一回で かけたね! かんぺき。'; }
+    else if (ratio >= 0.8) { rank = '漢字の名人'; msg = 'あとすこしで マスター!'; }
+    else if (ratio >= 0.5) { rank = '漢字の見習い'; msg = 'まちがえた字は、ノートで もういちど れんしゅうしよう。'; }
+    else { rank = 'のびしろたっぷり'; msg = 'ゆっくり 書いて、もういちど チャレンジ!'; }
+    document.getElementById('kplay').innerHTML =
+      '<section class="result">' + (ratio >= 0.8 ? hanamaru().replace('class="hana"', 'class="hana big"') : '') +
+      '<p class="rank">' + rank + '</p><p class="score">' + n + 'もん中 ' + ok + 'もん 一回で かけた</p><p>' + msg + '</p></section>' +
+      (K.ng.length
+        ? '<section class="missbox"><h2>まちがえた 漢字</h2><ul>' + K.ng.map(function (d) {
+            return '<li><p class="mi"><span class="mglyph">' + d.k + '</span>' + kjSentence(d.ex[0]) + '</p></li>';
+          }).join('') + '</ul></section>'
+        : '') +
+      '<div class="row">' +
+      (K.ng.length ? '<button class="btn" type="button" data-kact="redo">まちがえた字だけ もう1回</button>' : '') +
+      '<button class="btn' + (K.ng.length ? ' ghost' : '') + '" type="button" data-kact="begin">あたらしい ' + Math.min(10, KR.items.length) + 'もんで あそぶ</button></div>';
+    window.scrollTo(0, 0);
+  }
+
+  view.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) { return; }
+    var a = b.getAttribute('data-kact');
+    if (!a || !KR) { return; }
+    if (a === 'mode-screen' || a === 'mode-paper') { kjModeSet(a === 'mode-screen' ? 'screen' : 'paper'); kjStart(); }
+    else if (a === 'begin') { kjBegin(KR.items); }
+    else if (a === 'redo') { kjBegin(K.ng.slice()); }
+    else if (!K) { return; }
+    else if (a === 'undo') { K.strokes.pop(); K.repaint(); }
+    else if (a === 'clear') { K.strokes = []; K.repaint(); }
+    else if (a === 'check' || a === 'reveal') { kjCheck(); }
+    else if (a === 'ok') { kjJudge(true); }
+    else if (a === 'ng') { kjJudge(false); }
+  });
+
+  /* ===== イベント ===== */
+  view.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) { return; }
+    var tab = b.getAttribute('data-tab');
+    if (tab) { setTab(tab); return; }
+    if (b.classList.contains('fcard')) {
+      var on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.querySelector('.front').hidden = on;
+      b.querySelector('.back').hidden = !on;
+      return;
+    }
+    if (b.hasAttribute('data-mk')) { memoKey(b.getAttribute('data-mk')); return; }
+    if (b.hasAttribute('data-nk')) { numKey(b.getAttribute('data-nk')); return; }
+    if (b.classList.contains('choice')) {
+      if (R && !R.ans) { answer(+b.getAttribute('data-k')); }
+      return;
+    }
+    var act = b.getAttribute('data-act');
+    if (act === 'begin' || act === 'again') {
+      start(V.pool.map(function (d) { return V.math ? d : d.id; }));
+    } else if (act === 'redo') {
+      start(R.missed.slice(), true);
+    } else if (act === 'next') {
+      R.i++;
+      if (R.i < R.qs.length) { renderQ(); window.scrollTo(0, 0); } else { renderResult(); }
+    } else if (act === 'cards') {
+      setTab('cards');
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-go]');
+    if (!b) { return; }
+    var go = b.getAttribute('data-go');
+    if (location.hash.replace('#', '') === go) { route(); } else { location.hash = go; }
+  });
+  window.addEventListener('hashchange', route);
+  document.addEventListener('keydown', function (e) {
+    if (!R || R.ans || !R.qs[R.i] || !R.qs[R.i].num || e.target.closest && e.target.closest('input,textarea')) { return; }
+    if (/^[0-9]$/.test(e.key)) { numKey(e.key); }
+    else if (e.key === 'Backspace') { numKey('del'); }
+    else if (e.key === 'Enter') { numKey('go'); }
+  });
+
+  route();
+})();
+</script>
+
+</body></html>

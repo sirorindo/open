@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b14">
+<title>MV RHYTHM v2.0</title>
+<style>
+:root{color-scheme:dark;--bg:#080b14;--panel:#111827;--line:#28344b;--cyan:#67e8f9;--pink:#fb7185;--gold:#fbbf24}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#17233c 0,#080b14 55%);color:#eef4ff;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:13px 16px 9px;display:flex;justify-content:space-between;align-items:center;max-width:1440px;margin:auto;gap:10px}
+h1{font-size:21px;letter-spacing:.12em;margin:0}h1 span{color:var(--cyan)}.tag{font-size:11px;color:#a5b4fc;border:1px solid #39466a;border-radius:99px;padding:4px 9px;white-space:nowrap}
+main{max-width:1440px;margin:auto;padding:0 12px 20px}
+.panel{background:rgba(15,23,42,.92);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}
+.search-panel{padding:11px;margin-bottom:11px}
+.search-row,.key-row{display:flex;gap:8px;flex-wrap:wrap}
+input,select,button{font:inherit;border-radius:9px;border:1px solid #35435d;background:#0b1220;color:#f3f7ff;padding:9px 11px}
+input{min-width:0}#query{flex:1;min-width:180px}
+button{cursor:pointer;background:#18354a;border-color:#2e7890;font-weight:650}
+button.primary{background:linear-gradient(135deg,#0e7490,#2563eb);border:0}
+button:disabled{opacity:.5;cursor:wait}
+.key-row{margin-top:8px}.key-row input{flex:1;min-width:200px}
+.hint,.status,.small{font-size:12px;color:#9aa9c2}.hint{margin-top:7px}.status{margin-top:7px;min-height:18px}
+.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:10px}
+.result{display:grid;grid-template-columns:110px 1fr;gap:8px;background:#0b1220;border:1px solid #263650;border-radius:9px;padding:7px;min-width:0}
+.result img{width:110px;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+.result-title{font-size:12px;font-weight:700;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.channel{font-size:10px;color:#9aa9c2;margin:3px 0 6px}.result button{font-size:11px;padding:6px 8px;width:100%}
+.play-panel{margin-bottom:11px}
+.head{padding:9px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;color:#cbd5e1;font-size:12px;gap:8px}
+.stage{position:relative;width:100%;aspect-ratio:16/9;min-height:210px;background:#020617;overflow:hidden}
+#playerHost,#playerHost iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#overlay{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none;touch-action:manipulation}
+.target{position:absolute;width:clamp(64px,12vw,100px);height:clamp(64px,12vw,100px);transform:translate(-50%,-50%);border:3px solid var(--cyan);border-radius:50%;display:grid;place-items:center;box-shadow:0 0 22px #22d3ee88,inset 0 0 16px #22d3ee44;pointer-events:auto;touch-action:manipulation;user-select:none}
+.target .ring{position:absolute;inset:0;border:3px solid var(--pink);border-radius:50%;pointer-events:none;transform:scale(1)}
+.target .core{width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 0 15px white}
+.target .num{position:absolute;bottom:-21px;font-size:10px;color:white;text-shadow:0 1px 4px #000}
+#overlayIntro{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#e5f5ff;background:#02061766;padding:16px;pointer-events:none;text-shadow:0 2px 8px #000}
+#overlayIntro b{display:block;font-size:clamp(17px,3vw,25px);margin-bottom:4px}
+.video-foot{padding:7px 10px;color:#94a3b8;font-size:11px}
+.game-panel{padding:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.stat{background:#0b1220;border:1px solid #24334b;border-radius:9px;padding:6px;text-align:center}
+.stat small{display:block;color:#93a4bd;font-size:10px}.stat strong{font-size:20px;font-variant-numeric:tabular-nums}
+.feedback{height:34px;text-align:center;font-weight:850;font-size:21px;padding:1px;color:var(--gold)}
+.controls{display:flex;gap:7px}.controls button{flex:1}
+.settings{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:9px;color:#a9b8ce;font-size:12px}
+.settings label{display:flex;align-items:center;gap:5px}.settings select,.settings input{padding:5px 7px}
+.bpm-box{margin-top:10px;padding:9px;background:#0b1220;border:1px solid #263650;border-radius:10px}
+.bpm-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.bpm-value{font-size:22px;font-weight:800;color:var(--cyan);font-variant-numeric:tabular-nums}
+.bpm-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.bpm-actions button{padding:6px 9px;font-size:12px}
+#tapBtn{min-width:115px}
+footer{font-size:11px;color:#7f90aa;padding:12px 2px}
+@media(min-width:900px){.game-panel{display:grid;grid-template-columns:1fr 1.2fr;gap:10px;align-items:center}.stats{grid-column:1}.feedback{grid-column:1}.controls{grid-column:1}.settings,.bpm-box{grid-column:2;grid-row:1 / span 3}.bpm-box{margin-top:0}}
+@media(max-width:600px){header{padding:11px 9px 8px}main{padding:0 8px 16px}.stage{min-height:0;aspect-ratio:16/9}.target{width:68px;height:68px}.game-panel{padding:8px}.result{grid-template-columns:96px 1fr}.result img{width:96px}}
+</style>
+</head>
+<body>
+<header><h1>MV <span>RHYTHM</span></h1><div class="tag">WEB EDITION v2.0</div></header>
+<main>
+<section class="panel search-panel">
+ <div class="search-row"><input id="query" placeholder="曲名・アーティスト名でYouTubeを検索" aria-label="検索キーワード"><button class="primary" id="searchBtn">ページ内検索</button></div>
+ <div class="key-row"><input id="apiKey" type="password" autocomplete="off" placeholder="YouTube Data APIキー（初回のみ設定）" aria-label="YouTube APIキー"><button id="saveKey">キーを保存</button><button id="clearKey">消去</button></div>
+ <div class="hint">検索結果はこのページ内に表示されます。APIキーはこのブラウザ内に保存され、YouTube APIへの検索リクエストに使用されます。</div>
+ <div class="status" id="searchStatus" role="status">検索キーワードを入力してください。</div><div class="results" id="results"></div>
+</section>
+
+<section class="panel play-panel">
+ <div class="head"><span>NOW PLAYING / RHYTHM STAGE</span><span id="videoStatus">動画未選択</span></div>
+ <div class="stage" id="stage"><div id="playerHost"><div id="player"></div></div><div id="overlay"><div id="overlayIntro"><div><b>MV RHYTHM</b>動画を選択して再生し、BPMを合わせてSTART</div></div></div></div>
+ <div class="video-foot">ノーツは動画映像の上に表示されます。動画の再生・一時停止・シークにゲーム進行が追従します。</div>
+</section>
+
+<section class="panel game-panel">
+ <div class="small" id="gameStatus" style="text-align:center">READY</div>
+ <div class="stats">
+  <div class="stat"><small>SCORE</small><strong id="score">0</strong></div>
+  <div class="stat"><small>COMBO</small><strong id="combo">0</strong></div>
+  <div class="stat"><small>ACCURACY</small><strong id="accuracy">—</strong></div>
+ </div>
+ <div class="feedback" id="feedback">READY?</div>
+ <div class="controls"><button class="primary" id="startBtn">▶ START</button><button id="pauseBtn">Ⅱ PAUSE</button><button id="resetBtn">↺ RESET</button></div>
+ <div>
+  <div class="settings">
+   <label>難易度 <select id="difficulty"><option value="easy">EASY</option><option value="normal" selected>NORMAL</option><option value="hard">HARD</option></select></label>
+   <label>ノーツ速度 <select id="speed"><option value="slow">ゆっくり</option><option value="normal" selected>ふつう</option><option value="fast">速め</option></select></label>
+   <label>開始オフセット <input id="offset" type="number" value="0" min="-5000" max="5000" step="50" style="width:82px"> ms</label>
+  </div>
+  <div class="bpm-box">
+   <div class="bpm-top"><div><div class="small">推定BPM（曲の拍に合わせて5回タップ）</div><div class="bpm-value"><span id="bpmValue">120</span> <span class="small">BPM</span></div></div><label class="small">手動調整 <input id="bpmInput" type="number" min="50" max="220" value="120" style="width:76px"> </label></div>
+   <div class="bpm-actions"><button class="primary" id="tapBtn">TAP TEMPO</button><button id="minusBpm">−1</button><button id="plusBpm">＋1</button><button id="resetTap">タップリセット</button></div>
+   <div class="small" id="bpmStatus" style="margin-top:6px">拍に合わせてTAP TEMPOを5回押すとBPMを推定します。</div>
+  </div>
+ </div>
+</section>
+<footer>静的Webアプリ / AI不要 / サーバー不要。BPM推定はタップテンポ方式です。YouTube埋め込み動画の音声を直接解析する方式ではありません。</footer>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY_NAME='mvRhythmYouTubeApiKey';
+$('apiKey').value=localStorage.getItem(KEY_NAME)||'';
+$('saveKey').onclick=()=>{const k=$('apiKey').value.trim();if(k){localStorage.setItem(KEY_NAME,k);$('searchStatus').textContent='APIキーをこのブラウザに保存しました。'}else $('searchStatus').textContent='APIキーを入力してください。'};
+$('clearKey').onclick=()=>{localStorage.removeItem(KEY_NAME);$('apiKey').value='';$('searchStatus').textContent='保存したAPIキーを消去しました。'};
+$('query').addEventListener('keydown',e=>{if(e.key==='Enter')searchVideos()});
+$('searchBtn').onclick=searchVideos;
+
+async function searchVideos(){
+ const q=$('query').value.trim(),key=$('apiKey').value.trim();$('results').replaceChildren();
+ if(!q){$('searchStatus').textContent='検索キーワードを入力してください。';return}
+ if(!key){$('searchStatus').textContent='先にYouTube Data APIキーを入力してください。';$('apiKey').focus();return}
+ $('searchBtn').disabled=true;$('searchStatus').textContent='YouTubeを検索しています…';
+ try{
+  const url=new URL('https://www.googleapis.com/youtube/v3/search');
+  url.search=new URLSearchParams({part:'snippet',type:'video',maxResults:'9',q,key}).toString();
+  const res=await fetch(url);const data=await res.json();if(!res.ok)throw new Error(data.error?.message||('HTTP '+res.status));
+  const items=data.items||[];if(!items.length){$('searchStatus').textContent='検索結果がありませんでした。';return}
+  $('searchStatus').textContent=`${items.length}件の動画が見つかりました。再生する動画を選んでください。`;
+  for(const item of items){const id=item.id?.videoId,sn=item.snippet||{};if(!id)continue;
+   const card=document.createElement('article');card.className='result';
+   const img=document.createElement('img');img.src=sn.thumbnails?.medium?.url||sn.thumbnails?.default?.url||'';img.alt='';
+   const info=document.createElement('div');info.style.minWidth='0';
+   const title=document.createElement('div');title.className='result-title';title.textContent=sn.title||'（タイトルなし）';
+   const channel=document.createElement('div');channel.className='channel';channel.textContent=sn.channelTitle||'';
+   const btn=document.createElement('button');btn.className='primary';btn.textContent='この動画を再生';btn.onclick=()=>loadVideo(id,sn.title||'YouTube動画');
+   info.append(title,channel,btn);card.append(img,info);$('results').append(card);
+  }
+ }catch(err){$('searchStatus').textContent='検索エラー：'+err.message+' ／ APIキー・API有効化・キー制限を確認してください。'}
+ finally{$('searchBtn').disabled=false}
+}
+
+let ytPlayer=null,playerReady=false,selectedVideo=false;
+function loadVideo(id,title){
+ selectedVideo=true;resetGame();
+ if(ytPlayer&&typeof ytPlayer.destroy==='function'){try{ytPlayer.destroy()}catch(e){}}
+ $('playerHost').innerHTML='<div id="player"></div>';
+ $('videoStatus').textContent=title;
+ if(window.YT&&YT.Player){createPlayer(id)}else{window.pendingVideoId=id;loadYTApi()}
+}
+function loadYTApi(){
+ if(document.getElementById('yt-api'))return;
+ const tag=document.createElement('script');tag.id='yt-api';tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);
+}
+function createPlayer(id){
+ ytPlayer=new YT.Player('player',{videoId:id,playerVars:{playsinline:1,rel:0,enablejsapi:1,origin:location.origin},events:{
+  onReady:()=>{playerReady=true;$('overlayIntro').innerHTML='<div><b>動画の準備OK</b>動画を再生し、曲の拍に合わせてBPMを設定してSTART</div>'},
+  onStateChange:e=>{if(e.data===YT.PlayerState.PLAYING){$('videoStatus').textContent='PLAYING'}else if(e.data===YT.PlayerState.PAUSED){$('videoStatus').textContent='PAUSED'}else if(e.data===YT.PlayerState.ENDED){$('videoStatus').textContent='ENDED'}}
+ }});
+}
+window.onYouTubeIframeAPIReady=()=>{if(window.pendingVideoId){const id=window.pendingVideoId;window.pendingVideoId=null;createPlayer(id)}};
+
+let running=false,paused=false,raf=0,targets=new Set(),score=0,combo=0,hits=0,attempts=0,lastBeat=-1,gameAnchor=0,spawned=new Set(),tapTimes=[];
+const approachMs={slow:1700,normal:1300,fast:950};
+function bpm(){return Math.max(50,Math.min(220,Number($('bpmInput').value)||120))}
+function setBpm(v){v=Math.round(Math.max(50,Math.min(220,v)));$('bpmInput').value=v;$('bpmValue').textContent=v}
+$('bpmInput').addEventListener('change',()=>setBpm(bpm()));
+$('minusBpm').onclick=()=>setBpm(bpm()-1);$('plusBpm').onclick=()=>setBpm(bpm()+1);
+$('tapBtn').onclick=()=>{
+ const now=performance.now();tapTimes=tapTimes.filter(t=>now-t<5000);tapTimes.push(now);
+ if(tapTimes.length>6)tapTimes.shift();
+ if(tapTimes.length>=5){const intervals=[];for(let i=1;i<tapTimes.length;i++)intervals.push(tapTimes[i]-tapTimes[i-1]);intervals.sort((a,b)=>a-b);const med=intervals[Math.floor(intervals.length/2)];setBpm(60000/med);$('bpmStatus').textContent=`${tapTimes.length}回のタップから推定：${bpm()} BPM（必要なら手動調整）`}
+ else $('bpmStatus').textContent=`あと${5-tapTimes.length}回タップしてください。`;
+};
+$('resetTap').onclick=()=>{tapTimes=[];$('bpmStatus').textContent='タップをリセットしました。拍に合わせて5回押してください。'};
+function updateStats(){$('score').textContent=score.toLocaleString();$('combo').textContent=combo;$('accuracy').textContent=attempts?Math.round(hits/attempts*100)+'%':'—'}
+function feedback(t,c){$('feedback').textContent=t;$('feedback').style.color=c}
+function videoTime(){return playerReady&&ytPlayer&&ytPlayer.getCurrentTime?ytPlayer.getCurrentTime():null}
+function removeTarget(t){targets.delete(t);t.el.remove()}
+function spawnAt(hitTime,now){
+ const stage=$('stage'),w=stage.clientWidth,h=stage.clientHeight;
+ const marginX=Math.min(75,w*.15),marginY=Math.min(65,h*.18);
+ const x=marginX+Math.random()*Math.max(1,w-2*marginX),y=marginY+Math.random()*Math.max(1,h-2*marginY);
+ const el=document.createElement('div');el.className='target';el.style.left=x+'px';el.style.top=y+'px';
+ el.innerHTML='<div class="ring"></div><div class="core"></div><div class="num">TAP</div>';$('overlay').append(el);
+ const duration=approachMs[$('speed').value]/1000;
+ const t={el,hitTime,spawnTime:hitTime-duration,duration};targets.add(t);
+ el.addEventListener('pointerdown',e=>{
+  e.preventDefault();e.stopPropagation();if(!targets.has(t))return;
+  const current=videoTime();if(current===null)return;
+  const delta=Math.abs(current-t.hitTime),tol=$('difficulty').value==='easy'?.22:$('difficulty').value==='hard'?.105:.16;
+  attempts++;
+  if(delta<=tol){hits++;combo++;score+=delta<=tol*.4?300:delta<=tol*.75?180:80;feedback(delta<=tol*.4?'PERFECT':delta<=tol*.75?'NICE':'GOOD',delta<=tol*.4?'#67e8f9':'#fbbf24')}
+  else{combo=0;feedback('MISS','#fb7185')}
+  updateStats();removeTarget(t);
+ });
+}
+function animate(){
+ if(!running)return;
+ const now=videoTime();
+ if(now===null){raf=requestAnimationFrame(animate);return}
+ const interval=60/bpm(),offset=(Number($('offset').value)||0)/1000;
+ const elapsed=Math.max(0,now-gameAnchor-offset);
+ const currentBeat=Math.floor(elapsed/interval);
+ const lead=approachMs[$('speed').value]/1000;
+ const difficulty=$('difficulty').value;
+ const stride=difficulty==='easy'?2:difficulty==='hard'?0.5:1;
+ const beatIndex=Math.floor(currentBeat/stride);
+ const nextIndex=Math.max(0,Math.floor((elapsed+lead)/interval/stride));
+ for(let n=Math.max(0,beatIndex-1);n<=nextIndex;n++){
+  const key=String(n);if(spawned.has(key))continue;
+  const hitTime=gameAnchor+offset+n*stride*interval+lead;
+  if(hitTime>=now-0.05){spawned.add(key);spawnAt(hitTime,now)}
+ }
+ for(const t of [...targets]){
+  const p=(now-t.spawnTime)/t.duration;
+  if(now>t.hitTime+0.28){attempts++;combo=0;updateStats();feedback('MISS','#fb7185');removeTarget(t)}
+  else{t.el.querySelector('.ring').style.transform='scale('+Math.max(.02,1-p)+')';t.el.style.opacity=p>1?'0.5':'1'}
+ }
+ raf=requestAnimationFrame(animate);
+}
+function startGame(){
+ if(!playerReady||!ytPlayer){feedback('動画を先に選択してね','#fbbf24');return}
+ if(running){if(paused)resumeGame();return}
+ const state=ytPlayer.getPlayerState();
+ if(state!==YT.PlayerState.PLAYING){feedback('YouTube動画を再生してからSTART','#fbbf24');return}
+ gameAnchor=videoTime();spawned.clear();running=true;paused=false;$('overlayIntro').style.display='none';$('gameStatus').textContent='PLAYING';
+ $('startBtn').textContent='▶ RESUME';feedback('SYNC START!','#67e8f9');raf=requestAnimationFrame(animate);
+}
+function pauseGame(){if(!running)return;running=false;paused=true;cancelAnimationFrame(raf);$('gameStatus').textContent='PAUSED';feedback('PAUSED','#fbbf24')}
+function resumeGame(){if(!playerReady||ytPlayer.getPlayerState()!==YT.PlayerState.PLAYING){feedback('動画を再生してください','#fbbf24');return}running=true;paused=false;$('gameStatus').textContent='PLAYING';raf=requestAnimationFrame(animate);feedback('GO!','#67e8f9')}
+function resetGame(){running=false;paused=false;cancelAnimationFrame(raf);for(const t of [...targets])removeTarget(t);spawned.clear();score=combo=hits=attempts=0;updateStats();$('gameStatus').textContent='READY';$('startBtn').textContent='▶ START';$('overlayIntro').style.display='grid';}
+$('startBtn').onclick=startGame;$('pauseBtn').onclick=pauseGame;$('resetBtn').onclick=resetGame;
+</script>
+</body></html>
