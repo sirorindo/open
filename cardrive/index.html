@@ -25,6 +25,12 @@ button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:16
 .card{background:var(--panel);border-radius:20px;padding:20px 24px;text-align:center;max-width:420px;line-height:1.7}
 .card h1{margin:0 0 8px;font-size:28px}
 .card button{padding:10px 28px;font-size:22px;background:var(--go);color:#fff;margin-top:8px}
+.card .modes{display:flex;gap:10px;justify-content:center}
+.card button.mode{background:var(--panel);color:var(--ink);font-size:20px;padding:10px 14px;line-height:1.3}
+.card button.mode small{display:block;font-size:13px;font-weight:400}
+.card button.mode.on{background:var(--go);color:#fff;outline:4px solid #ffe24a}
+.card button.sub{background:var(--panel);color:var(--ink);font-size:16px;padding:8px 14px}
+#score{font-size:22px;font-weight:700}
 </style>
 <canvas id="c"></canvas>
 <div id="hud"></div>
@@ -40,11 +46,14 @@ button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:16
 <div class="sheet" id="start"><div class="card">
 <h1>ミニカーでおでかけ</h1>
 まんなかの点線にミニカーをおいてね<br>
-<small>ひだりスティック：まがる<br>R2 か ×：すすむ　L2 か □：バック　○：クラクション</small><br>
-<small id="status">コントローラは、ボタンを1回おすと認識します</small><br>
-<button id="go">しゅっぱつ</button>
+<small id="status">コントローラは、ボタンを1回おすと認識します</small>
+<div class="modes">
+<button class="mode on" data-m="goal">もくてきち<small>たてものに いこう</small></button>
+<button class="mode" data-m="item">アイテム<small>あつめて ポイント</small></button>
+</div>
+<small>← → で えらんで、× か OPTIONS で しゅっぱつ</small>
 </div></div>
-<div class="sheet" id="clear" hidden><div class="card"><h1 id="msg"></h1><button id="next">つぎへ（OPTIONS）</button></div></div>
+<div class="sheet" id="clear" hidden><div class="card"><h1 id="msg"></h1><div id="score"></div><button id="next">つぎへ（OPTIONS）</button><br><button id="menu" class="sub">モードをえらぶ（△）</button></div></div>
 <script>
 const P=1000,H=220,N=2,LIM=N*P;
 const goals=[
@@ -54,7 +63,10 @@ const goals=[
  {name:"ガソリンスタンド",x:1500,y:1000,h:true,color:"#f08c1e"}];
 const $=id=>document.getElementById(id);
 const cv=$("c"),g=cv.getContext("2d");
-let W,Hh,car={x:0,y:0,a:0,v:0},gi=0,state="start",keys={},prev=[],ac,engine,gain,last=0;
+let W,Hh,car={x:0,y:0,a:0,v:0},gi=0,state="start",keys={},prev=[],prevAx=0,ac,engine,gain,last=0;
+// モード: goal=目的地に行く、item=道路のアイテムを集めてポイント
+const MODES=["goal","item"],ITEMS=20,BIG=4;
+let mode="goal",sel=0,items=[],score=0,pops=[];
 function size(){const d=devicePixelRatio||1;W=cv.clientWidth;Hh=cv.clientHeight;cv.width=W*d;cv.height=Hh*d;g.setTransform(d,0,0,d,0,0)}
 addEventListener("resize",size);size();
 
@@ -65,16 +77,32 @@ function sound(){
 function beep(f,t,d){if(!ac)return;const o=ac.createOscillator(),v=ac.createGain();o.type="square";o.frequency.value=f;v.gain.value=.08;o.connect(v).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+d)}
 function horn(){beep(420,0,.15);beep(420,.22,.3)}
 
-function begin(){sound();state="play";$("start").hidden=true;navigator.wakeLock?.request("screen").catch(()=>{})}
-function next(){gi=(gi+1)%goals.length;state="play";$("clear").hidden=true}
-$("go").onclick=begin;$("next").onclick=next;
+function pick(k){sel=k;document.querySelectorAll(".mode").forEach((b,i)=>b.classList.toggle("on",i===sel))}
+function begin(){sound();mode=MODES[sel];car={x:0,y:0,a:0,v:0};items=[];pops=[];if(mode==="item")spawn();state="play";$("start").hidden=true;navigator.wakeLock?.request("screen").catch(()=>{})}
+function next(){if(mode==="goal")gi=(gi+1)%goals.length;else spawn();state="play";$("clear").hidden=true}
+function menu(){state="start";$("clear").hidden=true;$("start").hidden=false}
+function clear(msg,sc){state="clear";$("msg").textContent=msg;$("score").textContent=sc||"";$("next").textContent=(mode==="goal"?"つぎへ":"もういちど")+"（OPTIONS）";$("clear").hidden=false;[523,659,784,1047].forEach((f,k)=>beep(f,k*.14,.18))}
+// 道路の上にアイテムをばらまく（大きい★は5ポイント、コインは1ポイント）
+function spawn(){
+ items=[];score=0;pops=[];let n=0;
+ while(items.length<ITEMS&&n++<5000){
+  const k=Math.floor(Math.random()*(2*N+1))-N,along=(Math.random()*2-1)*(LIM+H-120),across=(Math.random()*2-1)*(H-100),v=Math.random()<.5;
+  const x=v?k*P+across:along,y=v?along:k*P+across;
+  if(!onRoad(x,y)||Math.hypot(x-car.x,y-car.y)<500||items.some(it=>Math.hypot(it.x-x,it.y-y)<300))continue;
+  items.push({x,y,big:items.length<BIG});
+ }
+}
+document.querySelectorAll(".mode").forEach((b,i)=>b.onclick=()=>{pick(i);begin()});
+$("next").onclick=next;$("menu").onclick=menu;
 $("horn").onpointerdown=horn;
 document.querySelectorAll("[data-k]").forEach(b=>{
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[b.dataset.k]=1};
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[b.dataset.k]=0;
 });
 const map={ArrowLeft:"l",ArrowRight:"r",ArrowUp:"f",ArrowDown:"b"};
-onkeydown=e=>{if(map[e.key])keys[map[e.key]]=1};onkeyup=e=>{if(map[e.key])keys[map[e.key]]=0};
+onkeydown=e=>{if(map[e.key])keys[map[e.key]]=1;
+ if(state==="start"){if(e.key==="ArrowLeft")pick(0);if(e.key==="ArrowRight")pick(1);if(e.key==="Enter")begin()}
+ else if(state==="clear"){if(e.key==="Enter")next();if(e.key==="Escape")menu()}};onkeyup=e=>{if(map[e.key])keys[map[e.key]]=0};
 document.addEventListener("contextmenu",e=>e.preventDefault());
 
 function input(){
@@ -86,8 +114,11 @@ function input(){
   if(Math.abs(p.axes[0])>.15)steer=p.axes[0];
   steer+=b(15)-b(14);gas=Math.max(gas,b(7),b(0));back=Math.max(back,b(6),b(2));
   if(down(1))horn();
+  const ax=p.axes[0]||0;
+  if(state==="start"){if(down(14)||(ax<-.6&&prevAx>=-.6))pick(0);if(down(15)||(ax>.6&&prevAx<=.6))pick(1)}
   if(down(9)||down(0)){if(state==="start")begin();else if(state==="clear")next()}
-  prev=p.buttons.map(x=>x.pressed);
+  if(down(3)&&state==="clear")menu();
+  prev=p.buttons.map(x=>x.pressed);prevAx=ax;
  }
  return{steer:Math.max(-1,Math.min(1,steer)),gas,back};
 }
@@ -99,6 +130,7 @@ function onRoad(x,y){
 }
 function update(dt){
  const i=input();
+ pops=pops.filter(q=>(q.t+=dt)<1);
  if(state!=="play"){car.v=0;if(gain)gain.gain.value=0;return}
  const target=i.gas*420-i.back*220;
  car.v+=(target-car.v)*Math.min(1,dt*(i.gas||i.back?1.8:2.5));
@@ -110,8 +142,21 @@ function update(dt){
  else if(onRoad(car.x,ny)){car.y=ny;car.v*=.97}
  else car.v=0;
  if(gain){engine.frequency.value=45+Math.abs(car.v)*.25;gain.gain.value=.025+Math.abs(car.v)/12000}
- const t=goals[gi];
- if(Math.hypot(t.x-car.x,t.y-car.y)<140){state="clear";$("msg").textContent=t.name+"に とうちゃく！";$("clear").hidden=false;[523,659,784,1047].forEach((f,k)=>beep(f,k*.14,.18))}
+ if(mode==="goal"){
+  const t=goals[gi];
+  if(Math.hypot(t.x-car.x,t.y-car.y)<140)clear(t.name+"に とうちゃく！");
+  return;
+ }
+ // ミニカーの枠（170×380）にアイテムがかかったら取る
+ const c=Math.cos(car.a),s=Math.sin(car.a);
+ items=items.filter(it=>{
+  const dx=it.x-car.x,dy=it.y-car.y,lx=dx*c+dy*s,ly=-dx*s+dy*c;
+  if(Math.abs(lx)>130||Math.abs(ly)>235)return true;
+  const pt=it.big?5:1;score+=pt;pops.push({x:it.x,y:it.y,t:0,txt:"+"+pt});
+  it.big?[784,988,1175].forEach((f,k)=>beep(f,k*.07,.1)):beep(988,0,.08);
+  return false;
+ });
+ if(!items.length)clear("ぜんぶ あつめた！",score+" ポイント");
 }
 const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
 function draw(){
@@ -138,18 +183,30 @@ function draw(){
   const bx=t.h?t.x:t.x+(t.x>0?H+170:-H-170),by=t.h?t.y+H+170:t.y;
   rect(bx-140,by-140,280,280,t.color);g.strokeStyle="#222";g.lineWidth=8;g.strokeRect(bx-140,by-140,280,280);
   g.save();g.translate(bx,by);g.rotate(car.a);rect(-135,-30,270,60,"#fff");g.fillStyle="#17242b";g.font="bold 30px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(t.name,0,0);g.restore();
-  if(on){const s=150+Math.sin(last/200)*12;rect(t.x-s,t.y-s,2*s,2*s,"#ffe24a99");g.strokeStyle="#ffe24a";g.lineWidth=14;g.strokeRect(t.x-s,t.y-s,2*s,2*s)}
+  if(on&&mode==="goal"){const s=150+Math.sin(last/200)*12;rect(t.x-s,t.y-s,2*s,2*s,"#ffe24a99");g.strokeStyle="#ffe24a";g.lineWidth=14;g.strokeRect(t.x-s,t.y-s,2*s,2*s)}
  });
+ items.forEach(it=>{
+  g.save();g.translate(it.x,it.y);g.rotate(car.a);g.scale(1+Math.sin(last/250+it.x)*.08,1+Math.sin(last/250+it.x)*.08);
+  g.fillStyle="#ffd23f";g.strokeStyle="#9a6a00";g.lineWidth=6;g.beginPath();
+  if(it.big){for(let k=0;k<10;k++){const r=k%2?30:70,q=k*Math.PI/5;g.lineTo(Math.sin(q)*r,-Math.cos(q)*r)}g.closePath()}
+  else g.arc(0,0,38,0,7);
+  g.fill();g.stroke();g.fillStyle="#7a4a00";g.font="bold 32px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(it.big?"5":"1",0,3);g.restore();
+ });
+ pops.forEach(q=>{g.save();g.translate(q.x,q.y);g.rotate(car.a);g.globalAlpha=1-q.t;g.fillStyle="#fff";g.strokeStyle="#17242b";g.lineWidth=8;g.font="bold 56px sans-serif";g.textAlign="center";g.strokeText(q.txt,0,-q.t*120);g.fillText(q.txt,0,-q.t*120);g.restore()});
  g.restore();
  // ミニカーを置く場所
  g.strokeStyle="#fff";g.lineWidth=3;g.setLineDash([12,8]);g.strokeRect(W/2-85,Hh/2-190,170,380);g.setLineDash([]);
  g.fillStyle="#fff";g.font="bold 16px sans-serif";g.textAlign="center";g.fillText("▲ まえ",W/2,Hh/2-200);
  // 目的地への矢印
- const t=goals[gi],ang=Math.atan2(t.x-car.x,-(t.y-car.y))-car.a;
+ // 目的地モードは建物、アイテムモードはいちばん近いアイテムを指す
+ let t=goals[gi];
+ if(mode==="item"){t=items.reduce((b,it)=>!b||Math.hypot(it.x-car.x,it.y-car.y)<Math.hypot(b.x-car.x,b.y-car.y)?it:b,null);$("hud").textContent=score+" ポイント　のこり "+items.length}
+ else $("hud").textContent=t.name+"へ いこう";
+ if(!t)return;
+ const ang=Math.atan2(t.x-car.x,-(t.y-car.y))-car.a;
  g.save();g.translate(W/2+Math.min(W/2-60,200),90);g.rotate(ang);
  g.fillStyle="#ffe24a";g.strokeStyle="#17242b";g.lineWidth=4;g.beginPath();
  [[0,-40],[32,0],[13,0],[13,34],[-13,34],[-13,0],[-32,0]].forEach((p,k)=>k?g.lineTo(...p):g.moveTo(...p));g.closePath();g.fill();g.stroke();g.restore();
- $("hud").textContent=t.name+"へ いこう";
 }
 function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;update(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
