@@ -10,7 +10,8 @@ body{position:relative;touch-action:none}
 [hidden]{display:none!important}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:18px;background:var(--panel);color:var(--ink);touch-action:none;-webkit-tap-highlight-color:transparent}
-.btns{position:absolute;right:16px;bottom:16px;width:250px;height:250px;pointer-events:none}
+.btns{position:absolute;right:16px;bottom:16px;width:350px;height:250px;pointer-events:none}
+.b-shield{background:#c9d6ff;right:236px;bottom:0}
 .btns button{position:absolute;pointer-events:auto;width:104px;height:104px;border-radius:50%;font-size:40px;line-height:1;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:.92}
 .btns button small{font-size:14px;margin-top:4px}
 .b-fire{background:#ffe24a;right:0;bottom:0}
@@ -22,11 +23,12 @@ button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:18
 body.two .b-sp{right:108px;bottom:108px}
 .btns button.cool{opacity:.35}
 .btns button.on{transform:scale(.92);filter:brightness(.85)}
-body.two .btns{width:230px;height:230px}
+body.two .btns{width:310px;height:230px}
+body.two .b-shield{right:212px;bottom:0}
 body.two .btns button{width:92px;height:92px;font-size:34px}
 body.two .b-slash{right:108px;bottom:14px}
 body.two .b-bomb{right:8px;bottom:108px}
-body.two.land #btns0{right:auto;left:calc(50% - 250px)}
+body.two.land #btns0{right:auto;left:calc(50% - 330px)}
 body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(180deg)}
 .card .modes.pmodes button.mode{font-size:15px;line-height:1.3;padding:6px 4px}
 .card .modes.pmodes button.mode.on{background:#2fb35a}
@@ -67,12 +69,14 @@ body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(
   <button data-p="0" data-a="slash" class="b-slash">⚔️<small>けん</small></button>
   <button data-p="0" data-a="fire" class="b-fire">🔫<small>ビーム</small></button>
   <button data-p="0" data-a="bomb" class="b-bomb">💣<small>ばくだん</small></button>
+  <button data-p="0" data-a="shield" class="b-shield">🛡️<small>たて</small></button>
   <button data-p="0" data-a="special" class="b-sp" hidden>⭐<small>とくべつ</small></button>
 </div>
 <div class="btns" id="btns1" hidden>
   <button data-p="1" data-a="slash" class="b-slash">⚔️<small>けん</small></button>
   <button data-p="1" data-a="fire" class="b-fire">🔫<small>ビーム</small></button>
   <button data-p="1" data-a="bomb" class="b-bomb">💣<small>ばくだん</small></button>
+  <button data-p="1" data-a="shield" class="b-shield">🛡️<small>たて</small></button>
   <button data-p="1" data-a="special" class="b-sp" hidden>⭐<small>とくべつ</small></button>
 </div>
 
@@ -242,7 +246,7 @@ const SKINS=[
   {col:'#e2483d',dark:'#8f241c',glow:'#ffb3a8',tip:'#ff9b8f'},
   {col:'#8e44d6',dark:'#4b1f7a',glow:'#ffb3a8',tip:'#ff9b8f'},
 ];
-function mkBot(x,y,skin,isAI,hp,team){return{x,y,vx:0,vy:0,buff:{},r:26,ang:0,hp,maxHp:hp,...skin,isAI,team,gunCd:0,swordCd:0,bombCd:0,swing:0,swingHit:false,swingKind:null,wCd:0,weapon:null,inv:0,kbx:0,kby:0,spin:0,down:0}}
+function mkBot(x,y,skin,isAI,hp,team){return{x,y,vx:0,vy:0,buff:{},r:26,ang:0,hp,maxHp:hp,...skin,isAI,team,gunCd:0,swordCd:0,bombCd:0,swing:0,swingHit:false,swingKind:null,wCd:0,weapon:null,shield:false,sEn:100,sBroke:0,inv:0,kbx:0,kby:0,spin:0,down:0}}
 const land=()=>W>=H;
 // よこむきでの いち → いまの がめんでの いち
 function at(fx,fy){if(!land()){const t=fx;fx=fy;fy=1-t}return[fx*W,TOP+(H-TOP)*fy]}
@@ -340,10 +344,20 @@ function explode(b){
   beep(160,.5,'sawtooth',40,.12);beep(90,.6,'square',30,.08);
   if(state!=='play')return;
   for(const t of bots)if(t.team!==b.owner.team&&t.hp>0&&Math.hypot(t.x-b.x,t.y-b.y)<RB+t.r*.5){
+    if(blocks(t,Math.atan2(b.y-t.y,b.x-t.x))){shieldHit(t,35,t.x,t.y);texts.push({x:t.x,y:t.y-70,txt:'セーフ！',life:.8});continue}
     const st=t.buff.star>0;hit(t,(b.dmg||3)*pw(b.owner),b.x,b.y,b.ice?'カチコチ！':'ドカーン！');
     if(b.ice&&!st&&t.hp>0)t.buff.frozen=2.5}
 }
 const pw=f=>f.buff.power>0?2:1;
+// ---------- たて ----------
+const canShield=f=>f.hp>0&&f.sBroke<=0&&f.sEn>5&&f.swing<=0&&!f.isBoss;
+const blocks=(t,ang)=>t.shield&&Math.abs(angDiff(t.ang,ang))<1.25; // ang: t から みた こうげきの くる むき
+function shieldHit(t,cost,x,y){
+  t.sEn-=cost;texts.push({x:t.x,y:t.y-44,txt:'カキーン！',life:.6});beep(1400,.08,'square',2200,.05);
+  for(let i=0;i<8;i++){const a=Math.random()*Math.PI*2,s=60+Math.random()*120;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35,col:'#fff'})}
+  if(t.sEn<=0)breakShield(t);
+}
+function breakShield(t){t.shield=false;t.sEn=0;t.sBroke=1.5;texts.push({x:t.x,y:t.y-60,txt:'たてが こわれた！',life:1});beep(300,.3,'sawtooth',80,.07)}
 function hit(f,dmg,fromX,fromY,word,kbp){
   if(f.inv>0||f.hp<=0||state!=='play')return;
   if(f.buff.star>0){texts.push({x:f.x,y:f.y-40,txt:'きかないよ！',life:.6});f.inv=.3;return}
@@ -354,7 +368,7 @@ function hit(f,dmg,fromX,fromY,word,kbp){
     parts.push({x:f.x,y:f.y,vx:Math.cos(b)*s,vy:Math.sin(b)*s,life:.6,col:['#ffe24a','#fff','#9ff0ff','#ffb3e6'][i%4]})}
   texts.push({x:f.x,y:f.y-40,txt:word,life:.8});
   beep(f.isAI?520:260,.18,'triangle',f.isAI?1040:130,.1);
-  if(f.hp<=0){f.spin=1;f.swing=0;beep(f.isAI?660:330,.5,'square',f.isAI?1320:110,.08);
+  if(f.hp<=0){f.spin=1;f.swing=0;f.shield=false;beep(f.isAI?660:330,.5,'square',f.isAI?1320:110,.08);
     if(mode==='coop'&&f.team==='A'){f.down=5;texts.push({x:f.x,y:f.y-70,txt:'ダウン！',life:1})}
     checkEnd()}
 }
@@ -405,7 +419,7 @@ function readPads(){
     const B=k=>p.buttons[k]&&p.buttons[k].pressed;
     if(B(14))o.x-=1;if(B(15))o.x+=1;if(B(12))o.y-=1;if(B(13))o.y+=1;
     if(B(0)||B(7))o.fire=true;if(B(5))o.special=true;
-    if(B(1)||B(2)||B(6)||B(4))o.slash=true;
+    if(B(1)||B(2)||B(6))o.slash=true;if(B(4))o.shield=true;
     if(B(3))o.bomb=true;
     if(B(9)||B(0))start=true;
   });
@@ -416,9 +430,9 @@ function keyInput(pi){
   const K=c=>!!keys[c],o={x:0,y:0};
   const A=!two()||pi===0,B=!two()||pi===1;
   if(A){if(K('KeyA'))o.x-=1;if(K('KeyD'))o.x+=1;if(K('KeyW'))o.y-=1;if(K('KeyS'))o.y+=1;
-    if(K('KeyF')||K('Space'))o.fire=true;if(K('KeyG'))o.slash=true;if(K('KeyH'))o.bomb=true;if(K('KeyR'))o.special=true}
+    if(K('KeyF')||K('Space'))o.fire=true;if(K('KeyG'))o.slash=true;if(K('KeyH'))o.bomb=true;if(K('KeyR'))o.special=true;if(K('KeyQ')||K('ShiftLeft'))o.shield=true}
   if(B){if(K('ArrowLeft'))o.x-=1;if(K('ArrowRight'))o.x+=1;if(K('ArrowUp'))o.y-=1;if(K('ArrowDown'))o.y+=1;
-    if(K('KeyJ'))o.fire=true;if(K('KeyK'))o.slash=true;if(K('KeyL')||(!two()&&K('KeyB')))o.bomb=true;if(K('KeyI'))o.special=true}
+    if(K('KeyJ'))o.fire=true;if(K('KeyK'))o.slash=true;if(K('KeyL')||(!two()&&K('KeyB')))o.bomb=true;if(K('KeyI'))o.special=true;if(K('KeyO')||K('ShiftRight'))o.shield=true}
   return o;
 }
 let padStartPrev=true;
@@ -432,7 +446,13 @@ function controlPlayer(f,pad,dt){
     if(sl>8){ix+=sx/60;iy+=sy/60}}
   let il=Math.hypot(ix,iy);if(il>1){ix/=il;iy/=il;il=1}
   const want=held[pi],tap=tapped[pi];
-  if(f.hp>0){
+  const wantShield=want.shield||kb.shield||pad.shield;
+  if(!wantShield)f.shield=false;else if(!f.shield&&canShield(f))f.shield=true;
+  if(f.hp>0&&f.shield){
+    // たてを もっている あいだは あいての ほうを むいて ゆっくり うごく
+    moveBot(f,ix*110,iy*110,dt);
+    const e=nearestEnemy(f);if(e){const ta=Math.atan2(e.y-f.y,e.x-f.x);f.ang+=clamp(angDiff(f.ang,ta),-8*dt,8*dt)}else if(il>.15)f.ang=Math.atan2(iy,ix);
+  }else if(f.hp>0){
     const sp=220*(f.swing>0?.4:1)*(f.buff.speed>0?1.6:1);
     moveBot(f,ix*sp,iy*sp,dt);
     if(il>.15)f.ang=Math.atan2(iy,ix);
@@ -444,6 +464,7 @@ function controlPlayer(f,pad,dt){
   }else moveBot(f,0,0,dt);
   tap.fire=tap.slash=tap.bomb=tap.special=false;
   const bb=document.querySelector(`#btns${pi} .b-bomb`);if(bb)bb.classList.toggle('cool',f.bombCd>0||f.hp<=0);
+  const shb=document.querySelector(`#btns${pi} .b-shield`);if(shb)shb.classList.toggle('cool',f.sBroke>0||f.hp<=0);
   const sb=document.querySelector(`#btns${pi} .b-sp`);if(sb)sb.classList.toggle('cool',(f.wCd>.3)||f.hp<=0);
 }
 
@@ -496,12 +517,14 @@ function aiUpdate(e,dt){
   for(const b of bullets){if(b.owner.team===e.team)continue;
     const bx=e.x-b.x,by=e.y-b.y,bd=Math.hypot(bx,by);
     if(bd<200&&(b.vx*bx+b.vy*by)>0&&!ai.seen.has(b)){ai.seen.add(b);
-      if(Math.random()<D.dodge){const sp=Math.hypot(b.vx,b.vy);ai.dodgeDir=((-b.vy*bx+b.vx*by)/sp>0)?1:-1;ai.dodgeT=.35;ai.dodgeVx=-b.vy/sp;ai.dodgeVy=b.vx/sp}}}
+      if(Math.random()<D.dodge*.6&&canShield(e))ai.shieldT=.8;
+      else if(Math.random()<D.dodge){const sp=Math.hypot(b.vx,b.vy);ai.dodgeDir=((-b.vy*bx+b.vx*by)/sp>0)?1:-1;ai.dodgeT=.35;ai.dodgeVx=-b.vy/sp;ai.dodgeVy=b.vx/sp}}}
   for(const b of bombs){if(b.owner.team===e.team||D.dodge<.2)continue;
     const bx=e.x-b.tx,by=e.y-b.ty,bd=Math.hypot(bx,by)||1;
     if(bd<BOOM_R+e.r+30){tx=bx/bd*3;ty=by/bd*3}}
   if(ai.dodgeT>0){ai.dodgeT-=dt;tx=ai.dodgeVx*ai.dodgeDir*2;ty=ai.dodgeVy*ai.dodgeDir*2}
-  const tl=Math.hypot(tx,ty)||1,sp=D.speed*(ai.rushing>0?1.25:1);
+  ai.shieldT=(ai.shieldT||0)-dt;e.shield=ai.shieldT>0&&(e.shield||canShield(e));
+  const tl=Math.hypot(tx,ty)||1,sp=D.speed*(ai.rushing>0?1.25:1)*(e.shield?.5:1);
   if(e.swing>0){tx*=.3;ty*=.3}
   moveBot(e,tx/tl*sp,ty/tl*sp,dt);
   // ひっかかったら まわりこむ むきを かえる
@@ -510,6 +533,7 @@ function aiUpdate(e,dt){
   const ta=Math.atan2(dy,dx),df=angDiff(e.ang,ta),mx=D.turn*dt;
   e.ang+=clamp(df,-mx,mx);
   // こうげき
+  if(e.shield)return;
   if(d<e.r+p.r+50&&e.swordCd<=0)slash(e);
   ai.bombT-=dt;
   if(ai.bombT<=0&&e.bombCd<=0&&d>120&&d<420){ai.bombT=1+Math.random()*1.5;if(!los||Math.random()<.35)throwBomb(e)}
@@ -521,7 +545,7 @@ function aiUpdate(e,dt){
 function update(dt){
   time+=dt;shake=Math.max(0,shake-dt);
   if(state==='play'||state==='ending'){
-    for(const f of bots){f.gunCd-=dt;f.swordCd-=dt;f.bombCd-=dt;f.wCd-=dt;for(const k in f.buff)f.buff[k]-=dt;f.inv-=dt;if(f.swing>0)f.swing-=dt;if(f.spin>0&&f.hp<=0)f.spin+=dt}
+    for(const f of bots){f.gunCd-=dt;f.swordCd-=dt;f.bombCd-=dt;f.wCd-=dt;for(const k in f.buff)f.buff[k]-=dt;if(f.shield){f.sEn-=18*dt;if(f.sEn<=0)breakShield(f)}else f.sEn=Math.min(100,f.sEn+22*dt);f.sBroke-=dt;f.inv-=dt;if(f.swing>0)f.swing-=dt;if(f.spin>0&&f.hp<=0)f.spin+=dt}
   }
   if(state==='play'){
     const {outs}=readPads();
@@ -535,7 +559,9 @@ function update(dt){
       if(f.swing>0&&!f.swingHit&&f.hp>0)for(const t of bots){if(t.team===f.team||t.hp<=0)continue;
         const dx=t.x-f.x,dy=t.y-f.y,d=Math.hypot(dx,dy);
         const sk=f.swingKind,reach=sk?sk.reach:(f.isBoss?100:58);
-        if(d<f.r+t.r+reach&&(sk&&sk.full||Math.abs(angDiff(f.ang,Math.atan2(dy,dx)))<1.4)){f.swingHit=true;hit(t,(sk?sk.dmg:2)*pw(f),f.x,f.y,sk&&sk.kb>500?'ドーン！':'ピカーン！',sk&&sk.kb);break}}
+        if(d<f.r+t.r+reach&&(sk&&sk.full||Math.abs(angDiff(f.ang,Math.atan2(dy,dx)))<1.4)){f.swingHit=true;
+          if(blocks(t,Math.atan2(-dy,-dx))){shieldHit(t,25,(t.x+f.x)/2,(t.y+f.y)/2);const a=Math.atan2(-dy,-dx)+Math.PI;f.kbx=-Math.cos(Math.atan2(dy,dx))*(f.isBoss?120:380);f.kby=-Math.sin(Math.atan2(dy,dx))*(f.isBoss?120:380);break}
+          hit(t,(sk?sk.dmg:2)*pw(f),f.x,f.y,sk&&sk.kb>500?'ドーン！':'ピカーン！',sk&&sk.kb);break}}
     }
   }else if(state==='ending'){
     endTimer-=dt;if(endTimer<=0)showResult();
@@ -552,6 +578,8 @@ function update(dt){
     }else{b.x=nx;b.y=ny}
     if(state!=='play')continue;
     for(const t of bots){if(t.team===b.owner.team||t.hp<=0||t.inv>0)continue;
+      if(Math.hypot(t.x-b.x,t.y-b.y)<t.r+(b.r||7)+(t.shield?12:0)&&blocks(t,Math.atan2(-b.vy,-b.vx))){
+        b.vx*=-1;b.vy*=-1;b.owner=t;b.col=t.col;b.life=Math.max(b.life,1.2);shieldHit(t,12,b.x,b.y);break}
       if(Math.hypot(t.x-b.x,t.y-b.y)<t.r+(b.r||7)){b.life=0;hit(t,(b.dmg||1)*pw(b.owner),b.x-b.vx*.05,b.y-b.vy*.05,'ポン！');break}}
   }
   bullets=bullets.filter(b=>b.life>0);
@@ -707,6 +735,9 @@ function drawBot(f,preview){
   else{drawEyes(f,fr,ex,ey);
     if(f.isAI&&f.team!=='A'){ctx.strokeStyle='#17242b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-15,-fr+11);ctx.lineTo(-4,-fr+14);ctx.moveTo(15,-fr+11);ctx.lineTo(4,-fr+14);ctx.stroke()}}
   drawMouth(f,fr);
+  if(f.shield){ctx.save();ctx.rotate(f.ang);ctx.globalAlpha=.25;ctx.fillStyle='#bfe6ff';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,fr+16,-1.25,1.25);ctx.closePath();ctx.fill();
+    ctx.globalAlpha=.95;ctx.strokeStyle='#e8f6ff';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.arc(0,0,fr+14,-1.15,1.15);ctx.stroke();
+    ctx.strokeStyle='#5b8cff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,fr+14,-1.15,1.15);ctx.stroke();ctx.lineCap='butt';ctx.restore()}
   if(f.buff.frozen>0){ctx.globalAlpha=.55;ctx.fillStyle='#bdf0ff';rr(-fr-4,-fr-4,fr*2+8,fr*2+8,14);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#fff';star(-12,-fr+4,6);star(14,6,5)}
   ctx.restore();
   // なまえ・アイテムの のこり じかん
@@ -715,6 +746,7 @@ function drawBot(f,preview){
     let tag=mode!=='solo'?(f.pi?(f.isAI?'🤖AI':'2P'):(two()?'1P':'きみ')):'';
     for(const k in f.buff){if(f.buff[k]<=0)continue;const pwr=POWERS.find(q=>q.id===k);if(pwr)tag+=' '+pwr.icon+Math.ceil(f.buff[k])}
     if(f.down>0&&f.hp<=0)tag+=' 💤'+Math.ceil(f.down);
+    if(f.hp>0&&(f.sEn<100||f.shield)){const bw=40;ctx.fillStyle='#0006';rr(f.x-bw/2,f.y+f.r+10,bw,6,3);ctx.fill();ctx.fillStyle=f.sBroke>0?'#e2483d':'#7fb2ff';rr(f.x-bw/2,f.y+f.r+10,bw*Math.max(0,f.sEn)/100,6,3);ctx.fill()}
     tag=tag.trim();
     if(tag){ctx.font='bold 14px system-ui,sans-serif';const w=ctx.measureText(tag).width+14;
       ctx.fillStyle=f.col;rr(f.x-w/2,f.y-f.r-42,w,22,10);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(tag,f.x,f.y-f.r-31)}
@@ -823,10 +855,10 @@ $('pmodes').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('p2modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;p2ai=b.dataset.ai==='1';for(const x of $('p2modes').children)x.classList.toggle('on',x===b);showHowto();spawn()});
 function showHowto(){
   const h={
-    solo:'あおい ロボが きみ！ あかロボと しょうぶだ！<br>🕹️ ひだりがわを なぞって うごく　🔫 ビーム　⚔️ けん　💣 ばくだん',
+    solo:'あおい ロボが きみ！ あかロボと しょうぶだ！<br>🕹️ ひだりがわを なぞって うごく　🔫 ビーム　⚔️ けん　💣 ばくだん　🛡️ たて',
     vsai:'🔵きみ と 🟢みどりロボ（AI）で しょうぶ！<br>🕹️ なぞって うごいて、ボタンで こうげき！',
     coopai:'🔵きみ と 🟢みどりロボ（AI）が なかま！<br>いっしょに たたかおう。ダウンしても 5びょうで ふっかつ するよ',
-    vs:'🔵1P と 🟢2P で しょうぶ！<br>'+(land()?'がめんの ひだりが 1P、みぎが 2P':'がめんの したが 1P、うえが 2P')+'。<br>なぞって うごいて、ボタンで こうげき！',
+    vs:'🔵1P と 🟢2P で しょうぶ！ 🛡️たてで まもれるよ<br>'+(land()?'がめんの ひだりが 1P、みぎが 2P':'がめんの したが 1P、うえが 2P')+'。<br>なぞって うごいて、ボタンで こうげき！',
     coop:'🔵1P と 🟢2P で いっしょに たたかおう！<br>'+(land()?'がめんの ひだりが 1P、みぎが 2P':'がめんの したが 1P、うえが 2P')+'。<br>ダウンしても 5びょうで ふっかつ するよ',
   };
   $('howto').innerHTML=h[mode+(mode!=='solo'&&p2ai?'ai':'')];$('diffBox').hidden=mode==='vs'&&!p2ai;$('p2Box').hidden=mode==='solo';
