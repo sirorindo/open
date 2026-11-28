@@ -16,6 +16,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:16px;background:var(--panel);color:var(--ink);touch-action:none}
 .pad button{width:80px;height:72px;font-size:18px;padding:0;white-space:nowrap}
 #horn{position:absolute;right:16px;bottom:100px;width:100px;height:56px;padding:0;white-space:nowrap}
+#help{position:absolute;top:10px;left:10px;background:#fffdf4e6;border:3px solid var(--ink);border-radius:12px;padding:6px 12px;font-size:14px;line-height:1.6;pointer-events:none;display:grid;grid-template-columns:auto auto;column-gap:14px}
+@media (max-width:700px){#help{top:64px;font-size:12px}}
 .sheet{position:absolute;inset:0;display:grid;place-items:center;background:#0007;padding:16px}
 .card{background:var(--panel);border-radius:20px;padding:20px 24px;text-align:center;max-width:420px;line-height:1.7}
 .card h1{margin:0 0 8px;font-size:28px}
@@ -23,6 +25,12 @@ button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:16
 </style>
 <canvas id="c"></canvas>
 <div id="hud"></div>
+<div id="help" aria-label="そうさほうほう">
+<b>ひだりスティック</b><span>まがる</span>
+<b>R2 か ×</b><span>すすむ</span>
+<b>L2 か □</b><span>バック</span>
+<b>○</b><span>クラクション</span>
+</div>
 <div class="pad" id="left"><button data-k="l" aria-label="ひだり">◀</button><button data-k="r" aria-label="みぎ">▶</button></div>
 <div class="pad" id="right"><button data-k="b">バック</button><button data-k="f">すすむ</button></div>
 <button id="horn">プップー</button>
