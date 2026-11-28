@@ -471,6 +471,11 @@ const ANIMALS={
   cat:{emoji:'🐱',name:'ねこ',cost:30,voice:'ニャー！',col:'#ffb347',desc:'すばやく ひっかく。ねじも ひろう。のると ダッシュが はやく なる',ride:'はやさ・ダッシュ アップ'},
   dragon:{emoji:'🐲',name:'ドラゴンの こども',cost:60,voice:'ガオー！',col:'#3ddc84',desc:'ひの たまを はく。のると そらを とべる（はこや マグマを こえられる）',ride:'そらを とぶ'},
   unicorn:{emoji:'🦄',name:'ユニコーン',cost:60,voice:'ヒヒーン！',col:'#ffb3e6',desc:'にじの とっしん！ ときどき げんきを かいふく',ride:'はやさ アップ・かいふく'},
+  penguin:{emoji:'🐧',name:'ペンギン',cost:40,voice:'クワッ！',col:'#3db8ff',desc:'おなかで スーッと すべって たいあたり！ のると こおりでも すべらない',ride:'はやさ アップ・こおりで すべらない'},
+  turtle:{emoji:'🐢',name:'かめ',cost:40,voice:'のっそり〜',col:'#3ddc84',desc:'こうらで てきの たまを ふせいでくれる。のると こうげきを ガード するよ',ride:'ゆっくり・まもりが かたい'},
+  rabbit:{emoji:'🐰',name:'うさぎ',cost:40,voice:'ピョン！',col:'#ffd6e8',desc:'ピョーンと とんで てきを ふみつける！ のると ダッシュが どんどん つかえる',ride:'はやさ アップ・ダッシュ はやい'},
+  panda:{emoji:'🐼',name:'パンダ',cost:50,voice:'パンパン！',col:'#e8e8f0',desc:'たけを 3ぼん なげる。のると ぶつかっても ふっとばない',ride:'はやさ アップ・ふっとばない'},
+  owl:{emoji:'🦉',name:'フクロウ',cost:50,voice:'ホーホー',col:'#c98a5a',desc:'はねを とばして ちかくの てきを 2たい ねらう。のると そらを とべる',ride:'そらを とぶ'},
 };
 const LOVE_LV=[0,0,10,30,60,100];
 const animalData=()=>save.animals.find(q=>q.id===save.animal)||null;
@@ -479,30 +484,45 @@ let animal=null,riding=false;
 function initAnimal(){const d=animalData();animal=d?{d,lv:lvOf(d),x:p.x-60,y:p.y+30,r:18,cd:1,t:0,state:0,tx:0,ty:0,healT:0,col:ANIMALS[d.kind].col,say:null}:null;
   riding=false;$('rideBtn').classList.remove('on');$('rideBtn').textContent='🐾 のる';if(animal)say(animal,ANIMALS[d.kind].voice)}
 function toggleRide(){if(!animal||state!=='play')return;riding=!riding;const b=$('rideBtn');b.classList.toggle('on',riding);b.textContent=riding?'🐾 おりる':'🐾 のる';
-  P1.fly=riding&&animal.d.kind==='dragon';say(animal,riding?ANIMALS[animal.d.kind].voice:'またね〜');beep(riding?600:400,.15,'sine',riding?1200:300,.06);burst(P1.x,P1.y,['#fff','#ffe24a'],10,150)}
+  P1.fly=riding&&['dragon','owl'].includes(animal.d.kind);say(animal,riding?ANIMALS[animal.d.kind].voice:'またね〜');beep(riding?600:400,.15,'sine',riding?1200:300,.06);burst(P1.x,P1.y,['#fff','#ffe24a'],10,150)}
 $('rideBtn').addEventListener('click',()=>{unlockAudio();toggleRide()});
 addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat)toggleRide()});
-function rideMul(){if(!riding||!animal)return 1;const L=animal.lv;return 1+({dog:.4,cat:.25,dragon:.2,unicorn:.35}[animal.d.kind])+L*.04}
+function rideMul(){if(!riding||!animal)return 1;const L=animal.lv;return 1+({dog:.4,cat:.25,dragon:.2,unicorn:.35,penguin:.3,turtle:-.1,rabbit:.3,panda:.2,owl:.15}[animal.d.kind])+L*.04}
 function updateAnimal(dt){
   if(!animal)return;const a=animal,k=a.d.kind,L=a.lv;a.t+=dt;a.cd-=dt;
   if(P1.hp<=0&&riding){riding=false;P1.fly=false}
   if(riding){a.x=P1.x;a.y=P1.y+10;
     if(k==='unicorn'){a.healT+=dt;if(a.healT>=12-L){a.healT=0;if(P1.hp<P1.maxHp){P1.hp++;texts.push({x:P1.x,y:P1.y-40,txt:'🦄💖+1',life:.8})}}}
     if(k==='cat')P1.dashCd-=dt*.4;
+    if(k==='rabbit')P1.dashCd-=dt*.7;
     return}
   if(freezeT>0)return;
   const t=(()=>{let b=null,bd=k==='dog'?340:k==='cat'?320:520;for(const e of enemies){if(e.hp<=0||e.spawnT>0)continue;const d=Math.hypot(e.x-a.x,e.y-a.y);if(d<bd){bd=d;b=e}}return b})();
   let tx=P1.x-Math.cos(P1.ang)*60,ty=P1.y-Math.sin(P1.ang)*60+30,spd=6;
+  if(k==='turtle'&&t){const an=Math.atan2(t.y-P1.y,t.x-P1.x);tx=P1.x+Math.cos(an)*55;ty=P1.y+Math.sin(an)*55;spd=8}
+  if(a.state===3&&a.target&&a.target.hp>0){ // うさぎ：ジャンプ
+    a.jt+=dt;const k2=Math.min(1,a.jt/.45);a.x=a.jx+(a.target.x-a.jx)*k2;a.y=a.jy+(a.target.y-a.jy)*k2;a.hop=Math.sin(k2*Math.PI)*60;
+    if(k2>=1){a.hop=0;a.state=0;a.cd=Math.max(.6,1.6-L*.15);explodeAt(a.x,a.y,55,1+.5*L,'ピョン！');if(Math.random()<.4)say(a,'ピョン！')}
+    a.face=(a.target.x-a.jx)<0?-1:1;return}
+  else if(a.state===3){a.state=0;a.hop=0}
   if(a.state===1&&a.target&&a.target.hp>0){tx=a.target.x;ty=a.target.y;spd=10;
     if(Math.hypot(a.x-a.target.x,a.y-a.target.y)<a.target.r+20){hitEnemy(a.target,k==='dog'?1.2+.5*L:.7+.3*L,a.x,a.y,k==='dog'?'ガブッ！':'シャッ！');a.state=0;a.cd=k==='dog'?Math.max(.7,1.7-L*.2):Math.max(.5,1.2-L*.15);if(Math.random()<.4)say(a,ANIMALS[k].voice)}}
   else if(a.state===2){a.rt-=dt;tx=a.rx;ty=a.ry;spd=12;for(const e of enemies){if(e.hp>0&&e.spawnT<=0&&!a.hitS.has(e)&&Math.hypot(e.x-a.x,e.y-a.y)<e.r+22){a.hitS.add(e);hitEnemy(e,1+.6*L,a.x,a.y,'キラーン！')}}
-    if(Math.random()<.7)parts.push({x:a.x,y:a.y,vx:0,vy:0,life:.4,col:`hsl(${Math.random()*360},100%,70%)`});if(a.rt<=0)a.state=0}
+    if(Math.random()<.7)parts.push({x:a.x,y:a.y,vx:0,vy:0,life:.4,col:k==='penguin'?(Math.random()<.5?'#9ff0ff':'#fff'):`hsl(${Math.random()*360},100%,70%)`});if(a.rt<=0)a.state=0}
   else a.state=0;
   if(a.state===0&&a.cd<=0&&t&&state==='play'){
     if(k==='dog'||k==='cat'){a.state=1;a.target=t}
     else if(k==='dragon'){a.cd=Math.max(.8,1.8-L*.2);const an=Math.atan2(t.y-a.y,t.x-a.x);bullets.push({x:a.x,y:a.y,vx:Math.cos(an)*420,vy:Math.sin(an)*420,r:8+L,dmg:1+.4*L,team:'p',col:'#ff7a1a',life:1.4});beep(300,.12,'sawtooth',600,.04);if(Math.random()<.3)say(a,'ガオー！')}
+    else if(k==='penguin'){a.state=2;a.rt=.45;a.hitS=new Set();const an=Math.atan2(t.y-a.y,t.x-a.x);a.rx=a.x+Math.cos(an)*300;a.ry=a.y+Math.sin(an)*300;a.cd=Math.max(1,2.1-L*.2);beep(500,.25,'sine',250,.05);if(Math.random()<.4)say(a,'スーッ！')}
+    else if(k==='rabbit'){a.state=3;a.target=t;a.jt=0;a.jx=a.x;a.jy=a.y;beep(600,.2,'sine',1200,.05)}
+    else if(k==='panda'){a.cd=Math.max(.7,1.6-L*.15);const an=Math.atan2(t.y-a.y,t.x-a.x);for(const d of [-.2,0,.2])bullets.push({x:a.x,y:a.y,vx:Math.cos(an+d)*440,vy:Math.sin(an+d)*440,r:6,dmg:.7+.3*L,team:'p',col:'#6fbf4a',life:1.3,bamboo:true});beep(400,.08,'square',300,.04)}
+    else if(k==='owl'){a.cd=Math.max(.6,1.4-L*.15);const ts=enemies.filter(e=>e.hp>0&&e.spawnT<=0).sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y)).slice(0,2);
+      for(const e of ts){const an=Math.atan2(e.y-a.y,e.x-a.x);bullets.push({x:a.x,y:a.y,vx:Math.cos(an)*520,vy:Math.sin(an)*520,r:6,dmg:.8+.3*L,team:'p',col:'#e8d5b5',life:1.4,feather:true})}beep(1300,.06,'sine',900,.03)}
+    else if(k==='turtle'){a.cd=.3}
     else if(k==='unicorn'){a.state=2;a.rt=.5;a.hitS=new Set();const an=Math.atan2(t.y-a.y,t.x-a.x);a.rx=a.x+Math.cos(an)*320;a.ry=a.y+Math.sin(an)*320;a.cd=Math.max(1.2,2.4-L*.25);beep(800,.2,'sine',1600,.05)}}
   if(k==='unicorn'&&state==='play'){a.healT+=dt;if(a.healT>=12-L){a.healT=0;const q=alivePlayers().sort((x,y)=>x.hp/x.maxHp-y.hp/y.maxHp)[0];if(q&&q.hp<q.maxHp){q.hp++;texts.push({x:q.x,y:q.y-40,txt:'🦄💖+1',life:.8})}}}
+  if(k==='turtle'){for(const b of bullets){if(b.team==='e'&&b.life>0&&Math.hypot(b.x-a.x,b.y-a.y)<30+b.r){b.life=0;burst(b.x,b.y,['#fff','#3ddc84'],6,120);if(Math.random()<.15)say(a,'カキーン！')}}
+    for(const e of enemies){e.turT=(e.turT||0)-dt;if(e.hp>0&&e.spawnT<=0&&e.turT<=0&&Math.hypot(e.x-a.x,e.y-a.y)<e.r+22){e.turT=.5;hitEnemy(e,.5*L,a.x,a.y,'ゴツン！')}}}
   if(k==='cat')for(const q of drops){if(!q.got&&q.kind==='gear'&&Math.hypot(q.x-a.x,q.y-a.y)<30){q.got=true;runGears+=q.v;save.gears+=q.v;save.total+=q.v;saveDirty=true}}
   const kk=Math.min(1,dt*spd);a.x+=(tx-a.x)*kk;a.y+=(ty-a.y)*kk;a.x=clamp(a.x,10,worldEnd()-10);a.y=clamp(a.y,10,WH-10);a.face=(tx-a.x)<0?-1:1;
 }
@@ -513,7 +533,7 @@ function drawAnimal(){
   if(!animal)return;const a=animal;
   if(riding){const fl=P1.fly;drawAnimalAt(a.d.kind,sx(P1.x),sy(P1.y)+(fl?16:14)*scale,(fl?58:54)*scale,P1.ang>Math.PI/2||P1.ang<-Math.PI/2?-1:1,time*10*(Math.hypot(P1.ix,P1.iy)>.2?1:0));
     if(fl){ctx.fillStyle='#fff8';for(const q of [-1,1]){ctx.beginPath();ctx.ellipse(sx(P1.x)+q*30*scale,sy(P1.y)+6*scale,22*scale,8*scale*Math.abs(Math.sin(time*10)),q*.3,0,Math.PI*2);ctx.fill()}}return}
-  drawAnimalAt(a.d.kind,sx(a.x),sy(a.y),(32+a.lv*2)*scale,a.face||1,a.t*8);
+  drawAnimalAt(a.d.kind,sx(a.x),sy(a.y)-(a.hop||0)*scale,(32+a.lv*2)*scale,a.face||1,a.d.kind==='turtle'?a.t*3:a.t*8);
   if(a.lv>=2){ctx.fillStyle='#ff6fb5';ctx.font=`bold ${Math.round(11*scale)}px system-ui`;ctx.textAlign='center';ctx.fillText('💗'+a.lv,sx(a.x),sy(a.y)+26*scale)}
 }
 // ---- ペットの おへや ----
@@ -772,7 +792,9 @@ function hitEnemy(e,dmg,fx,fy,word){
 function hurtPlayer(dmg,fx,fy){
   if(p.inv>0||p.hp<=0||state!=='play')return;
   if(p.barrier>0){p.barrier=0;p.barT=0;p.inv=.5;texts.push({x:p.x,y:p.y-40,txt:'バリア！',life:.7});beep(1400,.1,'square',2200,.05);burst(p.x,p.y,['#9ff0ff','#fff'],10,150);return}
-  p.hp=Math.max(0,p.hp-dmg);p.inv=1;const a=Math.atan2(p.y-fy,p.x-fx);p.kbx=Math.cos(a)*380;p.kby=Math.sin(a)*380;shake=.2;
+  const rk=p===P1&&riding&&animal?animal.d.kind:null;
+  if(rk==='turtle'&&Math.random()<.5+animal.lv*.05){p.inv=.5;texts.push({x:p.x,y:p.y-40,txt:'🐢 こうらで ガード！',life:.8});beep(1200,.08,'square',1800,.05);return}
+  p.hp=Math.max(0,p.hp-dmg);p.inv=1;const a=Math.atan2(p.y-fy,p.x-fx),kb=rk==='panda'?0:380;p.kbx=Math.cos(a)*kb;p.kby=Math.sin(a)*kb;shake=.2;
   burst(p.x,p.y,['#ffe24a','#fff','#ffb3e6'],12,200);beep(240,.2,'triangle',120,.09);
   if(p.hp>0&&p.hp<=3&&Math.random()<.7)say(p,'ピンチ！');else if(Math.random()<.3)say(p,'いたっ！');
   if(p.hp<=0){say(p,'やられた〜');p.superT=0;p.spinT=0;const other=players.find(q=>q!==p&&q.hp>0);if(other){p.down=5;texts.push({x:p.x,y:p.y-60,txt:'ダウン！',life:1});say(other,'たすけに いくよ！')}else{state='down';clearT=1.6}}
@@ -918,7 +940,7 @@ function controlPlayer(p,inp,dt){
   let ix=inp.x,iy=inp.y;let il=Math.hypot(ix,iy);if(il>1){ix/=il;iy/=il;il=1}p.ix=ix;p.iy=iy;
   const limitX=state==='clearing'?worldEnd():Math.min(gateX,worldEnd());
   if(p.dash>0){p.dash-=dt;move(p,p.dvx,p.dvy,dt,limitX);if(Math.random()<.6)parts.push({x:p.x,y:p.y,vx:0,vy:0,life:.25,col:'#ffffffaa'})}
-  else{const sp=p.S.speed*(p.swing>0?.5:1)*(p===P1?rideMul():1);let vx=ix*sp,vy=iy*sp;if(ST.grip){const k=Math.min(1,ST.grip*dt);p.mvx=(p.mvx||0)+(vx-(p.mvx||0))*k;p.mvy=(p.mvy||0)+(vy-(p.mvy||0))*k;vx=p.mvx;vy=p.mvy}move(p,vx,vy,dt,limitX)}
+  else{const sp=p.S.speed*(p.swing>0?.5:1)*(p===P1?rideMul():1);let vx=ix*sp,vy=iy*sp;if(ST.grip&&!(p===P1&&riding&&animal&&animal.d.kind==='penguin')){const k=Math.min(1,ST.grip*dt);p.mvx=(p.mvx||0)+(vx-(p.mvx||0))*k;p.mvy=(p.mvy||0)+(vy-(p.mvy||0))*k;vx=p.mvx;vy=p.mvy}move(p,vx,vy,dt,limitX)}
   if(il>.15&&p.swing<=0)p.ang=Math.atan2(iy,ix);else if(il<=.15){const t=nearestEnemy(500);if(t)p.ang+=clamp(angDiff(p.ang,Math.atan2(t.y-p.y,t.x-p.x)),-5*dt,5*dt)}
   if(state==='play'){
     if(inp.shot)playerShot();
@@ -1078,6 +1100,7 @@ function drawWorld(){
       else{ctx.fillStyle=b.stuck&&Math.floor(b.timer*12)%2?'#ff3c3c':'#3a3a48';ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();ctx.fillStyle=b.col;ctx.fillRect(-2,-11,4,6);ctx.fillRect(-2,5,4,6);ctx.fillStyle='#ffd23a';ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill()}
       ctx.restore();continue}
     if(b.kind==='sniper'){ctx.save();ctx.strokeStyle=b.col;ctx.shadowColor=b.col;ctx.shadowBlur=10;ctx.lineWidth=5*scale;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(sx(b.x),sy(b.y));ctx.lineTo(sx(b.x-b.vx*.04),sy(b.y-b.vy*.04));ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=2*scale;ctx.stroke();ctx.restore();continue}
+    if(b.bamboo||b.feather){const an=Math.atan2(b.vy,b.vx);ctx.save();ctx.translate(sx(b.x),sy(b.y));ctx.rotate(an+(b.bamboo?time*15:0));ctx.scale(scale,scale);if(b.bamboo){ctx.fillStyle='#6fbf4a';rr(-10,-3,20,6,3);ctx.fill();ctx.fillStyle='#3f8f2a';ctx.fillRect(-1,-3,2,6)}else{ctx.fillStyle='#f4e6cc';ctx.beginPath();ctx.ellipse(0,0,11,4,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#a07850';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-11,0);ctx.lineTo(11,0);ctx.stroke()}ctx.restore();continue}
     ctx.save();ctx.shadowColor=b.col;ctx.shadowBlur=12;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sx(b.x),sy(b.y),b.r*scale,0,Math.PI*2);ctx.fill();ctx.fillStyle=b.col;ctx.beginPath();ctx.arc(sx(b.x),sy(b.y),b.r*.6*scale,0,Math.PI*2);ctx.fill();ctx.restore()}
   for(const e of enemies)if(e.beam){const bm=e.beam,c=Math.cos(bm.ang),sn=Math.sin(bm.ang),x2=e.x+c*1400,y2=e.y+sn*1400;ctx.save();ctx.lineCap='round';
     if(bm.warn){ctx.strokeStyle=`rgba(255,60,60,${.3+.3*Math.sin(time*25)})`;ctx.lineWidth=4;ctx.setLineDash([12,10]);ctx.beginPath();ctx.moveTo(sx(e.x),sy(e.y));ctx.lineTo(sx(x2),sy(y2));ctx.stroke();ctx.setLineDash([])}
