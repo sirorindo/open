@@ -10,11 +10,13 @@ body{position:relative;touch-action:none}
 [hidden]{display:none!important}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:18px;background:var(--panel);color:var(--ink);touch-action:none;-webkit-tap-highlight-color:transparent}
-#btns{position:absolute;right:20px;bottom:20px;display:flex;gap:16px;align-items:flex-end}
-#btns button{width:104px;height:104px;border-radius:50%;font-size:40px;line-height:1;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:.92}
+#btns{position:absolute;right:16px;bottom:16px;width:250px;height:250px;pointer-events:none}
+#btns button{position:absolute;pointer-events:auto;width:104px;height:104px;border-radius:50%;font-size:40px;line-height:1;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:.92}
 #btns button small{font-size:14px;margin-top:4px}
-#fire{background:#ffe24a}
-#slash{background:#9ff0ff;margin-bottom:60px}
+#fire{background:#ffe24a;right:0;bottom:0}
+#slash{background:#9ff0ff;right:124px;bottom:20px}
+#bomb{background:#ffb3a8;right:10px;bottom:124px}
+#btns button.cool{opacity:.35}
 #btns button.on{transform:scale(.92);filter:brightness(.85)}
 .sheet{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0008;padding:16px}
 .card{background:var(--panel);border-radius:22px;padding:20px 26px;text-align:center;line-height:1.7;max-width:480px}
@@ -31,13 +33,14 @@ button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:18
 <div id="btns" hidden>
   <button id="slash">⚔️<small>けん</small></button>
   <button id="fire">🔫<small>ビーム</small></button>
+  <button id="bomb">💣<small>ばくだん</small></button>
 </div>
 
 <div class="sheet" id="title">
   <div class="card">
     <h1>🤖 ロボット バトル ⚔️</h1>
     <p>あおい ロボが きみ！<br>あかい ロボと しょうぶだ！</p>
-    <p style="font-size:15px">🕹️ ひだりがわを ゆびで なぞって うごく<br>🔫 ビームを うつ　⚔️ ちかくで けんを ふる</p>
+    <p style="font-size:15px">🕹️ ひだりがわを ゆびで なぞって うごく<br>🔫 ビームを うつ　⚔️ ちかくで けんを ふる<br>💣 ばくだんは はこを こえて とぶよ！</p>
     <div class="modes" id="modes">
       <button class="mode" data-d="0">やさしい</button>
       <button class="mode on" data-d="1">ふつう</button>
@@ -77,15 +80,15 @@ function beep(f,dur,type='square',f2=null,vol=.08){
 
 // ---------- むずかしさ ----------
 const DIFFS=[
-  {speed:120,fireGap:1.7,turn:2.2,dodge:.08,want:260,err:.28,rush:.15,hp:8},
-  {speed:165,fireGap:1.05,turn:3.8,dodge:.3,want:230,err:.14,rush:.35,hp:10},
-  {speed:205,fireGap:.65,turn:6,dodge:.55,want:210,err:.06,rush:.5,hp:12},
+  {speed:120,fireGap:1.7,turn:2.2,dodge:.08,want:260,err:.28,rush:.15,hp:8,bombGap:6},
+  {speed:165,fireGap:1.05,turn:3.8,dodge:.3,want:230,err:.14,rush:.35,hp:10,bombGap:4},
+  {speed:205,fireGap:.65,turn:6,dodge:.55,want:210,err:.06,rush:.5,hp:12,bombGap:2.8},
 ];
 let diffIdx=1,D=DIFFS[1];
 
 // ---------- せかい ----------
-let me,cpu,bullets=[],parts=[],texts=[],state='title',endTimer=0,time=0,shake=0;
-function mkBot(x,y,col,dark,isAI,hp){return{x,y,r:26,ang:0,hp,maxHp:hp,col,dark,isAI,gunCd:0,swordCd:0,swing:0,swingHit:false,inv:0,kbx:0,kby:0,spin:0}}
+let me,cpu,bullets=[],bombs=[],booms=[],parts=[],texts=[],state='title',endTimer=0,time=0,shake=0;
+function mkBot(x,y,col,dark,isAI,hp){return{x,y,r:26,ang:0,hp,maxHp:hp,col,dark,isAI,gunCd:0,swordCd:0,bombCd:0,swing:0,swingHit:false,inv:0,kbx:0,kby:0,spin:0}}
 
 function layout(){
   dpr=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;
@@ -104,8 +107,8 @@ function spawn(){
   me=mkBot(land?W*.1:W*.5,land?TOP+(H-TOP)*.5:H*.85,'#2f7fe0','#1a4f96',false,10);
   cpu=mkBot(land?W*.9:W*.5,land?TOP+(H-TOP)*.5:TOP+(H-TOP)*.1,'#e2483d','#8f241c',true,D.hp);
   me.ang=Math.atan2(cpu.y-me.y,cpu.x-me.x);cpu.ang=me.ang+Math.PI;
-  bullets=[];parts=[];texts=[];
-  ai={think:0,side:1,stuck:0,lx:cpu.x,ly:cpu.y,shoot:1.2,rushing:0,dodgeDir:0,dodgeT:0,seen:new Set()};
+  bullets=[];bombs=[];booms=[];parts=[];texts=[];
+  ai={think:0,side:1,stuck:0,lx:cpu.x,ly:cpu.y,shoot:1.2,rushing:0,dodgeDir:0,dodgeT:0,seen:new Set(),bombT:2.5};
 }
 
 function keepIn(f){f.x=clamp(f.x,f.r+6,W-f.r-6);f.y=clamp(f.y,TOP+f.r,H-f.r-6)}
@@ -146,6 +149,26 @@ function slash(f){
   f.swing=.28;f.swingHit=false;f.swordCd=.55;
   beep(300,.18,'sawtooth',1200,.05);
 }
+const BOOM_R=95;
+function throwBomb(f,target){
+  if(f.bombCd>0||f.swing>0)return;
+  f.bombCd=f.isAI?D.bombGap:2.2;
+  let a=f.ang,dist=230;
+  const dx=target.x-f.x,dy=target.y-f.y,td=Math.hypot(dx,dy),ta=Math.atan2(dy,dx);
+  if(f.isAI){a=ta;dist=clamp(td,100,420)+(Math.random()-.5)*D.err*500}
+  else if(Math.abs(angDiff(a,ta))<.6&&td<420){a=ta;dist=clamp(td,100,420)}
+  let tx=clamp(f.x+Math.cos(a)*dist,20,W-20),ty=clamp(f.y+Math.sin(a)*dist,TOP+20,H-20);
+  bombs.push({sx:f.x,sy:f.y,x:f.x,y:f.y,tx,ty,t:0,flight:.65,fuse:1.4,z:0,owner:f});
+  beep(400,.25,'sine',900,.06);
+}
+function explode(b){
+  b.fuse=-1;booms.push({x:b.x,y:b.y,t:0});shake=.35;
+  for(let i=0;i<30;i++){const a=Math.random()*Math.PI*2,s=120+Math.random()*260;
+    parts.push({x:b.x,y:b.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.8,col:['#ffe24a','#ff9b3d','#fff','#ffb3e6','#9ff0ff'][i%5]})}
+  beep(160,.5,'sawtooth',40,.12);beep(90,.6,'square',30,.08);
+  const t=b.owner===me?cpu:me;
+  if(state==='play'&&Math.hypot(t.x-b.x,t.y-b.y)<BOOM_R+t.r*.5)hit(t,3,b.x,b.y,'ドカーン！');
+}
 function hit(f,dmg,fromX,fromY,word){
   if(f.inv>0||f.hp<=0)return;
   f.hp=Math.max(0,f.hp-dmg);f.inv=.6;
@@ -172,10 +195,10 @@ cv.addEventListener('pointermove',e=>{if(e.pointerId===stick.id){stick.x=e.clien
 const endStick=e=>{if(e.pointerId===stick.id)stick.id=null};
 cv.addEventListener('pointerup',endStick);cv.addEventListener('pointercancel',endStick);
 
-const held={fire:false,slash:false};
-for(const id of ['fire','slash']){
+const held={fire:false,slash:false,bomb:false},tapped={};
+for(const id of ['fire','slash','bomb']){
   const b=$(id);
-  b.addEventListener('pointerdown',e=>{e.preventDefault();unlockAudio();held[id]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
+  b.addEventListener('pointerdown',e=>{e.preventDefault();unlockAudio();held[id]=true;tapped[id]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
   const up=()=>{held[id]=false;b.classList.remove('on')};
   b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
 }
@@ -183,7 +206,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 
 let padPrev={};
 function readPad(){
-  const out={x:0,y:0,fire:false,slash:false,start:false};
+  const out={x:0,y:0,fire:false,slash:false,bomb:false,start:false};
   const pads=navigator.getGamepads?navigator.getGamepads():[];
   for(const p of pads){if(!p)continue;
     const ax=p.axes[0]||0,ay=p.axes[1]||0;
@@ -192,6 +215,7 @@ function readPad(){
     if(B(14))out.x-=1;if(B(15))out.x+=1;if(B(12))out.y-=1;if(B(13))out.y+=1;
     if(B(0)||B(7)||B(5))out.fire=true;
     if(B(1)||B(2)||B(6)||B(4))out.slash=true;
+    if(B(3))out.bomb=true;
     if(B(9)||B(0))out.start=true;
   }
   return out;
@@ -218,6 +242,9 @@ function aiUpdate(dt){
     const bx=e.x-b.x,by=e.y-b.y,bd=Math.hypot(bx,by);
     if(bd<200&&(b.vx*bx+b.vy*by)>0&&!ai.seen.has(b)){ai.seen.add(b);
       if(Math.random()<D.dodge){const sp=Math.hypot(b.vx,b.vy);ai.dodgeDir=((-b.vy*bx+b.vx*by)/sp>0)?1:-1;ai.dodgeT=.35;ai.dodgeVx=-b.vy/sp;ai.dodgeVy=b.vx/sp}}}
+  for(const b of bombs){if(b.owner===e||D.dodge<.2)continue;
+    const bx=e.x-b.tx,by=e.y-b.ty,bd=Math.hypot(bx,by)||1;
+    if(bd<BOOM_R+e.r+30){tx=bx/bd*3;ty=by/bd*3}}
   if(ai.dodgeT>0){ai.dodgeT-=dt;tx=ai.dodgeVx*ai.dodgeDir*2;ty=ai.dodgeVy*ai.dodgeDir*2}
   const tl=Math.hypot(tx,ty)||1,sp=D.speed*(ai.rushing>0?1.25:1);
   if(e.swing>0){tx*=.3;ty*=.3}
@@ -229,6 +256,8 @@ function aiUpdate(dt){
   e.ang+=clamp(df,-mx,mx);
   // こうげき
   if(d<e.r+p.r+50&&e.swordCd<=0)slash(e);
+  ai.bombT-=dt;
+  if(ai.bombT<=0&&e.bombCd<=0&&d>120&&d<420){ai.bombT=1+Math.random()*1.5;if(!los||Math.random()<.35)throwBomb(e,p)}
   ai.shoot-=dt;
   if(ai.shoot<=0&&los&&Math.abs(df)<.2&&d>e.r+p.r+40){fire(e,p,D.err);ai.shoot=D.fireGap*(.7+Math.random()*.6)}
 }
@@ -237,7 +266,7 @@ function aiUpdate(dt){
 function update(dt){
   time+=dt;shake=Math.max(0,shake-dt);
   if(state==='play'||state==='ending'){
-    for(const f of [me,cpu]){f.gunCd-=dt;f.swordCd-=dt;f.inv-=dt;if(f.swing>0)f.swing-=dt;if(f.spin>0)f.spin+=dt}
+    for(const f of [me,cpu]){f.gunCd-=dt;f.swordCd-=dt;f.bombCd-=dt;f.inv-=dt;if(f.swing>0)f.swing-=dt;if(f.spin>0)f.spin+=dt}
   }
   if(state==='play'){
     // じぶん
@@ -252,8 +281,11 @@ function update(dt){
     moveBot(me,ix*sp,iy*sp,dt);
     if(il>.15)me.ang=Math.atan2(iy,ix);
     else{const ta=Math.atan2(cpu.y-me.y,cpu.x-me.x);me.ang+=clamp(angDiff(me.ang,ta),-5*dt,5*dt)}
-    if(held.fire||keys.Space||keys.KeyJ||pad.fire)fire(me,cpu,.03);
-    if(held.slash||keys.KeyK||keys.KeyL||pad.slash)slash(me);
+    if(held.fire||tapped.fire||keys.Space||keys.KeyJ||pad.fire)fire(me,cpu,.03);
+    if(held.slash||tapped.slash||keys.KeyK||pad.slash)slash(me);
+    if(held.bomb||tapped.bomb||keys.KeyL||keys.KeyB||pad.bomb)throwBomb(me,cpu);
+    tapped.fire=tapped.slash=tapped.bomb=false;
+    $('bomb').classList.toggle('cool',me.bombCd>0);
     aiUpdate(dt);
     // けん の あたり
     for(const [f,t] of [[me,cpu],[cpu,me]]){
@@ -273,6 +305,14 @@ function update(dt){
     if(b.life>0&&state==='play'&&Math.hypot(t.x-b.x,t.y-b.y)<t.r+7&&t.inv<=0){b.life=0;hit(t,1,b.x-b.vx*.05,b.y-b.vy*.05,'ポン！')}
   }
   bullets=bullets.filter(b=>b.life>0);
+  for(const b of bombs){
+    if(b.t<b.flight){b.t=Math.min(b.flight,b.t+dt);const k=b.t/b.flight;b.x=b.sx+(b.tx-b.sx)*k;b.y=b.sy+(b.ty-b.sy)*k;b.z=Math.sin(Math.PI*k)*70;
+      if(b.t>=b.flight)beep(200,.08,'triangle',150,.05)}
+    else{b.fuse-=dt;if(b.fuse<=0)explode(b)}
+  }
+  bombs=bombs.filter(b=>b.fuse>0);
+  for(const o of booms)o.t+=dt;
+  booms=booms.filter(o=>o.t<.5);
   for(const q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.92;q.vy*=.92;q.life-=dt}
   parts=parts.filter(q=>q.life>0);
   for(const t of texts){t.y-=50*dt;t.life-=dt}
@@ -345,7 +385,23 @@ function draw(){
   if(me&&cpu){
     for(const b of bullets){ctx.save();ctx.shadowColor=b.col;ctx.shadowBlur=14;ctx.fillStyle='#fff';
       ctx.beginPath();ctx.arc(b.x,b.y,7,0,Math.PI*2);ctx.fill();ctx.fillStyle=b.col;ctx.beginPath();ctx.arc(b.x,b.y,4,0,Math.PI*2);ctx.fill();ctx.restore()}
+    for(const b of bombs){
+      if(b.t>=b.flight){const pulse=.25+.15*Math.sin(time*18);ctx.fillStyle=`rgba(255,80,60,${pulse})`;ctx.beginPath();ctx.arc(b.tx,b.ty,BOOM_R,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle='#ff6a5a';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.stroke();ctx.setLineDash([])}
+      ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(b.x,b.y+12,14,6,0,0,Math.PI*2);ctx.fill();
+      const by=b.y-b.z,blink=b.t>=b.flight&&b.fuse<.6&&Math.floor(time*16)%2;
+      ctx.fillStyle=blink?'#e2483d':'#2a2a35';ctx.beginPath();ctx.arc(b.x,by,15,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle=b.owner.col;ctx.lineWidth=3;ctx.stroke();
+      ctx.fillStyle='#fff8';ctx.beginPath();ctx.arc(b.x-5,by-5,4,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#c9a46a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.x+6,by-12);ctx.quadraticCurveTo(b.x+12,by-22,b.x+16,by-20);ctx.stroke();
+      ctx.fillStyle=Math.floor(time*20)%2?'#ffe24a':'#ff9b3d';star(b.x+17,by-21,7);
+    }
     drawBot(cpu);drawBot(me);
+    for(const o of booms){const k=o.t/.5;ctx.globalAlpha=1-k;
+      ctx.fillStyle='#ffe24a';ctx.beginPath();ctx.arc(o.x,o.y,BOOM_R*(.4+.7*k),0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(o.x,o.y,BOOM_R*(.25+.4*k),0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#ff9b3d';ctx.lineWidth=8;ctx.beginPath();ctx.arc(o.x,o.y,BOOM_R*(.5+.8*k),0,Math.PI*2);ctx.stroke()}
+    ctx.globalAlpha=1;
     for(const q of parts){ctx.globalAlpha=clamp(q.life*2,0,1);ctx.fillStyle=q.col;star(q.x,q.y,6)}
     ctx.globalAlpha=1;
     ctx.font='bold 26px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -369,7 +425,7 @@ function star(x,y,r){ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-M
 // ---------- がめん ----------
 function startGame(){D=DIFFS[diffIdx];spawn();state='play';$('title').hidden=true;$('result').hidden=true;$('btns').hidden=false;stick.id=null;beep(523,.12);setTimeout(()=>beep(784,.18),120)}
 function showResult(){
-  state='result';$('btns').hidden=true;held.fire=held.slash=false;
+  state='result';$('btns').hidden=true;held.fire=held.slash=held.bomb=false;
   const win=cpu.hp<=0;
   $('resultTitle').textContent=win?'🎉 かち！ 🎉':'まけちゃった…';
   $('resultMsg').textContent=win?'すごい！ あかロボに かったよ！':'あかロボの かち。もういっかい ちょうせんしよう！';
