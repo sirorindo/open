@@ -83,6 +83,13 @@ body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(
       <button class="mode" data-m="vs">⚔️<br>ふたりで<br>たいせん</button>
       <button class="mode" data-m="coop">🤝<br>ふたりで<br>きょうりょく</button>
     </div>
+    <div id="p2Box">
+    <div class="lbl">🟢 みどりロボは だれが うごかす？</div>
+    <div class="modes pmodes" id="p2modes">
+      <button class="mode" data-ai="0">🧑<br>ともだち</button>
+      <button class="mode on" data-ai="1">🤖<br>AI</button>
+    </div>
+    </div>
     <p id="howto" style="font-size:15px"></p>
     <div class="lbl">🗺️ ステージ</div>
     <div class="modes stages" id="stages"></div>
@@ -183,8 +190,9 @@ const DIFFS=[
 let diffIdx=1,D=DIFFS[1];
 
 // ---------- あそびかた（ひとり・たいせん・きょうりょく） ----------
-let mode='solo';
-const two=()=>mode!=='solo';
+let mode='solo',p2ai=true;
+// two() は「ふたりの ひとが そうさする」とき
+const two=()=>mode!=='solo'&&!p2ai;
 
 // ---------- ステージ ----------
 // いち・おおきさは よこむき がめんでの わりあい（たてむきは いれかえる）。w,h は ブロックの なんこぶん。
@@ -234,6 +242,7 @@ function spawn(){
   else if(mode==='vs'){players.push(mkBot(...at(.1,.5),SKINS[0],false,10,'A'));players.push(mkBot(...at(.9,.5),SKINS[1],false,10,'B'))}
   else{players.push(mkBot(...at(.1,.35),SKINS[0],false,10,'A'));players.push(mkBot(...at(.1,.65),SKINS[1],false,10,'A'))}
   players.forEach((p,i)=>{p.pi=i;const w=myWeapons[equip[i]];p.weapon=w||null});
+  if(mode!=='solo'&&p2ai){const g=players[1];g.isAI=true;g.weapon=null;g.D=mode==='vs'?D:DIFFS[1]}
   if(mode!=='vs'){
     const mul=mode==='coop'?1.5:1;
     if(ST.boss){cpu=mkBot(...at(.85,.5),SKINS[3],true,Math.round(D.bossHp*mul),'B');cpu.r=50;cpu.isBoss=true}
@@ -242,7 +251,8 @@ function spawn(){
   bots=[...players];if(cpu)bots.push(cpu);
   for(const f of bots){const e=nearestEnemy(f);if(e)f.ang=Math.atan2(e.y-f.y,e.x-f.x)}
   bullets=[];bombs=[];booms=[];parts=[];texts=[];drops=[];dropT=4;
-  ai={think:0,side:1,stuck:0,lx:cpu?cpu.x:0,ly:cpu?cpu.y:0,shoot:1.2,rushing:0,dodgeDir:0,dodgeT:0,seen:new Set(),bombT:2.5,pat:2.5,charge:0,angry:false};
+  if(cpu)cpu.D=D;
+  for(const f of bots)if(f.isAI)f.ai={think:0,side:Math.random()<.5?1:-1,stuck:0,lx:f.x,ly:f.y,shoot:1.2,rushing:0,dodgeDir:0,dodgeT:0,seen:new Set(),bombT:2.5,pat:2.5,charge:0,angry:false};
 }
 function nearestEnemy(f){let best=null,bd=1e9;for(const b of bots){if(b===f||b.team===f.team||b.hp<=0)continue;const d=Math.hypot(b.x-f.x,b.y-f.y);if(d<bd){bd=d;best=b}}return best}
 
@@ -290,10 +300,10 @@ function slash(f){
 const BOOM_R=95;
 function throwBomb(f){
   if(f.bombCd>0||f.swing>0)return;
-  f.bombCd=f.isAI?D.bombGap:(f.buff.bombs>0?.5:2.2);
+  f.bombCd=f.isAI?f.D.bombGap:(f.buff.bombs>0?.5:2.2);
   let a=f.ang,dist=230;const target=nearestEnemy(f);
   if(target){const dx=target.x-f.x,dy=target.y-f.y,td=Math.hypot(dx,dy),ta=Math.atan2(dy,dx);
-    if(f.isAI){a=ta;dist=clamp(td,100,420)+(Math.random()-.5)*D.err*500}
+    if(f.isAI){a=ta;dist=clamp(td,100,420)+(Math.random()-.5)*f.D.err*500}
     else if(Math.abs(angDiff(a,ta))<.6&&td<420){a=ta;dist=clamp(td,100,420)}}
   const tx=clamp(f.x+Math.cos(a)*dist,20,W-20),ty=clamp(f.y+Math.sin(a)*dist,TOP+20,H-20);
   bombs.push({sx:f.x,sy:f.y,x:f.x,y:f.y,tx,ty,t:0,flight:.65,fuse:1.4,z:0,owner:f});
@@ -321,7 +331,7 @@ function hit(f,dmg,fromX,fromY,word,kbp){
   texts.push({x:f.x,y:f.y-40,txt:word,life:.8});
   beep(f.isAI?520:260,.18,'triangle',f.isAI?1040:130,.1);
   if(f.hp<=0){f.spin=1;f.swing=0;beep(f.isAI?660:330,.5,'square',f.isAI?1320:110,.08);
-    if(mode==='coop'&&!f.isAI){f.down=5;texts.push({x:f.x,y:f.y-70,txt:'ダウン！',life:1})}
+    if(mode==='coop'&&f.team==='A'){f.down=5;texts.push({x:f.x,y:f.y-70,txt:'ダウン！',life:1})}
     checkEnd()}
 }
 function checkEnd(){
@@ -414,10 +424,9 @@ function controlPlayer(f,pad,dt){
 }
 
 // ---------- AI ----------
-let ai;
 function bossShot(e,a,sp){bullets.push({x:e.x+Math.cos(a)*(e.r+10),y:e.y+Math.sin(a)*(e.r+10),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,owner:e,life:3,col:'#c77dff'})}
-function bossUpdate(dt,p){
-  const e=cpu;
+function bossUpdate(e,dt,p){
+  const ai=e.ai,D=e.D;
   const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
   if(!ai.angry&&e.hp<=e.maxHp/2){ai.angry=true;e.col='#e2483d';e.dark='#7a1f3a';texts.push({x:e.x,y:e.y-80,txt:'おこったぞ！',life:1.5});beep(120,.6,'sawtooth',60,.1)}
   const gap=D.bossGap*(ai.angry?.7:1),spd=D.speed*(ai.angry?.8:.6);
@@ -443,10 +452,10 @@ function bossUpdate(dt,p){
     else{ai.charge=1.1;ai.cang=ta;texts.push({x:e.x,y:e.y-70,txt:'とつげき！',life:.8});beep(200,.3,'sawtooth',500,.07)}
   }
 }
-function aiUpdate(dt){
-  const e=cpu,p=nearestEnemy(e);
-  if(!p){moveBot(e,0,0,dt);return}
-  if(e.isBoss)return bossUpdate(dt,p);
+function aiUpdate(e,dt){
+  const p=nearestEnemy(e),ai=e.ai,D=e.D;
+  if(!p||e.hp<=0){moveBot(e,0,0,dt);return}
+  if(e.isBoss)return bossUpdate(e,dt,p);
   const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
   const los=!blocked(e,p);
   ai.think-=dt;
@@ -492,10 +501,10 @@ function update(dt){
   }
   if(state==='play'){
     const {outs}=readPads();
-    for(const p of players)controlPlayer(p,outs[p.pi],dt);
+    for(const p of players){if(p.isAI)aiUpdate(p,dt);else controlPlayer(p,outs[p.pi],dt)}
     // きょうりょく：ダウンしても 5びょうで ふっかつ
     for(const p of players)if(p.down>0){p.down-=dt;if(p.down<=0&&p.hp<=0){p.hp=Math.ceil(p.maxHp/2);p.spin=0;p.inv=2;texts.push({x:p.x,y:p.y-50,txt:'ふっかつ！',life:1.2});beep(660,.15,'sine',1320,.08)}}
-    if(cpu&&cpu.hp>0)aiUpdate(dt);
+    if(cpu&&cpu.hp>0)aiUpdate(cpu,dt);
     updateDrops(dt);
     // けん の あたり
     for(const f of bots){
@@ -612,14 +621,14 @@ function drawBot(f){
   if(f.hp<=0){ctx.strokeStyle='#17242b';ctx.lineWidth=3;
     for(const sx of [-9,9]){ctx.beginPath();ctx.arc(sx,-fr+20,5,0,Math.PI*1.6);ctx.stroke()}}
   else{ctx.fillStyle='#17242b';for(const sx of [-9,9]){ctx.beginPath();ctx.arc(sx+ex,-fr+20+ey,4.5,0,Math.PI*2);ctx.fill()}
-    if(f.isAI){ctx.strokeStyle='#17242b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-15,-fr+11);ctx.lineTo(-4,-fr+14);ctx.moveTo(15,-fr+11);ctx.lineTo(4,-fr+14);ctx.stroke()}}
+    if(f.isAI&&f.team!=='A'){ctx.strokeStyle='#17242b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-15,-fr+11);ctx.lineTo(-4,-fr+14);ctx.moveTo(15,-fr+11);ctx.lineTo(4,-fr+14);ctx.stroke()}}
   ctx.fillStyle='#fff9';ctx.fillRect(-8,fr*.35,16,5);
   if(f.buff.frozen>0){ctx.globalAlpha=.55;ctx.fillStyle='#bdf0ff';rr(-fr-4,-fr-4,fr*2+8,fr*2+8,14);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#fff';star(-12,-fr+4,6);star(14,6,5)}
   ctx.restore();
   // なまえ・アイテムの のこり じかん
-  if(!f.isAI){
+  if(players.includes(f)){
     ctx.textAlign='center';ctx.textBaseline='middle';
-    let tag=two()?(f.pi?'2P':'1P'):'';
+    let tag=mode!=='solo'?(f.pi?(f.isAI?'🤖AI':'2P'):(two()?'1P':'きみ')):'';
     for(const k in f.buff){if(f.buff[k]<=0)continue;const pwr=POWERS.find(q=>q.id===k);if(pwr)tag+=' '+pwr.icon+Math.ceil(f.buff[k])}
     if(f.down>0&&f.hp<=0)tag+=' 💤'+Math.ceil(f.down);
     tag=tag.trim();
@@ -681,7 +690,7 @@ function draw(){
   if(bots.length){
     const n=bots.length,w=Math.min(360,(W-10*(n+1))/n);
     bots.forEach((f,i)=>{
-      const label=f.isAI?(f.isBoss?'👑キングロボ':'あかロボ 🔴'):(two()?(f.pi?'🟢 2P':'🔵 1P'):'🔵 きみ');
+      const label=f===cpu?(f.isBoss?'👑キングロボ':'あかロボ 🔴'):f.pi?(f.isAI?'🟢 みどり':'🟢 2P'):(two()?'🔵 1P':'🔵 きみ');
       const x=i===n-1?W-10-w:10+i*(w+10);
       drawBar(x,12,w,f,label,i===n-1&&n>1)});
     if(W-n*w-10*(n+1)>150){ctx.font='bold 16px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';
@@ -711,7 +720,7 @@ function showResult(){
   const boss=cpu&&cpu.isBoss,win=outcome==='win';
   let t,m;
   if(mode==='vs'){
-    t=outcome==='p1'?'🔵 1Pの かち！':outcome==='p2'?'🟢 2Pの かち！':'ひきわけ！';
+    t=outcome==='p1'?(p2ai?'🎉 きみの かち！':'🔵 1Pの かち！'):outcome==='p2'?(p2ai?'みどりロボの かち…':'🟢 2Pの かち！'):'ひきわけ！';
     m='すごい しょうぶだったね！ もういっかい やる？';
   }else if(win){
     const who=mode==='coop'?'ふたり':'きみ';
@@ -726,13 +735,17 @@ function showResult(){
 function pressStartish(){if(state==='title'&&$('title').hidden)return;if(state==='title'||state==='result')startGame()}
 $('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;diffIdx=+b.dataset.d;for(const x of $('modes').children)x.classList.toggle('on',x===b)});
 $('pmodes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;for(const x of $('pmodes').children)x.classList.toggle('on',x===b);showHowto();spawn()});
+$('p2modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;p2ai=b.dataset.ai==='1';for(const x of $('p2modes').children)x.classList.toggle('on',x===b);showHowto();spawn()});
 function showHowto(){
   const h={
     solo:'あおい ロボが きみ！ あかロボと しょうぶだ！<br>🕹️ ひだりがわを なぞって うごく　🔫 ビーム　⚔️ けん　💣 ばくだん',
+    vsai:'🔵きみ と 🟢みどりロボ（AI）で しょうぶ！<br>🕹️ なぞって うごいて、ボタンで こうげき！',
+    coopai:'🔵きみ と 🟢みどりロボ（AI）が なかま！<br>いっしょに たたかおう。ダウンしても 5びょうで ふっかつ するよ',
     vs:'🔵1P と 🟢2P で しょうぶ！<br>'+(land()?'がめんの ひだりが 1P、みぎが 2P':'がめんの したが 1P、うえが 2P')+'。<br>なぞって うごいて、ボタンで こうげき！',
     coop:'🔵1P と 🟢2P で いっしょに たたかおう！<br>'+(land()?'がめんの ひだりが 1P、みぎが 2P':'がめんの したが 1P、うえが 2P')+'。<br>ダウンしても 5びょうで ふっかつ するよ',
   };
-  $('howto').innerHTML=h[mode];$('diffBox').hidden=mode==='vs';
+  $('howto').innerHTML=h[mode+(mode!=='solo'&&p2ai?'ai':'')];$('diffBox').hidden=mode==='vs'&&!p2ai;$('p2Box').hidden=mode==='solo';
+  $('diffBox').querySelector('.lbl').textContent=mode==='vs'?'💪 みどりロボの つよさ':'💪 あかロボの つよさ';
 }
 $('start').addEventListener('click',()=>{unlockAudio();startGame()});
 $('again').addEventListener('click',()=>{unlockAudio();startGame()});
@@ -857,7 +870,7 @@ function freeSpot(){
 function updateDrops(dt){
   if(myItems.length){dropT-=dt;if(dropT<=0){dropT=two()?5:7;if(drops.length<2){const sp=freeSpot();if(sp){const it=myItems[Math.floor(Math.random()*myItems.length)];drops.push({x:sp[0],y:sp[1],it,t:0});beep(1200,.08,'sine',1600,.04)}}}}
   for(const d of drops){d.t+=dt;
-    for(const p of players)if(!d.got&&p.hp>0&&Math.hypot(p.x-d.x,p.y-d.y)<p.r+20){d.got=true;usePower(p,d.it)}}
+    for(const p of players)if(!d.got&&!p.isAI&&p.hp>0&&Math.hypot(p.x-d.x,p.y-d.y)<p.r+20){d.got=true;usePower(p,d.it)}}
   drops=drops.filter(d=>!d.got&&d.t<15);
 }
 function usePower(f,it){
