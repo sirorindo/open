@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>body{margin:0}[hidden]{display:none!important}</style>
-<title>トミカでおでかけ</title>
+<title>ミニカーでおでかけ</title>
 <style>
 /* layout: full-screen top-down map, car guide fixed at center, controls in corners */
 :root{--ink:#17242b;--panel:#fffdf4;--go:#d9362b;--sign:#1763a6;color-scheme:light}
@@ -27,8 +27,8 @@ button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:16
 <div class="pad" id="right"><button data-k="b">バック</button><button data-k="f">すすむ</button></div>
 <button id="horn">プップー</button>
 <div class="sheet" id="start"><div class="card">
-<h1>トミカでおでかけ</h1>
-まんなかの点線にトミカをおいてね<br>
+<h1>ミニカーでおでかけ</h1>
+まんなかの点線にミニカーをおいてね<br>
 <small>ひだりスティック：まがる<br>R2 か ×：すすむ　L2 か □：バック　○：クラクション</small><br>
 <small id="status">コントローラは、ボタンを1回おすと認識します</small><br>
 <button id="go">しゅっぱつ</button>
@@ -130,7 +130,7 @@ function draw(){
   if(on){const s=150+Math.sin(last/200)*12;rect(t.x-s,t.y-s,2*s,2*s,"#ffe24a99");g.strokeStyle="#ffe24a";g.lineWidth=14;g.strokeRect(t.x-s,t.y-s,2*s,2*s)}
  });
  g.restore();
- // トミカを置く場所
+ // ミニカーを置く場所
  g.strokeStyle="#fff";g.lineWidth=3;g.setLineDash([12,8]);g.strokeRect(W/2-85,Hh/2-190,170,380);g.setLineDash([]);
  g.fillStyle="#fff";g.font="bold 16px sans-serif";g.textAlign="center";g.fillText("▲ まえ",W/2,Hh/2-200);
  // 目的地への矢印
