@@ -8,7 +8,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#2b3a4a;color:var(--ink);font-family:"Hiragino Maru Gothic ProN",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{position:relative;touch-action:none}
 [hidden]{display:none!important}
-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:18px;background:var(--panel);color:var(--ink);touch-action:none;-webkit-tap-highlight-color:transparent}
 .btns{position:absolute;right:16px;bottom:16px;width:250px;height:250px;pointer-events:none}
 .btns button{position:absolute;pointer-events:auto;width:104px;height:104px;border-radius:50%;font-size:40px;line-height:1;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:.92}
@@ -58,6 +58,8 @@ body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(
 .mine button.eq.on.p2{background:#2fb35a}
 .grid.col button{width:46px;height:46px}
 .grid.col button.on{outline:4px solid #17242b}
+.card button.rbt{background:#ffe9a8;font-size:18px;padding:8px 18px;margin-top:8px}
+#rprev{width:160px;height:150px;border-radius:16px;border:3px solid var(--ink);display:block;margin:8px auto}
 .card button.wpn{background:#9ff0ff;font-size:18px;padding:8px 18px;margin-top:8px}
 </style>
 <canvas id="cv"></canvas>
@@ -104,6 +106,7 @@ body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(
     <button class="big" id="start">スタート！</button><br>
     <button class="item" id="openMaker">🎁 アイテム こうぼう</button>
     <button class="wpn" id="openWMaker">🛠️ ぶき こうぼう</button>
+    <button class="rbt" id="openRMaker">🎨 ロボ こうぼう</button>
   </div>
 </div>
 
@@ -137,6 +140,27 @@ body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(
   </div>
 </div>
 
+<div class="sheet" id="rmaker" hidden>
+  <div class="card">
+    <h1>🎨 ロボ こうぼう</h1>
+    <p>じぶんの ロボの いろや かおを きめよう！</p>
+    <div class="modes pmodes" id="rwho">
+      <button class="mode on" data-p="0">🔵 1P（きみ）</button>
+      <button class="mode" data-p="1">🟢 2P／みどりロボ</button>
+    </div>
+    <canvas id="rprev" width="160" height="150"></canvas>
+    <div class="lbl">① からだの いろ</div>
+    <div class="grid col" id="rcols"></div>
+    <div class="lbl">② め</div>
+    <div class="grid pw" id="reyes"></div>
+    <div class="lbl">③ くち</div>
+    <div class="grid pw" id="rmouths"></div>
+    <div class="lbl">④ あたま</div>
+    <div class="grid pw" id="rheads"></div>
+    <button class="big" id="rmakerBack">できた！</button>
+  </div>
+</div>
+
 <div class="sheet" id="wmaker" hidden>
   <div class="card">
     <h1>🛠️ ぶき こうぼう</h1>
@@ -164,7 +188,7 @@ body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(
 
 <script>
 'use strict';
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const cv=document.getElementById('cv');let ctx=cv.getContext('2d');const mainCtx=ctx;
 const $=id=>document.getElementById(id);
 let W=0,H=0,dpr=1,rocks=[],TOP=64;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -238,9 +262,9 @@ addEventListener('resize',layout);
 function spawn(){
   ST=STAGES[stageIdx];layout();
   players=[];cpu=null;
-  if(mode==='solo')players.push(mkBot(...at(.1,.5),SKINS[0],false,10,'A'));
-  else if(mode==='vs'){players.push(mkBot(...at(.1,.5),SKINS[0],false,10,'A'));players.push(mkBot(...at(.9,.5),SKINS[1],false,10,'B'))}
-  else{players.push(mkBot(...at(.1,.35),SKINS[0],false,10,'A'));players.push(mkBot(...at(.1,.65),SKINS[1],false,10,'A'))}
+  if(mode==='solo')players.push(mkBot(...at(.1,.5),skinFor(0),false,10,'A'));
+  else if(mode==='vs'){players.push(mkBot(...at(.1,.5),skinFor(0),false,10,'A'));players.push(mkBot(...at(.9,.5),skinFor(1),false,10,'B'))}
+  else{players.push(mkBot(...at(.1,.35),skinFor(0),false,10,'A'));players.push(mkBot(...at(.1,.65),skinFor(1),false,10,'A'))}
   players.forEach((p,i)=>{p.pi=i;const w=myWeapons[equip[i]];p.weapon=w||null});
   if(mode!=='solo'&&p2ai){const g=players[1];g.isAI=true;g.weapon=null;g.D=mode==='vs'?D:DIFFS[1]}
   if(mode!=='vs'){
@@ -345,7 +369,7 @@ function checkEnd(){
 
 // ---------- にゅうりょく ----------
 const keys={};
-addEventListener('keydown',e=>{keys[e.code]=true;unlockAudio();if(!e.repeat&&state!=='play'&&$('maker').hidden&&$('wmaker').hidden&&(e.code==='Enter'||e.code==='Space'))pressStartish();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()});
+addEventListener('keydown',e=>{keys[e.code]=true;unlockAudio();if(!e.repeat&&state!=='play'&&$('maker').hidden&&$('wmaker').hidden&&$('rmaker').hidden&&(e.code==='Enter'||e.code==='Space'))pressStartish();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code]=false});
 const sticks=[{id:null},{id:null}];
 function zoneOf(x,y){
@@ -586,7 +610,69 @@ function drawBush(r){
   ctx.fillStyle='#3f9a45';for(const [dx,dy] of [[-.2,-.2],[.22,-.1],[0,.2],[-.25,.18],[.2,.24]]){ctx.beginPath();ctx.arc(cx+dx*r.w,cy+dy*r.h,r.w*.22,0,Math.PI*2);ctx.fill()}
   ctx.fillStyle='#e2483d';for(const [dx,dy] of [[-.15,-.25],[.25,.05],[-.05,.28]]){ctx.beginPath();ctx.arc(cx+dx*r.w,cy+dy*r.h,4,0,Math.PI*2);ctx.fill()}
 }
-function drawBot(f){
+// ---------- ロボの みため ----------
+const BCOLS=['#2f7fe0','#2fb35a','#ff6fb5','#ff9b3d','#f5c400','#9b5de5','#3dc6ff','#e8e8f0','#4a4a5a'];
+const EYES=[['dot','まる','●●'],['big','くりくり','◉◉'],['happy','にこにこ','^^'],['star','キラキラ','★★'],['heart','ハート','♥♥'],['sleepy','ねむねむ','－－']];
+const MOUTHS=[['line','ふつう','▭'],['smile','にっこり','◡'],['open','あーん','○'],['cat','ねこ','ω'],['teeth','ギザギザ','▽']];
+const HEADS=[['antenna','アンテナ','📡'],['horn','つの','🦄'],['cat','ねこみみ','🐱'],['hat','ぼうし','🎩'],['ribbon','リボン','🎀'],['none','なし','－']];
+let looks=[{col:'#2f7fe0',eyes:'dot',mouth:'line',head:'antenna'},{col:'#2fb35a',eyes:'dot',mouth:'line',head:'antenna'}];
+try{const v=JSON.parse(localStorage.getItem('roboLooks'));if(Array.isArray(v))v.slice(0,2).forEach((l,i)=>{if(l&&BCOLS.includes(l.col)&&EYES.some(q=>q[0]===l.eyes)&&MOUTHS.some(q=>q[0]===l.mouth)&&HEADS.some(q=>q[0]===l.head))looks[i]={col:l.col,eyes:l.eyes,mouth:l.mouth,head:l.head}})}catch(e){}
+function saveLooks(){try{localStorage.setItem('roboLooks',JSON.stringify(looks))}catch(e){}}
+function shade(hex,k){const n=parseInt(hex.slice(1),16);const c=[n>>16,(n>>8)&255,n&255].map(v=>Math.round(v*k));return'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('')}
+function skinFor(i){const l=looks[i];return{col:l.col,dark:shade(l.col,.6),glow:SKINS[i].glow,tip:'#ffe24a',eyes:l.eyes,mouth:l.mouth,head:l.head}}
+function drawHead(f,fr){
+  const h=f.head||'antenna',c=f.col,d=f.dark;
+  ctx.lineWidth=2;
+  if(h==='antenna'){ctx.strokeStyle='#ddd';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-fr);ctx.lineTo(0,-fr-12);ctx.stroke();ctx.fillStyle='#ffe24a';ctx.beginPath();ctx.arc(0,-fr-14,5,0,Math.PI*2);ctx.fill()}
+  else if(h==='horn'){ctx.fillStyle='#ffe9a8';ctx.strokeStyle='#c9a46a';ctx.beginPath();ctx.moveTo(-6,-fr+2);ctx.lineTo(0,-fr-22);ctx.lineTo(6,-fr+2);ctx.closePath();ctx.fill();ctx.stroke()}
+  else if(h==='cat'){for(const s of [-1,1]){ctx.fillStyle=d;ctx.beginPath();ctx.moveTo(s*22,-fr+4);ctx.lineTo(s*20,-fr-14);ctx.lineTo(s*6,-fr+2);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#ffb3d1';ctx.beginPath();ctx.moveTo(s*18,-fr+1);ctx.lineTo(s*18,-fr-8);ctx.lineTo(s*10,-fr+1);ctx.closePath();ctx.fill()}}
+  else if(h==='hat'){ctx.fillStyle='#2a2a35';rr(-18,-fr-3,36,6,3);ctx.fill();rr(-11,-fr-22,22,20,4);ctx.fill();ctx.fillStyle='#e2483d';ctx.fillRect(-11,-fr-8,22,4)}
+  else if(h==='ribbon'){ctx.fillStyle='#ff4d8d';for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(0,-fr-4);ctx.lineTo(s*16,-fr-14);ctx.lineTo(s*16,-fr+4);ctx.closePath();ctx.fill()}ctx.beginPath();ctx.arc(0,-fr-4,5,0,Math.PI*2);ctx.fill()}
+}
+function drawEyes(f,fr,ex,ey){
+  const e=f.eyes||'dot',y=-fr+20;ctx.fillStyle='#17242b';ctx.strokeStyle='#17242b';ctx.lineWidth=3;ctx.lineCap='round';
+  for(const sx of [-9,9]){const x=sx+ex,yy=y+ey;
+    if(e==='dot'){ctx.beginPath();ctx.arc(x,yy,4.5,0,Math.PI*2);ctx.fill()}
+    else if(e==='big'){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sx,y,7,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#17242b';ctx.beginPath();ctx.arc(sx+ex*.8,y+ey*.8,3.5,0,Math.PI*2);ctx.fill()}
+    else if(e==='happy'){ctx.beginPath();ctx.arc(sx,y+2,5,Math.PI*1.1,Math.PI*1.9);ctx.stroke()}
+    else if(e==='star'){ctx.fillStyle='#f2a20c';star(x,yy,7);ctx.fillStyle='#17242b'}
+    else if(e==='heart'){ctx.fillStyle='#ff4d6d';ctx.beginPath();ctx.moveTo(x,yy+5);ctx.bezierCurveTo(x-9,yy-2,x-4,yy-8,x,yy-3);ctx.bezierCurveTo(x+4,yy-8,x+9,yy-2,x,yy+5);ctx.fill();ctx.fillStyle='#17242b'}
+    else if(e==='sleepy'){ctx.beginPath();ctx.moveTo(sx-5,y);ctx.lineTo(sx+5,y);ctx.stroke()}
+  }
+  ctx.lineCap='butt';
+}
+function drawMouth(f,fr){
+  const m=f.mouth||'line',y=fr*.35+2;ctx.lineWidth=3;ctx.lineCap='round';
+  if(m==='line'){ctx.fillStyle='#fff9';ctx.fillRect(-8,y-2,16,5)}
+  else if(m==='smile'){ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(0,y-6,8,Math.PI*.2,Math.PI*.8);ctx.stroke()}
+  else if(m==='open'){ctx.fillStyle='#7a1f3a';ctx.beginPath();ctx.ellipse(0,y+1,6,5,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ff8fa3';ctx.beginPath();ctx.ellipse(0,y+3,4,2,0,0,Math.PI*2);ctx.fill()}
+  else if(m==='cat'){ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(-4,y-1,4,0,Math.PI);ctx.arc(4,y-1,4,0,Math.PI);ctx.stroke()}
+  else if(m==='teeth'){ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-10,y-3);for(let i=0;i<=5;i++)ctx.lineTo(-10+i*4,y+(i%2?4:-3));ctx.lineTo(10,y-3);ctx.closePath();ctx.fill()}
+  ctx.lineCap='butt';
+}
+let rpi=0;
+function renderRMaker(){
+  const l=looks[rpi];
+  [...$('rwho').children].forEach((b,i)=>b.classList.toggle('on',i===rpi));
+  const mk=(id,list,cur,set,txt)=>{$(id).innerHTML='';for(const v of list){const b=document.createElement('button');txt(b,v);const key=Array.isArray(v)?v[0]:v;b.classList.toggle('on',cur===key);b.addEventListener('click',()=>{set(key);saveLooks();renderRMaker();beep(880,.05,'sine')});$(id).appendChild(b)}};
+  mk('rcols',BCOLS,l.col,v=>l.col=v,(b,v)=>{b.style.background=v});
+  mk('reyes',EYES,l.eyes,v=>l.eyes=v,(b,v)=>b.textContent=v[1]);
+  mk('rmouths',MOUTHS,l.mouth,v=>l.mouth=v,(b,v)=>b.textContent=v[1]);
+  mk('rheads',HEADS,l.head,v=>l.head=v,(b,v)=>b.textContent=v[2]+' '+v[1]);
+  drawPreview();
+}
+function drawPreview(){
+  const pc=$('rprev'),pd=Math.min(2,window.devicePixelRatio||1);pc.width=160*pd;pc.height=150*pd;
+  const c2=pc.getContext('2d');c2.setTransform(pd,0,0,pd,0,0);c2.fillStyle='#3d5468';c2.fillRect(0,0,160,150);
+  const f={...mkBot(80,82,skinFor(rpi),false,10,'A'),r:44,ang:Math.PI/2,pi:rpi};
+  ctx=c2;try{drawBot(f,true)}finally{ctx=mainCtx}
+}
+$('openRMaker').addEventListener('click',()=>{$('title').hidden=true;$('rmaker').hidden=false;renderRMaker()});
+$('rmakerBack').addEventListener('click',()=>{$('rmaker').hidden=true;$('title').hidden=false;spawn()});
+$('rwho').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rpi=+b.dataset.p;renderRMaker()});
+
+function drawBot(f,preview){
   ctx.save();ctx.translate(f.x,f.y);const SC=f.r/26;ctx.scale(SC,SC);const fr=26;
   ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(0,fr*.8,fr*.9,fr*.35,0,0,Math.PI*2);ctx.fill();
   if(f.buff.star>0){ctx.save();ctx.globalAlpha=.55;ctx.fillStyle=`hsl(${time*400%360},100%,65%)`;ctx.beginPath();ctx.arc(0,0,fr+14,0,Math.PI*2);ctx.fill();ctx.restore()}
@@ -610,9 +696,7 @@ function drawBot(f){
   // からだ
   if(f.isBoss){ctx.fillStyle='#ffd23a';ctx.strokeStyle='#b8860b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-18,-fr+2);ctx.lineTo(-20,-fr-16);ctx.lineTo(-9,-fr-7);ctx.lineTo(0,-fr-20);ctx.lineTo(9,-fr-7);ctx.lineTo(20,-fr-16);ctx.lineTo(18,-fr+2);ctx.closePath();ctx.fill();ctx.stroke();
     ctx.fillStyle='#e2483d';ctx.beginPath();ctx.arc(0,-fr-8,3,0,Math.PI*2);ctx.fill()}
-  else{
-    ctx.strokeStyle='#ddd';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-fr);ctx.lineTo(0,-fr-12);ctx.stroke();
-    ctx.fillStyle='#ffe24a';ctx.beginPath();ctx.arc(0,-fr-14,5,0,Math.PI*2);ctx.fill()}
+  else drawHead(f,fr);
   ctx.fillStyle=f.dark;rr(-fr,-fr,fr*2,fr*2,14);ctx.fill();
   ctx.fillStyle=f.col;rr(-fr+3,-fr+3,fr*2-6,fr*2-8,12);ctx.fill();
   ctx.fillStyle='#e8f6ff';rr(-fr+8,-fr+9,fr*2-16,fr-2,8);ctx.fill();
@@ -620,13 +704,13 @@ function drawBot(f){
   const ex=Math.cos(a)*4,ey=Math.sin(a)*3;
   if(f.hp<=0){ctx.strokeStyle='#17242b';ctx.lineWidth=3;
     for(const sx of [-9,9]){ctx.beginPath();ctx.arc(sx,-fr+20,5,0,Math.PI*1.6);ctx.stroke()}}
-  else{ctx.fillStyle='#17242b';for(const sx of [-9,9]){ctx.beginPath();ctx.arc(sx+ex,-fr+20+ey,4.5,0,Math.PI*2);ctx.fill()}
+  else{drawEyes(f,fr,ex,ey);
     if(f.isAI&&f.team!=='A'){ctx.strokeStyle='#17242b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-15,-fr+11);ctx.lineTo(-4,-fr+14);ctx.moveTo(15,-fr+11);ctx.lineTo(4,-fr+14);ctx.stroke()}}
-  ctx.fillStyle='#fff9';ctx.fillRect(-8,fr*.35,16,5);
+  drawMouth(f,fr);
   if(f.buff.frozen>0){ctx.globalAlpha=.55;ctx.fillStyle='#bdf0ff';rr(-fr-4,-fr-4,fr*2+8,fr*2+8,14);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#fff';star(-12,-fr+4,6);star(14,6,5)}
   ctx.restore();
   // なまえ・アイテムの のこり じかん
-  if(players.includes(f)){
+  if(!preview&&players.includes(f)){
     ctx.textAlign='center';ctx.textBaseline='middle';
     let tag=mode!=='solo'?(f.pi?(f.isAI?'🤖AI':'2P'):(two()?'1P':'きみ')):'';
     for(const k in f.buff){if(f.buff[k]<=0)continue;const pwr=POWERS.find(q=>q.id===k);if(pwr)tag+=' '+pwr.icon+Math.ceil(f.buff[k])}
@@ -639,8 +723,9 @@ function drawBot(f){
 function drawBar(x,y,w,f,label,right){
   ctx.fillStyle='#fffdf4';rr(x,y,w,40,12);ctx.fill();
   ctx.fillStyle='#17242b';ctx.font='bold 17px system-ui,sans-serif';ctx.textBaseline='middle';
-  ctx.textAlign=right?'right':'left';ctx.fillText(label,right?x+w-10:x+10,y+20);
-  const bw=w-124,bx=right?x+10:x+100;
+  ctx.textAlign=right?'right':'left';ctx.fillText(label,right?x+w-28:x+28,y+20);
+  ctx.fillStyle=f.col;ctx.beginPath();ctx.arc(right?x+w-16:x+16,y+20,7,0,Math.PI*2);ctx.fill();
+  const bw=w-130,bx=right?x+10:x+110;
   ctx.fillStyle='#ccd';rr(bx,y+11,bw,18,9);ctx.fill();
   const fw=bw*f.hp/f.maxHp;ctx.fillStyle=f.hp/f.maxHp<.35?'#f2a20c':f.col;
   if(fw>0){rr(right?bx+bw-fw:bx,y+11,fw,18,9);ctx.fill()}
@@ -650,7 +735,7 @@ function drawStick(i,hx,hy){
   ctx.globalAlpha=on?.5:.25;ctx.fillStyle=ST.rock==='ice'?'#2b5f7a':'#fff';ctx.beginPath();ctx.arc(sx,sy,62,0,Math.PI*2);ctx.fill();
   ctx.globalAlpha=on?.85:.4;ctx.beginPath();ctx.arc(on?s.x:sx,on?s.y:sy,28,0,Math.PI*2);ctx.fill();
   ctx.globalAlpha=1;
-  if(two()&&!on){ctx.fillStyle=SKINS[i].col;ctx.font='bold 20px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i?'2P':'1P',sx,sy)}
+  if(two()&&!on){ctx.fillStyle=skinFor(i).col;ctx.font='bold 20px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i?'2P':'1P',sx,sy)}
 }
 function draw(){
   ctx.save();
@@ -690,7 +775,7 @@ function draw(){
   if(bots.length){
     const n=bots.length,w=Math.min(360,(W-10*(n+1))/n);
     bots.forEach((f,i)=>{
-      const label=f===cpu?(f.isBoss?'👑キングロボ':'あかロボ 🔴'):f.pi?(f.isAI?'🟢 みどり':'🟢 2P'):(two()?'🔵 1P':'🔵 きみ');
+      const label=f===cpu?(f.isBoss?'👑キング':'あかロボ'):f.pi?(f.isAI?'🤖AI':'2P'):(two()?'1P':'きみ');
       const x=i===n-1?W-10-w:10+i*(w+10);
       drawBar(x,12,w,f,label,i===n-1&&n>1)});
     if(W-n*w-10*(n+1)>150){ctx.font='bold 16px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';
