@@ -118,6 +118,7 @@ body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(
     <button class="wpn" id="openWMaker">🛠️ ぶき こうぼう</button>
     <button class="rbt" id="openRMaker">🎨 ロボ こうぼう</button>
     <button class="sub" id="voiceBtn">🔊 こえ：あり</button>
+    <button class="sub" id="musicBtn">🎵 おんがく：あり</button>
   </div>
 </div>
 
@@ -208,7 +209,49 @@ const angDiff=(a,b)=>{let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+
 
 // ---------- おと ----------
 let ac=null;
-function unlockAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function unlockAudio(){try{const first=!ac;ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();if(first)startMusicEngine()}catch(e){}}
+
+// ---------- おんがく（オリジナルの きょく） ----------
+// 1マス = 8ぶおんぷ。かずは MIDI の おとの たかさ、null は やすみ。
+const SONGS={
+  title:{bpm:96,lead:'triangle',vol:1,drums:false,
+    mel:[65,null,69,null,72,null,69,null,70,null,69,null,67,null,null,null,64,null,67,null,70,null,67,null,65,null,null,null,null,null,null,null],
+    bass:[41,null,null,null,48,null,null,null,46,null,null,null,48,null,null,null,48,null,null,null,43,null,null,null,41,null,null,null,48,null,null,null]},
+  battle:{bpm:140,lead:'square',vol:.8,drums:true,
+    mel:[72,null,76,79,77,76,74,null,72,74,76,72,67,null,null,null,69,null,72,76,74,72,71,null,72,74,71,67,72,null,null,null],
+    bass:[48,null,48,null,53,null,53,null,55,null,55,null,48,null,55,null,45,null,45,null,50,null,50,null,55,null,55,null,48,null,48,null]},
+  boss:{bpm:152,lead:'sawtooth',vol:.55,drums:true,
+    mel:[69,null,72,69,76,null,74,72,71,null,68,71,76,null,null,null,69,72,76,81,79,77,76,74,72,71,69,68,69,null,null,null],
+    bass:[45,45,57,45,45,45,57,45,40,40,52,40,40,40,52,40,41,41,53,41,41,41,53,41,40,40,52,40,44,44,56,44]},
+};
+let musicOn=true;try{musicOn=localStorage.getItem('roboMusic')!=='off'}catch(e){}
+let song=null,wantSong='title',step=0,nextT=0,mGain=null,noiseBuf=null;
+const mf=n=>440*Math.pow(2,(n-69)/12);
+function startMusicEngine(){
+  try{mGain=ac.createGain();mGain.gain.value=.06;mGain.connect(ac.destination);
+    noiseBuf=ac.createBuffer(1,ac.sampleRate*.1,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    setInterval(tickMusic,30);playMusic(wantSong)}catch(e){}
+}
+function playMusic(name){wantSong=name;if(!ac||!mGain)return;const s2=musicOn?SONGS[name]||null:null;if(s2===song)return;song=s2;step=0;nextT=ac.currentTime+.08}
+function tone(f,t,dur,type,vol){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(mGain);o.start(t);o.stop(t+dur+.02)}
+function tickMusic(){
+  if(!song||!ac||ac.state!=='running')return;
+  const st=60/song.bpm/2;
+  if(nextT<ac.currentTime-.5)nextT=ac.currentTime+.05;
+  while(nextT<ac.currentTime+.15){
+    const i=step%song.mel.length,m=song.mel[i],b=song.bass[i%song.bass.length];
+    if(m!=null)tone(mf(m),nextT,st*1.6,song.lead,.5*song.vol);
+    if(b!=null)tone(mf(b),nextT,st*1.8,'triangle',.9);
+    if(song.drums){
+      if(i%4===0){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,nextT);o.frequency.exponentialRampToValueAtTime(40,nextT+.12);g.gain.setValueAtTime(1,nextT);g.gain.exponentialRampToValueAtTime(.001,nextT+.15);o.connect(g).connect(mGain);o.start(nextT);o.stop(nextT+.16)}
+      if(i%2===1){const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=noiseBuf;f.type='highpass';f.frequency.value=7000;g.gain.setValueAtTime(.35,nextT);g.gain.exponentialRampToValueAtTime(.001,nextT+.05);n.connect(f).connect(g).connect(mGain);n.start(nextT);n.stop(nextT+.06)}
+    }
+    step++;nextT+=st;
+  }
+}
+function duckMusic(on){if(!mGain||!ac)return;try{mGain.gain.cancelScheduledValues(ac.currentTime);mGain.gain.setTargetAtTime(on?.02:.06,ac.currentTime,.08)}catch(e){}}
+document.addEventListener('pointerdown',()=>unlockAudio(),{passive:true});
+document.addEventListener('visibilitychange',()=>{if(!ac)return;try{document.hidden?ac.suspend():ac.resume()}catch(e){}});
 function beep(f,dur,type='square',f2=null,vol=.08){
   if(!ac)return;try{
   const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
@@ -384,7 +427,7 @@ function speak(f,txt,prio){
     if(ss.speaking){if(!prio)return;ss.cancel()}
     const u=new SpeechSynthesisUtterance(txt.replace(/[〜…]/g,''));u.lang='ja-JP';const v=voiceOf(f);u.pitch=v.pitch;u.rate=v.rate;u.volume=.9;
     const ja=ss.getVoices().find(x=>/^ja/i.test(x.lang));if(ja)u.voice=ja;
-    ss.speak(u)}catch(e){}
+    duckMusic(true);u.onend=u.onerror=()=>duckMusic(false);ss.speak(u)}catch(e){}
 }
 // prio=true: かならず しゃべる。false: ときどき（しゃべりすぎない）
 function say(f,lines,prio,chance=1){
@@ -878,6 +921,7 @@ function star(x,y,r){ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-M
 
 // ---------- がめん ----------
 function startGame(){
+  playMusic(STAGES[stageIdx].boss&&mode!=='vs'?'boss':'battle');
   D=DIFFS[diffIdx];spawn();state='play';outcome='';
   if(cpu&&cpu.isBoss)texts.push({x:cpu.x,y:cpu.y-90,txt:'キングロボが あらわれた！',life:2.2});
   if(mode==='vs')texts.push({x:W/2,y:(TOP+H)/2,txt:'よーい、スタート！',life:1.5});
@@ -892,6 +936,7 @@ function startGame(){
 }
 function showResult(){
   state='result';$('btns0').hidden=true;$('btns1').hidden=true;
+  playMusic(null);setTimeout(()=>{if(state==='result')playMusic('title')},2500);
   for(const h of held)for(const k in h)h[k]=false;
   const boss=cpu&&cpu.isBoss,win=outcome==='win';
   let t,m;
@@ -927,8 +972,11 @@ $('start').addEventListener('click',()=>{unlockAudio();startGame()});
 function showVoice(){$('voiceBtn').textContent=voiceOn?'🔊 こえ：あり':'🔇 こえ：なし'}
 $('voiceBtn').addEventListener('click',()=>{voiceOn=!voiceOn;try{localStorage.setItem('roboVoice',voiceOn?'on':'off')}catch(e){};showVoice();if(!voiceOn&&window.speechSynthesis)speechSynthesis.cancel();else speak(players[0]||{pi:0},'こえ あり！',true)});
 showVoice();
+function showMusic(){$('musicBtn').textContent=musicOn?'🎵 おんがく：あり':'🔇 おんがく：なし'}
+$('musicBtn').addEventListener('click',()=>{unlockAudio();musicOn=!musicOn;try{localStorage.setItem('roboMusic',musicOn?'on':'off')}catch(e){};showMusic();const w=wantSong;song=undefined;playMusic(w)});
+showMusic();
 $('again').addEventListener('click',()=>{unlockAudio();startGame()});
-$('menu').addEventListener('click',()=>{state='title';$('result').hidden=true;$('title').hidden=false;showHowto();spawn()});
+$('menu').addEventListener('click',()=>{playMusic('title');state='title';$('result').hidden=true;$('title').hidden=false;showHowto();spawn()});
 $('next').addEventListener('click',()=>{stageIdx++;markStage();startGame()});
 addEventListener('resize',()=>{if(state==='title')showHowto()});
 // ステージ えらび
