@@ -52,7 +52,7 @@ button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:18
 .it button.eq{background:#2f7fe0;color:#fff}
 #msg{font-weight:700;color:#c2410c;min-height:1.6em}
 .tabs{display:flex;gap:6px;justify-content:center;margin:6px 0}
-.tabs button{flex:1;font-size:16px;padding:6px}
+.tabs button{flex:1;font-size:15px;padding:6px 2px}
 .tabs button.on{background:#2f7fe0;color:#fff}
 </style>
 <canvas id="cv"></canvas>
@@ -116,6 +116,7 @@ button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:18
     <div class="slots" id="slots"></div>
     <div class="tabs" id="tabs">
       <button data-t="make" class="on">✨ つくる</button>
+      <button data-t="up">⬆️ パワーアップ</button>
       <button data-t="bag">🎒 もちもの</button>
     </div>
     <div id="makeBox">
@@ -133,6 +134,11 @@ button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:18
       <input id="iname" maxlength="10" autocomplete="off" placeholder="なまえ">
       <p id="msg"></p>
       <button class="big" id="craft">つくる！</button>
+    </div>
+    <div id="upBox" hidden>
+      <p>⚙️ねじを つかって、つくった そうびを つよく しよう！（★5まで）</p>
+      <p id="upMsg" style="font-weight:700;color:#c2410c;min-height:1.6em"></p>
+      <div class="inv" id="upList"></div>
     </div>
     <div id="bagBox" hidden>
       <div class="inv" id="inv"></div>
@@ -196,29 +202,34 @@ const SLOTS={
 };
 const COLS=['#ff4d6d','#ff9b3d','#ffd23a','#3ddc84','#3db8ff','#2f7fe0','#b36bff','#ff6fb5'];
 const COST=[0,10,30,60];
+// パワーアップ：★の かずごとの つよさ（★5まで）
+const MAXSTAR=5,UPCOST=[0,0,20,35,50,80],SPENT=[0,10,30,60,110,190];
+const T={dmg:[0,1,1.5,2,2.5,3],hp:[0,3,6,10,14,18],spd:[0,.15,.3,.45,.55,.65],dash:[1.2,1,.8,.6,.5,.4],
+  regen:[0,8,6,4,3,2.5],magnet:[0,120,180,260,320,400],power:[0,.2,.4,.6,.8,1],barrier:[0,14,10,7,5,4]};
 function powLabel(slot,p){return(SLOTS[slot].pows.find(q=>q[0]===p)||['',''])[1]}
 function itemDesc(it){
   const s=it.star;
-  if(it.slot==='weapon')return powLabel('weapon',it.pow)+'・こうげき×'+[0,1,1.5,2][s];
-  if(it.slot==='armor')return'げんき +'+[0,3,6,10][s];
-  if(it.slot==='boots')return'はやさ +'+[0,15,30,45][s]+'%・ダッシュ はやく';
-  return{heal:'ときどき げんき かいふく',magnet:'ねじを すいよせる',power:'こうげき +'+[0,20,40,60][s]+'%',barrier:'ときどき バリアで まもる'}[it.pow]+(it.pow!=='power'?'（★'+s+'）':'');
+  if(it.slot==='weapon')return powLabel('weapon',it.pow)+'・こうげき×'+T.dmg[s];
+  if(it.slot==='armor')return'げんき +'+T.hp[s];
+  if(it.slot==='boots')return'はやさ +'+Math.round(T.spd[s]*100)+'%・ダッシュ '+T.dash[s]+'びょう';
+  return{heal:T.regen[s]+'びょうごとに かいふく',magnet:'ねじを すいよせる（ひろさ '+T.magnet[s]+'）',power:'こうげき +'+Math.round(T.power[s]*100)+'%',barrier:T.barrier[s]+'びょうごとに バリア'}[it.pow];
 }
 // ---- セーブ ----
 const STARTER={id:'s0',slot:'weapon',pow:'normal',star:1,look:'🔫',col:'#ffd23a',name:'はじめの ビーム',starter:true};
-let save={gears:20,items:[],equip:{weapon:'s0',armor:null,boots:null,charm:null},cleared:0,total:0};
+let save={sStar:1,gears:20,items:[],equip:{weapon:'s0',armor:null,boots:null,charm:null},cleared:0,total:0};
 function loadSave(){
   try{const v=JSON.parse(localStorage.getItem('rb2Save'));if(!v||typeof v!=='object')return;
     const n=x=>Number.isFinite(x)&&x>=0?Math.floor(x):0;
-    const items=Array.isArray(v.items)?v.items.filter(it=>it&&SLOTS[it.slot]&&SLOTS[it.slot].pows.some(p=>p[0]===it.pow)&&[1,2,3].includes(it.star)&&SLOTS[it.slot].looks.includes(it.look)&&COLS.includes(it.col)&&typeof it.id==='string').slice(0,20)
+    const items=Array.isArray(v.items)?v.items.filter(it=>it&&SLOTS[it.slot]&&SLOTS[it.slot].pows.some(p=>p[0]===it.pow)&&Number.isInteger(it.star)&&it.star>=1&&it.star<=MAXSTAR&&SLOTS[it.slot].looks.includes(it.look)&&COLS.includes(it.col)&&typeof it.id==='string').slice(0,20)
       .map(it=>({id:it.id,slot:it.slot,pow:it.pow,star:it.star,look:it.look,col:it.col,name:String(it.name||'').slice(0,10)||'じぶんの そうび'})):[];
-    save={gears:n(v.gears),items,equip:{weapon:'s0',armor:null,boots:null,charm:null},cleared:Math.min(n(v.cleared),STAGES.length),total:n(v.total)};
+    save={sStar:clamp(n(v.sStar)||1,1,MAXSTAR),gears:n(v.gears),items,equip:{weapon:'s0',armor:null,boots:null,charm:null},cleared:Math.min(n(v.cleared),STAGES.length),total:n(v.total)};
     if(v.equip)for(const k in save.equip){const id=v.equip[k];if(id==='s0'&&k==='weapon'||items.some(it=>it.id===id&&it.slot===k))save.equip[k]=id}
   }catch(e){}
 }
 let saveDirty=false;setInterval(()=>{if(saveDirty){saveDirty=false;writeSave()}},1500);
 function writeSave(){try{localStorage.setItem('rb2Save',JSON.stringify(save))}catch(e){}}
-const allItems=()=>[STARTER,...save.items];
+const starter=()=>({...STARTER,star:save.sStar||1});
+const allItems=()=>[starter(),...save.items];
 const equipped=slot=>{const id=save.equip[slot];return allItems().find(it=>it.id===id)||null};
 
 // ================= ステージ =================
@@ -255,10 +266,10 @@ addEventListener('resize',layout);
 const sx=x=>(x-camX)*scale,sy=y=>TOP+offY+y*scale;
 
 function stats(){
-  const w=equipped('weapon')||STARTER,a=equipped('armor'),b=equipped('boots'),c=equipped('charm');
-  const dmgMul=[0,1,1.5,2][w.star]*(c&&c.pow==='power'?1+[0,.2,.4,.6][c.star]:1);
-  return{w,a,b,c,maxHp:10+(a?[0,3,6,10][a.star]:0),speed:230*(1+(b?[0,.15,.3,.45][b.star]:0)),dashCd:b?[1.2,1,.8,.6][b.star]:1.2,dmgMul,
-    regen:c&&c.pow==='heal'?[0,8,6,4][c.star]:0,magnet:c&&c.pow==='magnet'?[0,120,180,260][c.star]:40,barrier:c&&c.pow==='barrier'?[0,14,10,7][c.star]:0};
+  const w=equipped('weapon')||starter(),a=equipped('armor'),b=equipped('boots'),c=equipped('charm');
+  const dmgMul=T.dmg[w.star]*(c&&c.pow==='power'?1+T.power[c.star]:1);
+  return{w,a,b,c,maxHp:10+(a?T.hp[a.star]:0),speed:230*(1+(b?T.spd[b.star]:0)),dashCd:b?T.dash[b.star]:1.2,dmgMul,
+    regen:c&&c.pow==='heal'?T.regen[c.star]:0,magnet:c&&c.pow==='magnet'?T.magnet[c.star]:40,barrier:c&&c.pow==='barrier'?T.barrier[c.star]:0};
 }
 function startStage(i,fromZone=0){
   stageIdx=i;ST=STAGES[i];layout();
@@ -620,7 +631,7 @@ function renderShop(){
   const sl=$('slots');sl.innerHTML='';
   for(const k of Object.keys(SLOTS)){const it=equipped(k),d=document.createElement('div');d.className='slot';const b=document.createElement('b');b.textContent=it?it.look:SLOTS[k].icon;d.appendChild(b);
     d.append(SLOTS[k].label+'：'+(it?it.name+' ★'+it.star:'なし'));if(it)d.style.borderColor=it.col;sl.appendChild(d)}
-  [...$('tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.t===tab));$('makeBox').hidden=tab!=='make';$('bagBox').hidden=tab!=='bag';
+  [...$('tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.t===tab));$('makeBox').hidden=tab!=='make';$('bagBox').hidden=tab!=='bag';$('upBox').hidden=tab!=='up';renderUp();
   // つくる
   const grid=(id,list,cur,fn,label)=>{$(id).innerHTML='';for(const v of list){const b=document.createElement('button');label(b,v);const key=Array.isArray(v)?v[0]:v;b.classList.toggle('on',cur===key);b.addEventListener('click',()=>{fn(key);beep(880,.04,'sine');renderShop()});$(id).appendChild(b)}};
   grid('mkSlot',Object.keys(SLOTS),mk.slot,v=>{mk.slot=v;mk.pow=SLOTS[v].pows[0][0];mk.look=SLOTS[v].looks[0]},(b,v)=>b.textContent=SLOTS[v].icon+' '+SLOTS[v].label);
@@ -636,7 +647,7 @@ function renderShop(){
     const b=document.createElement('b');b.textContent=it.look;d.appendChild(b);const sp=document.createElement('span');sp.textContent=SLOTS[it.slot].label+'：'+it.name+' ★'+it.star+'　'+itemDesc(it);d.appendChild(sp);
     const on=save.equip[it.slot]===it.id;const e=document.createElement('button');e.textContent=on?'つけてる':'つける';if(on)e.className='eq';
     e.addEventListener('click',()=>{if(on&&it.slot!=='weapon')save.equip[it.slot]=null;else save.equip[it.slot]=it.id;writeSave();beep(700,.06,'sine');renderShop()});d.appendChild(e);
-    if(!it.starter){const x=document.createElement('button');x.textContent='ばらす';x.addEventListener('click',()=>{const back=Math.floor(COST[it.star]/2);save.items=save.items.filter(q=>q!==it);if(save.equip[it.slot]===it.id)save.equip[it.slot]=it.slot==='weapon'?'s0':null;save.gears+=back;writeSave();$('msg').textContent='';beep(300,.08,'triangle');renderShop()});d.appendChild(x)}
+    if(!it.starter){const x=document.createElement('button');x.textContent='ばらす';x.addEventListener('click',()=>{const back=Math.floor(SPENT[it.star]/2);save.items=save.items.filter(q=>q!==it);if(save.equip[it.slot]===it.id)save.equip[it.slot]=it.slot==='weapon'?'s0':null;save.gears+=back;writeSave();$('msg').textContent='';beep(300,.08,'triangle');renderShop()});d.appendChild(x)}
     inv.appendChild(d)}
   if(!save.items.length){const p2=document.createElement('p');p2.textContent='「✨ つくる」で じぶんだけの そうびを つくろう！';inv.appendChild(p2)}
   drawPreview();
@@ -651,10 +662,36 @@ $('craft').addEventListener('click',()=>{
   $('msg').textContent=`${it.look} ${it.name} が できた！ そうび したよ`;
   [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.1,'sine'),i*90));renderShop();
 });
+function renderUp(){
+  const box=$('upList');box.innerHTML='';
+  for(const it of allItems()){
+    const d=document.createElement('div');d.className='it';d.style.borderColor=it.col;
+    const b=document.createElement('b');b.textContent=it.look;d.appendChild(b);
+    const sp=document.createElement('span');const max=it.star>=MAXSTAR;
+    sp.textContent=it.name+'　'+'★'.repeat(it.star)+(max?'（MAX）':' → '+'★'.repeat(it.star+1));
+    const sm=document.createElement('small');sm.style.display='block';
+    sm.textContent=max?'いまの ちから：'+itemDesc(it):'いま：'+itemDesc(it)+'　➡　つぎ：'+itemDesc({...it,star:it.star+1});
+    sp.appendChild(sm);d.appendChild(sp);
+    const u=document.createElement('button');
+    if(max){u.textContent='🌟 MAX';u.disabled=true}
+    else{const cost=UPCOST[it.star+1];u.textContent='⬆️ ⚙️'+cost;u.style.background=save.gears>=cost?'#ffe24a':'#ddd';
+      u.addEventListener('click',()=>upgrade(it))}
+    d.appendChild(u);box.appendChild(d)}
+}
+function upgrade(it){
+  if(it.star>=MAXSTAR)return;const cost=UPCOST[it.star+1];
+  if(save.gears<cost){$('upMsg').textContent=`⚙️が あと ${cost-save.gears}こ たりないよ。ぼうけんで あつめよう！`;beep(200,.12,'triangle');return}
+  save.gears-=cost;const ns=it.star+1;
+  if(it.starter)save.sStar=ns;else{const real=save.items.find(q=>q.id===it.id);if(real)real.star=ns}
+  writeSave();$('upMsg').textContent=`✨ ${it.look} ${it.name} が ★${ns} に パワーアップ！`;
+  [659,784,988,1319].forEach((f,i)=>setTimeout(()=>beep(f,.1,'square'),i*80));upFlash=1;renderShop();
+}
+let upFlash=0;
 function drawPreview(){
   const pc=$('prev'),pd=Math.min(2,devicePixelRatio||1);pc.width=180*pd;pc.height=170*pd;const c2=pc.getContext('2d');c2.setTransform(pd,0,0,pd,0,0);
   c2.fillStyle='#3d5468';c2.fillRect(0,0,180,170);
-  const S={w:equipped('weapon')||STARTER,a:equipped('armor'),b:equipped('boots'),c:equipped('charm')};
+  const S={w:equipped('weapon')||starter(),a:equipped('armor'),b:equipped('boots'),c:equipped('charm')};
+  if(upFlash>0){upFlash-=.05;c2.fillStyle=`rgba(255,226,74,${upFlash*.6})`;c2.fillRect(0,0,180,170);c2.fillStyle='#fff';for(let i=0;i<8;i++){const a=i/8*Math.PI*2+upFlash*3,r=40+(1-upFlash)*50;ctx=c2;star(90+Math.cos(a)*r,90+Math.sin(a)*r,7);ctx=mainCtx}}
   ctx=c2;try{drawPlayer({r:40,ang:0,hp:1,inv:0,dash:0,swing:0,barrier:S.c&&S.c.pow==='barrier'?1:0},86,90,1,S)}finally{ctx=mainCtx}
 }
 setInterval(()=>{if(state==='shop')drawPreview()},100);
