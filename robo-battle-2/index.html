@@ -46,7 +46,7 @@ button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:18
 .grid.col button{width:44px;height:44px;padding:0}
 .grid button.on{background:#ffe24a;outline:4px solid #f2a20c}
 .grid.col button.on{outline:4px solid #17242b}
-#iname{font:inherit;font-size:20px;padding:6px 10px;border:3px solid var(--ink);border-radius:12px;width:min(260px,80%);text-align:center;-webkit-user-select:text;user-select:text}
+#iname,#pname{font:inherit;font-size:20px;padding:6px 10px;border:3px solid var(--ink);border-radius:12px;width:min(260px,80%);text-align:center;-webkit-user-select:text;user-select:text}
 #prev{width:180px;height:170px;border-radius:16px;border:3px solid var(--ink);display:block;margin:6px auto;background:#3d5468}
 .slots{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
 .slot{border:3px solid var(--ink);border-radius:14px;padding:4px 8px;background:#fff;font-size:14px;text-align:left;line-height:1.4}
@@ -58,8 +58,8 @@ button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:18
 .it button{font-size:13px;padding:3px 8px;border-radius:10px}
 .it button.eq{background:#2f7fe0;color:#fff}
 #msg{font-weight:700;color:#c2410c;min-height:1.6em}
-.tabs{display:flex;gap:6px;justify-content:center;margin:6px 0}
-.tabs button{flex:1;font-size:14px;padding:6px 2px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+.tabs button{flex:1 1 30%;font-size:14px;padding:6px 2px}
 .tabs button.on{background:#2f7fe0;color:#fff}
 </style>
 <canvas id="cv"></canvas>
@@ -126,6 +126,7 @@ button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:18
       <button data-t="make" class="on">✨ つくる</button>
       <button data-t="up">⬆️ パワーアップ</button>
       <button data-t="skill">🌟 スキル</button>
+      <button data-t="pet">🐾 おとも</button>
       <button data-t="bag">🎒 もちもの</button>
     </div>
     <div id="makeBox">
@@ -148,6 +149,18 @@ button{font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:18
       <p>⚙️ねじを つかって、つくった そうびを つよく しよう！（★5まで）</p>
       <p id="upMsg" style="font-weight:700;color:#c2410c;min-height:1.6em"></p>
       <div class="inv" id="upList"></div>
+    </div>
+    <div id="petBox" hidden>
+      <p>いっしょに ぼうけんする <b>おとも ロボ</b>を つくろう！<br>1たい つれて いけるよ（3たいまで つくれる）</p>
+      <p id="petMsg" style="font-weight:700;color:#c2410c;min-height:1.6em"></p>
+      <div class="inv" id="petList"></div>
+      <div id="petMake">
+        <div class="lbl">① しごと</div><div class="grid" id="pkType"></div>
+        <div class="lbl">② かお</div><div class="grid emo" id="pkLook"></div>
+        <div class="lbl">③ いろ</div><div class="grid col" id="pkCol"></div>
+        <div class="lbl">④ なまえ</div><input id="pname" class="nm" maxlength="8" autocomplete="off" placeholder="なまえ">
+        <br><button class="big" id="petMakeBtn">おともを つくる！（⚙️40）</button>
+      </div>
     </div>
     <div id="skillBox" hidden>
       <p>⚙️ねじで スキルを おぼえて、1つ つけよう！<br>たたかいで ⭐ボタンが ひかったら つかえるよ</p>
@@ -230,14 +243,15 @@ function itemDesc(it){
 }
 // ---- セーブ ----
 const STARTER={id:'s0',slot:'weapon',pow:'normal',star:1,look:'🔫',col:'#ffd23a',name:'はじめの ビーム',starter:true};
-let save={skills:[],skill:null,sStar:1,gears:20,items:[],equip:{weapon:'s0',armor:null,boots:null,charm:null},cleared:0,total:0};
+let save={pets:[],pet:null,skills:[],skill:null,sStar:1,gears:20,items:[],equip:{weapon:'s0',armor:null,boots:null,charm:null},cleared:0,total:0};
 function loadSave(){
   try{const v=JSON.parse(localStorage.getItem('rb2Save'));if(!v||typeof v!=='object')return;
     const n=x=>Number.isFinite(x)&&x>=0?Math.floor(x):0;
     const items=Array.isArray(v.items)?v.items.filter(it=>it&&SLOTS[it.slot]&&SLOTS[it.slot].pows.some(p=>p[0]===it.pow)&&Number.isInteger(it.star)&&it.star>=1&&it.star<=MAXSTAR&&SLOTS[it.slot].looks.includes(it.look)&&COLS.includes(it.col)&&typeof it.id==='string').slice(0,20)
       .map(it=>({id:it.id,slot:it.slot,pow:it.pow,star:it.star,look:it.look,col:it.col,name:String(it.name||'').slice(0,10)||'じぶんの そうび'})):[];
     const sks=Array.isArray(v.skills)?v.skills.filter(k=>SKILLS[k]):[];
-    save={skills:sks,skill:sks.includes(v.skill)?v.skill:null,sStar:clamp(n(v.sStar)||1,1,MAXSTAR),gears:n(v.gears),items,equip:{weapon:'s0',armor:null,boots:null,charm:null},cleared:Math.min(n(v.cleared),STAGES.length),total:n(v.total)};
+    const pets=Array.isArray(v.pets)?v.pets.filter(q=>q&&PETS[q.type]&&PETLOOKS.includes(q.look)&&COLS.includes(q.col)&&Number.isInteger(q.star)&&q.star>=1&&q.star<=MAXSTAR&&typeof q.id==='string').slice(0,3).map(q=>({id:q.id,type:q.type,look:q.look,col:q.col,star:q.star,name:String(q.name||'').slice(0,8)||'おとも'})):[];
+    save={pets,pet:pets.some(q=>q.id===v.pet)?v.pet:null,skills:sks,skill:sks.includes(v.skill)?v.skill:null,sStar:clamp(n(v.sStar)||1,1,MAXSTAR),gears:n(v.gears),items,equip:{weapon:'s0',armor:null,boots:null,charm:null},cleared:Math.min(n(v.cleared),STAGES.length),total:n(v.total)};
     if(v.equip)for(const k in save.equip){const id=v.equip[k];if(id==='s0'&&k==='weapon'||items.some(it=>it.id===id&&it.slot===k))save.equip[k]=id}
   }catch(e){}
 }
@@ -315,6 +329,66 @@ function stats(){
   return{w,a,b,c,maxHp:10+(a?T.hp[a.star]:0),speed:230*(1+(b?T.spd[b.star]:0)),dashCd:b?T.dash[b.star]:1.2,dmgMul,
     regen:c&&c.pow==='heal'?T.regen[c.star]:0,magnet:c&&c.pow==='magnet'?T.magnet[c.star]:40,barrier:c&&c.pow==='barrier'?T.barrier[c.star]:0};
 }
+// ================= おとも ロボ =================
+const PETS={
+  shooter:{icon:'🔫',name:'うつ ロボ',desc:'ちかくの てきを うってくれる'},
+  guard:{icon:'🛡️',name:'まもる ロボ',desc:'まわりを まわって てきの たまを ふせぐ'},
+  healer:{icon:'💖',name:'なおす ロボ',desc:'ときどき げんきを かいふく'},
+  collector:{icon:'🧲',name:'あつめる ロボ',desc:'ねじを ひろって、ときどき みつけてくる'},
+};
+const PETLOOKS=['🐶','🐱','🐰','🐻','🐼','🐸','🐧','🦊','🐯','🐨'];
+const PET_COST=40;
+let pet=null;
+const petData=()=>save.pets.find(q=>q.id===save.pet)||null;
+function petDesc(q){const s=q.star;return{shooter:'こうげき ×'+[0,.8,1,1.3,1.6,2][s]+'・'+[0,.9,.8,.7,.6,.5][s]+'びょうごとに うつ',guard:'たまを ふせぐ・ぶつかると ダメージ ×'+[0,.5,.7,.9,1.1,1.4][s],healer:[0,8,7,6,5,4][s]+'びょうごとに ❤️+'+(s>=4?2:1),collector:'ねじを ひろう（ひろさ '+(70+s*25)+'）・'+[0,14,12,10,8,6][s]+'びょうで ⚙️'+s+'こ みつける'}[q.type]}
+function initPet(){const d=petData();pet=d?{d,x:p.x-50,y:p.y,r:14,ang:0,cd:1,t:0,col:d.col,say:null,ht:0,find:0}:null;if(pet)say(pet,['まかせて！','いっしょに いこう！','がんばるぞ〜！'][Math.floor(Math.random()*3)])}
+function updatePet(dt){
+  if(!pet)return;const d=pet.d,s=d.star;pet.t+=dt;pet.cd-=dt;
+  let tx,ty;
+  if(d.type==='guard'){const a=pet.t*3;tx=p.x+Math.cos(a)*55;ty=p.y+Math.sin(a)*55}
+  else{tx=p.x-Math.cos(p.ang)*55;ty=p.y-Math.sin(p.ang)*55-25}
+  if(d.type==='collector'){let best=null,bd=300;for(const q of drops){const dd=Math.hypot(q.x-pet.x,q.y-pet.y);if(dd<bd&&Math.hypot(q.x-p.x,q.y-p.y)<420){bd=dd;best=q}}if(best){tx=best.x;ty=best.y}}
+  const k=Math.min(1,dt*(d.type==='guard'?12:5));pet.x+=(tx-pet.x)*k;pet.y+=(ty-pet.y)*k;
+  const t=nearestEnemy(600);if(t)pet.ang=Math.atan2(t.y-pet.y,t.x-pet.x);
+  if(freezeT>0&&d.type!=='healer'&&d.type!=='collector')return;
+  if(d.type==='shooter'&&t&&pet.cd<=0&&state==='play'){pet.cd=[0,.9,.8,.7,.6,.5][s];const a=pet.ang;bullets.push({x:pet.x,y:pet.y,vx:Math.cos(a)*560,vy:Math.sin(a)*560,r:5+s*.5,dmg:[0,.8,1,1.3,1.6,2][s],team:'p',col:d.col,life:1.4});beep(1500,.04,'square',1000,.02)}
+  if(d.type==='guard'){for(const b of bullets){if(b.team==='e'&&b.life>0&&Math.hypot(b.x-pet.x,b.y-pet.y)<pet.r+b.r+6){b.life=0;burst(b.x,b.y,['#fff','#9ff0ff'],6,120);if(Math.random()<.2)say(pet,'まもったよ！')}}
+    for(const e of enemies){e.petT=(e.petT||0)-dt;if(e.hp>0&&e.spawnT<=0&&e.petT<=0&&Math.hypot(e.x-pet.x,e.y-pet.y)<e.r+pet.r+4){e.petT=.4;hitEnemy(e,[0,.5,.7,.9,1.1,1.4][s],pet.x,pet.y,'コツン！')}}}
+  if(d.type==='healer'&&state==='play'){pet.ht+=dt;if(pet.ht>=[0,8,7,6,5,4][s]){pet.ht=0;if(p.hp<p.maxHp){const h=s>=4?2:1;p.hp=Math.min(p.maxHp,p.hp+h);texts.push({x:p.x,y:p.y-40,txt:'💖+'+h,life:.8});burst(p.x,p.y,['#ff6fb5','#fff'],8,120);say(pet,'げんき だして！');beep(1046,.1,'sine',1568,.05)}}}
+  if(d.type==='collector'){const R0=70+s*25;for(const q of drops){if(!q.got&&q.kind==='gear'&&Math.hypot(q.x-pet.x,q.y-pet.y)<R0*.4+16){q.got=true;runGears+=q.v;save.gears+=q.v;save.total+=q.v;saveDirty=true;beep(1300,.05,'sine',1800,.04)}}
+    if(state==='play'&&!ST.bonus){pet.find+=dt;if(pet.find>=[0,14,12,10,8,6][s]){pet.find=0;for(let i=0;i<s;i++)drops.push({x:pet.x+rnd(-20,20),y:pet.y+rnd(-20,20),kind:'gear',v:1,t:0,vx:rnd(-80,80),vy:rnd(-80,80)});say(pet,'ねじ みつけた！')}}}
+}
+function drawPet(f,X,Y,s){
+  if(!f)return;const d=f.d,R=18*s;ctx.save();ctx.translate(X,Y+Math.sin(time*4)*3*s);
+  if(d.star>=4){ctx.fillStyle=`hsla(${time*120%360},100%,70%,.35)`;ctx.beginPath();ctx.arc(0,0,R*1.9,0,Math.PI*2);ctx.fill()}
+  ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(0,R*1.6,R*.8,R*.3,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#ddd';ctx.lineWidth=2*s;ctx.beginPath();ctx.moveTo(0,-R);ctx.lineTo(0,-R-6*s);ctx.stroke();ctx.save();ctx.translate(0,-R-7*s);ctx.scale(Math.cos(time*20),1);ctx.fillStyle='#ffd23a';ctx.fillRect(-9*s,-1.5*s,18*s,3*s);ctx.restore();
+  ctx.fillStyle=d.col;ctx.beginPath();ctx.arc(0,0,R,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff9';ctx.beginPath();ctx.arc(-R*.35,-R*.4,R*.3,0,Math.PI*2);ctx.fill();
+  ctx.font=`${Math.round(R*1.25)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(d.look,0,R*.12);
+  ctx.font=`${Math.round(R*.7)}px system-ui,sans-serif`;ctx.fillText(PETS[d.type].icon,R*.95,R*.8);
+  if(d.star>=2){ctx.fillStyle='#ffd23a';ctx.font=`bold ${Math.round(R*.6)}px system-ui`;ctx.fillText('★'+d.star,-R*1.1,R*.9)}
+  ctx.restore();
+}
+let pk={type:'shooter',look:'🐶',col:'#ff9b3d'};
+function renderPets(){
+  const box=$('petList');if(!box)return;box.innerHTML='';
+  for(const q of save.pets){const on=save.pet===q.id;const d=document.createElement('div');d.className='sk'+(on?' on':'');
+    const b=document.createElement('b');b.textContent=q.look;d.appendChild(b);const sp=document.createElement('span');sp.textContent=q.name+'（'+PETS[q.type].icon+PETS[q.type].name+'） '+'★'.repeat(q.star);
+    const sm=document.createElement('small');sm.textContent=petDesc(q);sp.appendChild(sm);d.appendChild(sp);
+    const e=document.createElement('button');e.textContent=on?'つれてく':'えらぶ';if(on){e.style.background='#2f7fe0';e.style.color='#fff'}e.addEventListener('click',()=>{save.pet=on?null:q.id;writeSave();beep(700,.06,'sine');renderShop()});d.appendChild(e);
+    const u=document.createElement('button');if(q.star>=MAXSTAR){u.textContent='MAX';u.disabled=true}else{const c=UPCOST[q.star+1];u.textContent='⬆️⚙️'+c;u.style.background=save.gears>=c?'#ffe24a':'#ddd';
+      u.addEventListener('click',()=>{if(save.gears<c){$('petMsg').textContent=`⚙️が あと ${c-save.gears}こ たりないよ`;beep(200,.12,'triangle');return}save.gears-=c;q.star++;writeSave();$('petMsg').textContent=`${q.look} ${q.name} が ★${q.star} に なった！`;[659,880,1175].forEach((f,i)=>setTimeout(()=>beep(f,.1,'square'),i*80));upFlash=1;renderShop()})}
+    d.appendChild(u);
+    const x=document.createElement('button');x.textContent='バイバイ';x.addEventListener('click',()=>{if(!confirm(q.name+' と おわかれする？'))return;save.pets=save.pets.filter(r=>r!==q);if(save.pet===q.id)save.pet=null;writeSave();renderShop()});d.appendChild(x);
+    box.appendChild(d)}
+  if(!save.pets.length){const p2=document.createElement('p');p2.textContent='まだ いないよ。したで つくってね！';box.appendChild(p2)}
+  $('petMake').hidden=save.pets.length>=3;
+  const grid=(id,list,cur,fn,label)=>{$(id).innerHTML='';for(const v of list){const b=document.createElement('button');label(b,v);b.classList.toggle('on',cur===v);b.addEventListener('click',()=>{fn(v);beep(880,.04,'sine');renderShop()});$(id).appendChild(b)}};
+  grid('pkType',Object.keys(PETS),pk.type,v=>pk.type=v,(b,v)=>{b.textContent=PETS[v].icon+' '+PETS[v].name;b.title=PETS[v].desc});
+  grid('pkLook',PETLOOKS,pk.look,v=>pk.look=v,(b,v)=>b.textContent=v);
+  grid('pkCol',COLS,pk.col,v=>pk.col=v,(b,v)=>b.style.background=v);
+  $('petMakeBtn').style.opacity=save.gears>=PET_COST?1:.5;
+}
 // ================= スキル =================
 const SKILLS={
   spin:{icon:'🌪️',name:'ハリケーン スピン',desc:'ぐるぐる まわって まわりの てきに ダメージ',cost:30,cd:12},
@@ -369,6 +443,7 @@ function startStage(i,fromZone=0){
   rocks=ST.rocks.map(([x,y,w,h])=>({x,y,w,h}));padCd=0;warpCd=0;lavaT=0;meteorT=2;bonusT=ST.bonus?30:0;bonusSp=0;
   if(ST.bonus)for(let k=0;k<25;k++)spawnBonusGear();
   deco=[];for(let k=0;k<60*ST.zones.length;k++)deco.push([Math.random()*ZW*ST.zones.length,Math.random()*WH,Math.random()]);fxs=[];
+  initPet();
   skillCd=3;spinT=0;superT=0;freezeT=0;helpers=[];bolts=[];pMeteors=[];
   {const b=$('bSkill');b.hidden=!save.skill;if(save.skill){const sk=SKILLS[save.skill];b.innerHTML='';b.append(sk.icon);const sm=document.createElement('small');sm.textContent='スキル';b.appendChild(sm)}}
   state='play';paused=false;showOnly(null);$('btns').hidden=false;$('pauseBtn').hidden=false;
@@ -583,7 +658,7 @@ function update(dt){
   const pad=readPad();if(pad.start&&!padStartPrev&&(state==='play'))togglePause();padStartPrev=!!pad.start;
   if(state!=='play'&&state!=='down'&&state!=='clearing')return;
   if(paused)return;
-  for(const f of [p,...enemies])if(f.say){f.say.t-=dt;if(f.say.t<=0)f.say=null}
+  for(const f of [p,...enemies,...(pet?[pet]:[])])if(f.say){f.say.t-=dt;if(f.say.t<=0)f.say=null}
   if(state==='down'){clearT-=dt;p.spin=(p.spin||0)+dt;if(clearT<=0)showOver();return}
   // プレイヤー
   p.inv-=dt;p.shotCd-=dt;p.swordCd-=dt;p.dashCd-=dt;if(p.swing>0)p.swing-=dt;
@@ -605,6 +680,7 @@ function update(dt){
   }
   tapped.shot=tapped.sword=tapped.dash=tapped.skill=false;
   updateSkills(dt);
+  updatePet(dt);
   $('bDash').classList.toggle('cool',p.dashCd>0);
   // けん
   if(p.swing>0)for(const e of enemies){if(e.hp<=0||p.swingHit.has(e)||e.spawnT>0)continue;const d=Math.hypot(e.x-p.x,e.y-p.y);
@@ -743,14 +819,15 @@ function drawWorld(){
   for(const e of enemies)drawEnemy(e);
   drawPlayer(p,sx(p.x),sy(p.y),scale);
   drawSkills();
+  if(pet)drawPet(pet,sx(pet.x),sy(pet.y),scale);
   for(const q of parts){ctx.globalAlpha=clamp(q.life*2,0,1);ctx.fillStyle=q.col;star(sx(q.x),sy(q.y),5*scale)}ctx.globalAlpha=1;
   for(const t of texts){ctx.globalAlpha=clamp(t.life*2,0,1);ctx.font=`bold ${t.big?28:22}px system-ui,sans-serif`;ctx.lineWidth=5;ctx.strokeStyle='#17242b';const tw=ctx.measureText(t.txt).width/2+8,X=clamp(sx(t.x),tw,W-tw);ctx.strokeText(t.txt,X,sy(t.y));ctx.fillStyle='#ffe24a';ctx.fillText(t.txt,X,sy(t.y))}ctx.globalAlpha=1;
-  for(const f of [p,...enemies])if(f.say)drawBubble(f);
+  for(const f of [p,...enemies,...(pet?[pet]:[])])if(f.say)drawBubble(f);
   ctx.restore();
 }
 function drawBubble(f){const t=f.say;ctx.globalAlpha=clamp(t.t*3,0,1);ctx.font='bold 16px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   const w=ctx.measureText(t.txt).width+20,h=30,X=clamp(sx(f.x)-w/2,6,W-w-6),Y=Math.max(TOP+4,sy(f.y)-f.r*scale-56);
-  ctx.fillStyle='#fff';ctx.strokeStyle=f===p?'#2f7fe0':(f.t?f.t.col:'#555');ctx.lineWidth=3;rr(X,Y,w,h,12);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#fff';ctx.strokeStyle=f===p?'#2f7fe0':f.t?f.t.col:(f.col||'#555');ctx.lineWidth=3;rr(X,Y,w,h,12);ctx.fill();ctx.stroke();
   const tx=clamp(sx(f.x),X+12,X+w-12);ctx.beginPath();ctx.moveTo(tx-6,Y+h-1);ctx.lineTo(tx,Y+h+9);ctx.lineTo(tx+6,Y+h-1);ctx.closePath();ctx.fill();
   ctx.fillStyle='#17242b';ctx.fillText(t.txt,X+w/2,Y+h/2+1);ctx.globalAlpha=1}
 // プレイヤーの ロボ（そうびが みためにも でる）
@@ -931,8 +1008,9 @@ function renderShop(){
   const sl=$('slots');sl.innerHTML='';
   for(const k of Object.keys(SLOTS)){const it=equipped(k),d=document.createElement('div');d.className='slot';const b=document.createElement('b');b.textContent=it?it.look:SLOTS[k].icon;d.appendChild(b);
     d.append(SLOTS[k].label+'：'+(it?it.name+' ★'+it.star:'なし'));if(it)d.style.borderColor=it.col;sl.appendChild(d)}
+  {const q=petData(),d=document.createElement('div');d.className='slot';d.style.gridColumn='1 / -1';const b=document.createElement('b');b.textContent=q?q.look:'🐾';d.appendChild(b);d.append('おとも：'+(q?q.name+'（'+PETS[q.type].name+'）★'+q.star:'なし'));if(q)d.style.borderColor=q.col;sl.appendChild(d)}
   {const d=document.createElement('div');d.className='slot';d.style.gridColumn='1 / -1';const sk=SKILLS[save.skill];const b=document.createElement('b');b.textContent=sk?sk.icon:'🌟';d.appendChild(b);d.append('スキル：'+(sk?sk.name:'なし'));if(sk)d.style.borderColor='#f2a20c';sl.appendChild(d)}
-  [...$('tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.t===tab));$('makeBox').hidden=tab!=='make';$('bagBox').hidden=tab!=='bag';$('upBox').hidden=tab!=='up';$('skillBox').hidden=tab!=='skill';renderSkills();renderUp();
+  [...$('tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.t===tab));$('makeBox').hidden=tab!=='make';$('bagBox').hidden=tab!=='bag';$('upBox').hidden=tab!=='up';$('skillBox').hidden=tab!=='skill';renderSkills();$('petBox').hidden=tab!=='pet';renderPets();renderUp();
   // つくる
   const grid=(id,list,cur,fn,label)=>{$(id).innerHTML='';for(const v of list){const b=document.createElement('button');label(b,v);const key=Array.isArray(v)?v[0]:v;b.classList.toggle('on',cur===key);b.addEventListener('click',()=>{fn(key);beep(880,.04,'sine');renderShop()});$(id).appendChild(b)}};
   grid('mkSlot',Object.keys(SLOTS),mk.slot,v=>{mk.slot=v;mk.pow=SLOTS[v].pows[0][0];mk.look=SLOTS[v].looks[0]},(b,v)=>b.textContent=SLOTS[v].icon+' '+SLOTS[v].label);
@@ -963,6 +1041,12 @@ $('craft').addEventListener('click',()=>{
   $('msg').textContent=`${it.look} ${it.name} が できた！ そうび したよ`;
   [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.1,'sine'),i*90));renderShop();
 });
+$('petMakeBtn').addEventListener('click',()=>{
+  if(save.pets.length>=3)return;
+  if(save.gears<PET_COST){$('petMsg').textContent=`⚙️が あと ${PET_COST-save.gears}こ たりないよ。ぼうけんで あつめよう！`;beep(200,.12,'triangle');return}
+  const q={id:'p'+Date.now().toString(36)+Math.floor(Math.random()*1e4),type:pk.type,look:pk.look,col:pk.col,star:1,name:($('pname').value.trim()||'おとも').slice(0,8)};
+  save.gears-=PET_COST;save.pets.push(q);save.pet=q.id;writeSave();$('pname').value='';$('petMsg').textContent=`${q.look} ${q.name} が なかまに なった！`;
+  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.1,'sine'),i*90));renderShop()});
 function renderSkills(){
   const box=$('skList');if(!box)return;box.innerHTML='';
   for(const [k,sk] of Object.entries(SKILLS)){const have=save.skills.includes(k),on=save.skill===k;
@@ -1006,7 +1090,7 @@ function drawPreview(){
   c2.fillStyle='#3d5468';c2.fillRect(0,0,180,170);
   const S={w:equipped('weapon')||starter(),a:equipped('armor'),b:equipped('boots'),c:equipped('charm')};
   if(upFlash>0){upFlash-=.05;c2.fillStyle=`rgba(255,226,74,${upFlash*.6})`;c2.fillRect(0,0,180,170);c2.fillStyle='#fff';for(let i=0;i<8;i++){const a=i/8*Math.PI*2+upFlash*3,r=40+(1-upFlash)*50;ctx=c2;star(90+Math.cos(a)*r,90+Math.sin(a)*r,7);ctx=mainCtx}}
-  ctx=c2;try{drawPlayer({r:40,ang:0,hp:1,inv:0,dash:0,swing:0,barrier:S.c&&S.c.pow==='barrier'?1:0},86,90,1,S)}finally{ctx=mainCtx}
+  ctx=c2;try{drawPlayer({r:40,ang:0,hp:1,inv:0,dash:0,swing:0,barrier:S.c&&S.c.pow==='barrier'?1:0},86,90,1,S);const q=petData();if(q)drawPet({d:q},38,48,1.3)}finally{ctx=mainCtx}
 }
 setInterval(()=>{if(state==='shop')drawPreview()},100);
 
