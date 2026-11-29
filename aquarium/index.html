@@ -33,7 +33,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0a3a7a;touch-action:n
 @media (orientation:landscape){.panel{grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);grid-template-rows:1fr}}
 .stage{position:relative;border-radius:22px;overflow:hidden;min-height:0;min-width:0;
   background:linear-gradient(#8fe0f5,#2a86c8 70%,#124a8c)}
-#pv{position:absolute;inset:0;width:100%;height:100%}
+#pv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #ngArt{position:absolute;inset:0;display:none;align-items:center;justify-content:center}
 #ngArt svg{width:60%;max-height:80%}
 .side{display:flex;flex-direction:column;gap:12px;justify-content:center;min-height:0;overflow:auto}
@@ -77,12 +77,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0a3a7a;touch-action:n
     <div class="stage"><canvas id="pv"></canvas><div id="ngArt"></div></div>
     <div class="side">
       <div class="msg"><h2 id="mt"></h2><p id="mp"></p></div>
-      <div class="sl"><span>こい いろだけ</span><input id="sens" type="range" min="0" max="100" value="50"><span>うすい いろも</span></div>
-      <div class="hint">うすい いろは つまみで ちょうせい</div>
+      <div id="slWrap"><div class="sl"><span>こい いろだけ</span><input id="sens" type="range" min="0" max="100" value="50"><span>うすい いろも</span></div>
+      <div class="hint">うすい いろは つまみで ちょうせい</div></div>
       <div class="row" id="rowOk">
         <button class="btn go" id="bOk"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#fff" fill-opacity=".9"/><path d="M18 33l10 10 19-21" stroke="#2faa62" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>これで OK</button>
         <button class="btn" id="bFlip"><svg viewBox="0 0 64 64"><path d="M10 24h38M40 14l10 10-10 10M54 42H16M24 32l-10 10 10 10" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>はんたいむき</button>
       </div>
+      <div class="row" id="rowAuto"><button class="btn" id="bLasso"><svg viewBox="0 0 64 64"><path d="M12 40c-6-14 4-28 22-28s24 12 16 24-24 14-30 6c-4-6 2-14 10-14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="2 9"/><circle cx="46" cy="48" r="6" fill="#fff"/></svg>なぞって きりぬく</button></div>
+      <div class="row" id="rowDraw" style="display:none"><button class="btn" id="bRedo">なぞりなおす</button><button class="btn" id="bAuto">じどうで きりぬく</button></div>
       <div class="row">
         <label class="btn" for="file"><svg viewBox="0 0 64 64"><path d="M12 32a20 20 0 1 1 6 14" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M8 46V30h16" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="retakeT">とりなおす</span></label>
         <button class="btn" id="bCancel" style="flex:0 0 auto"><svg viewBox="0 0 64 64"><path d="M16 16l32 32M48 16L16 48" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>やめる</button>
@@ -169,7 +171,7 @@ function prepare(img){
       chroma[i]=mx-mn; dark[i]=1-sum/3;
     }
   }
-  return {w,h,px:d,chroma,dark};
+  return {w,h,px:d,chroma,dark,canvas:c};
 }
 function chan(d,L,hist,n,box,frac){ // 明るさ上位 frac 以上 の画素の平均RGB
   let cut=0,acc=0; const want=n*(1-frac);
@@ -187,6 +189,11 @@ function cutout(P,sens){ // sens 0..100（大きいほどうすい色も拾う�
   const f=0.2+1.6*(1-sens/100), tc=0.14*f, td=0.30*f;
   let m=new Uint8Array(N);
   for(let i=0;i<N;i++)m[i]=(chroma[i]>tc||dark[i]>td)?1:0;
+  // 紙のふち：外周の帯のほとんどが「紙ではない」なら、白い紙に描いた絵ではない（人の写真など）
+  const ring=Math.max(2,Math.round(Math.min(w,h)*0.04)); let rc=0,rt=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(x<ring||y<ring||x>=w-ring||y>=h-ring){rt++;rc+=m[y*w+x]}}
+  const borderFrac=rc/rt;
+  if(borderFrac>0.6) return {status:'notpaper',info:{borderFrac}};
   const r=Math.max(3,Math.round(Math.max(w,h)*0.008));
   m=morph(morph(m,w,h,r,true),w,h,r,false); // 細い線の切れ目をとじる
   // 最大のかたまり（8近傍）
@@ -532,10 +539,12 @@ armConfirm($('mAll'),'ほんとうに ぜんぶ けす？ もういちど おす
 
 /* ========== 取り込み画面 ========== */
 const ov=$('ov'), pv=$('pv'), pvx=pv.getContext('2d');
-let cur={P:null,res:null,sprite:null,flip:false,timer:0};
+let cur={P:null,res:null,sprite:null,flip:false,timer:0,mode:'auto',path:[]};
 const NG={
   none:{t:'さかなが みつからなかったよ',p:'あかるい ところで、かみを ぱしゃっと とろう！',
     art:'<svg viewBox="0 0 200 140"><rect x="10" y="10" width="180" height="120" rx="10" fill="#fff" fill-opacity=".9"/><path d="M50 70q30-34 70 0q-40 34-70 0zM120 70l30-22v44z" fill="none" stroke="#3a8fd0" stroke-width="5" stroke-dasharray="9 8"/><text x="100" y="82" font-size="40" fill="#3a8fd0" text-anchor="middle" font-weight="700">?</text></svg>'},
+  notpaper:{t:'しろい かみに かいた えを とろう',p:'ふつうの しゃしんは じどうでは きりぬけないよ。「なぞって きりぬく」で ゆびで かこんでね',
+    art:'<svg viewBox="0 0 200 140"><rect x="10" y="10" width="180" height="120" rx="10" fill="#fff" fill-opacity=".95"/><path d="M50 70q30-34 70 0q-40 34-70 0zM120 70l30-22v44z" fill="#ffd54a" stroke="#3a8fd0" stroke-width="4"/><circle cx="160" cy="28" r="14" fill="#2faa62"/><path d="M153 28l5 5 9-10" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>'},
   all:{t:'かみの ぜんぶが はいっちゃったみたい',p:'かげを なくして、もういちど とってみよう',
     art:'<svg viewBox="0 0 200 140"><rect x="10" y="10" width="180" height="120" rx="10" fill="#d9a15b"/><path d="M50 70q30-34 70 0q-40 34-70 0zM120 70l30-22v44z" fill="#fff" fill-opacity=".8"/></svg>'}
 };
@@ -548,17 +557,62 @@ function showSprite(){
   pvx.drawImage(s,(pv.width-s.width*k)/2,(pv.height-s.height*k)/2,s.width*k,s.height*k);
 }
 function applyCut(){
-  if(!cur.P)return;
+  if(!cur.P||cur.mode!=='auto')return;
   const res=cutout(cur.P,+$('sens').value); cur.res=res;
   const ok=res.status==='ok';
   $('ngArt').style.display=ok?'none':'flex'; pv.style.display=ok?'block':'none';
-  $('rowOk').style.display=ok?'flex':'none';
+  $('rowOk').style.display=ok?'flex':'none'; $('bLasso').classList.toggle('go',!ok);
   if(ok){cur.sprite=buildSprite(res);$('mt').textContent='このさかなで いい？';$('mp').textContent='おかしかったら、したの つまみを うごかしてね';
     $('retakeT').textContent='とりなおす';showSprite()}
   else{const n=NG[res.status];$('mt').textContent=n.t;$('mp').textContent=n.p;$('ngArt').innerHTML=n.art;$('retakeT').textContent='もういちど とる'}
 }
 function scheduleCut(){cancelAnimationFrame(cur.timer);cur.timer=requestAnimationFrame(applyCut)}
 $('sens').addEventListener('input',scheduleCut);
+function setMode(m){cur.mode=m;$('slWrap').style.display=m==='auto'?'block':'none';$('rowAuto').style.display=m==='auto'?'flex':'none';$('rowDraw').style.display=m==='auto'?'none':'flex'}
+function drawPhoto(){
+  const r=pv.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1), P=cur.P;
+  pv.width=Math.max(2,Math.round(r.width*d));pv.height=Math.max(2,Math.round(r.height*d));
+  const k=Math.min(pv.width*0.94/P.w,pv.height*0.94/P.h), ox=(pv.width-P.w*k)/2, oy=(pv.height-P.h*k)/2;
+  cur.view={k,ox,oy,d,left:r.left,top:r.top};
+  pvx.clearRect(0,0,pv.width,pv.height);pvx.drawImage(P.canvas,ox,oy,P.w*k,P.h*k);
+  const pt=cur.path; if(pt.length>1){
+    pvx.lineJoin=pvx.lineCap='round';
+    const tr=()=>{pvx.beginPath();pt.forEach((q,i)=>{const X=ox+q[0]*k,Y=oy+q[1]*k;i?pvx.lineTo(X,Y):pvx.moveTo(X,Y)})};
+    tr();pvx.strokeStyle='rgba(0,30,80,.7)';pvx.lineWidth=9*d;pvx.stroke();
+    tr();pvx.strokeStyle='#fff';pvx.lineWidth=4.5*d;pvx.stroke();
+  }
+}
+function startDraw(){
+  cur.path=[];cur.sprite=null;cur.res=null;setMode('draw');
+  $('ngArt').style.display='none';pv.style.display='block';$('rowOk').style.display='none';
+  $('mt').textContent='さかなを ゆびで ぐるっと なぞってね';$('mp').textContent='ゆびを はなすと、じぶんで とじるよ';$('retakeT').textContent='とりなおす';
+  drawPhoto();
+}
+function ptr(e){const v=cur.view,r=pv.getBoundingClientRect();return [((e.clientX-r.left)*v.d-v.ox)/v.k,((e.clientY-r.top)*v.d-v.oy)/v.k]}
+let drawing=false;
+pv.addEventListener('pointerdown',e=>{if(cur.mode!=='draw')return;e.preventDefault();drawing=true;try{pv.setPointerCapture(e.pointerId)}catch(_){}cur.path=[ptr(e)];drawPhoto()});
+pv.addEventListener('pointermove',e=>{if(!drawing||cur.mode!=='draw')return;const q=ptr(e),l=cur.path[cur.path.length-1];
+  if(Math.hypot(q[0]-l[0],q[1]-l[1])>1.5){cur.path.push(q);drawPhoto()}});
+function endDraw(){
+  if(!drawing)return;drawing=false;
+  const P=cur.P,N=P.w*P.h;
+  if(cur.path.length<8){cur.path=[];drawPhoto();$('mp').textContent='もういちど、ゆびで ぐるっと なぞってね';return}
+  const c=mkCanvas(P.w,P.h),x=c.getContext('2d',{willReadFrequently:true});
+  x.fillStyle='#fff';x.beginPath();cur.path.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.fill();
+  const a=x.getImageData(0,0,P.w,P.h).data, mask=new Uint8Array(N);
+  let area=0,x0=P.w,x1=-1,y0=P.h,y1=-1;
+  for(let i=0;i<N;i++){if(a[i*4+3]>127){mask[i]=1;area++;const px=i%P.w,py=(i-px)/P.w;
+    if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py}}
+  if(area/N<0.004){cur.path=[];drawPhoto();$('mp').textContent='ちいさすぎるよ。もうすこし おおきく なぞってね';return}
+  cur.res={status:'ok',info:{area,frac:area/N,touch:0,others:0,bbox:[x0,y0,x1,y1]},mask,P};
+  cur.sprite=buildSprite(cur.res);cur.flip=false;setMode('done');
+  $('mt').textContent='このさかなで いい？';$('mp').textContent='ちがったら「なぞりなおす」を おしてね';
+  $('rowOk').style.display='flex';showSprite();
+}
+['pointerup','pointercancel'].forEach(ev=>pv.addEventListener(ev,endDraw));
+$('bLasso').addEventListener('click',startDraw);
+$('bRedo').addEventListener('click',startDraw);
+$('bAuto').addEventListener('click',()=>{cur.flip=false;setMode('auto');applyCut()});
 $('bFlip').addEventListener('click',()=>{cur.flip=!cur.flip;showSprite()});
 $('bCancel').addEventListener('click',()=>{ov.classList.remove('on')});
 $('bOk').addEventListener('click',async()=>{
@@ -575,14 +629,14 @@ $('file').addEventListener('change',e=>{
   $('busy').classList.add('on');
   const url=URL.createObjectURL(file), img=new Image();
   img.onload=()=>{setTimeout(()=>{
-    try{cur={P:prepare(img),res:null,sprite:null,flip:false,timer:0};$('sens').value=50;ov.classList.add('on');applyCut()}
+    try{cur={P:prepare(img),res:null,sprite:null,flip:false,timer:0,mode:'auto',path:[]};$('sens').value=50;ov.classList.add('on');setMode('auto');applyCut()}
     catch(err){console.error(err)}
     URL.revokeObjectURL(url);$('busy').classList.remove('on');
   },30)};
   img.onerror=()=>{URL.revokeObjectURL(url);$('busy').classList.remove('on')};
   img.src=url;
 });
-addEventListener('resize',()=>{if(ov.classList.contains('on')&&cur.sprite&&cur.res&&cur.res.status==='ok')showSprite()});
+addEventListener('resize',()=>{if(!ov.classList.contains('on'))return;if(cur.mode==='draw')drawPhoto();else if(cur.sprite&&cur.res&&cur.res.status==='ok')showSprite()});
 
 /* ========== 起動 ========== */
 window.__aq={fishes:()=>fishes,prepare,cutout,buildSprite,addFish,level:()=>lvl,enforceCap,startle};
