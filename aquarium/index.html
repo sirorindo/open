@@ -20,8 +20,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0a3a7a;touch-action:n
 .btn.big{font-size:30px;padding:16px 36px}
 .btn.big svg{width:52px;height:52px}
 .btn.go{background:rgba(70,200,120,.55)}
-#shoot{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%)}
-#shoot:active{transform:translateX(-50%) scale(.96)}
+#acts{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:14px;white-space:nowrap}
 #file{position:fixed;left:-999px;top:0;opacity:0;width:1px;height:1px}
 #ov{position:fixed;inset:0;background:rgba(5,40,90,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
   display:none;align-items:center;justify-content:center;padding:16px}
@@ -59,6 +58,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0a3a7a;touch-action:n
 .th button.warn,.btn.warn{background:#d6453d}
 .none{opacity:.8;font-size:15px;margin:4px 0}
 #menu .btn{font-size:17px;padding:12px 18px}
+#dv{position:fixed;inset:0;background:rgba(5,40,90,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px}
+#dv.on{display:flex}
+#dc{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;touch-action:none;cursor:crosshair}
+.swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.sw{aspect-ratio:1;border-radius:50%;border:3px solid rgba(255,255,255,.7);padding:0;box-shadow:0 2px 6px rgba(0,30,80,.4)}
+.sw.sel{border-color:#fff;box-shadow:0 0 0 4px #7fe3ff,0 2px 6px rgba(0,30,80,.4);transform:scale(1.08)}
+.tools .btn{padding:8px 10px;flex:1 1 0;min-width:0;font-size:16px;flex-direction:column;gap:2px}
+.tools .btn svg{width:34px;height:34px}
+.tools .btn.sel{background:rgba(127,227,255,.55);border-color:#fff}
+@media (orientation:portrait){#dv .msg p{display:none}}
+@media (orientation:landscape){#dv .panel{grid-template-columns:minmax(0,2fr) minmax(320px,1fr)}}
 #busy{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:30px;background:rgba(5,40,90,.5);z-index:5}
 #busy.on{display:flex}
 </style>
@@ -66,10 +76,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0a3a7a;touch-action:n
 <body>
 <canvas id="tank"></canvas>
 
-<label class="btn big" id="shoot" for="file">
+<div id="acts"><label class="btn big" id="shoot" for="file">
   <svg viewBox="0 0 64 64"><rect x="6" y="16" width="52" height="38" rx="9" fill="#fff" fill-opacity=".9"/><rect x="22" y="9" width="20" height="10" rx="4" fill="#fff" fill-opacity=".9"/><circle cx="32" cy="35" r="13" fill="#3aa6e8"/><circle cx="32" cy="35" r="7" fill="#bfeaff"/></svg>
   <span>さかなを とる</span>
 </label>
+<button class="btn big" id="draw"><svg viewBox="0 0 64 64"><path d="M10 54l4-14L42 12l10 10L24 50z" fill="#fff" fill-opacity=".92"/><path d="M42 12l6-6 10 10-6 6z" fill="#ffb74d"/><path d="M10 54l4-14 10 10z" fill="#3aa6e8"/></svg><span>えを かく</span></button></div>
 <input id="file" type="file" accept="image/*">
 
 <div id="ov">
@@ -86,7 +97,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0a3a7a;touch-action:n
       <div class="row" id="rowAuto"><button class="btn" id="bLasso"><svg viewBox="0 0 64 64"><path d="M12 40c-6-14 4-28 22-28s24 12 16 24-24 14-30 6c-4-6 2-14 10-14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="2 9"/><circle cx="46" cy="48" r="6" fill="#fff"/></svg>なぞって きりぬく</button></div>
       <div class="row" id="rowDraw" style="display:none"><button class="btn" id="bRedo">なぞりなおす</button><button class="btn" id="bAuto">じどうで きりぬく</button></div>
       <div class="row">
-        <label class="btn" for="file"><svg viewBox="0 0 64 64"><path d="M12 32a20 20 0 1 1 6 14" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M8 46V30h16" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="retakeT">とりなおす</span></label>
+        <button class="btn" id="bBack" style="display:none">かきなおす</button>
+        <label class="btn" id="retakeL" for="file"><svg viewBox="0 0 64 64"><path d="M12 32a20 20 0 1 1 6 14" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M8 46V30h16" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="retakeT">とりなおす</span></label>
         <button class="btn" id="bCancel" style="flex:0 0 auto"><svg viewBox="0 0 64 64"><path d="M16 16l32 32M48 16L16 48" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>やめる</button>
       </div>
     </div>
@@ -101,6 +113,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0a3a7a;touch-action:n
   </div>
   <div class="row"><button class="btn" id="mSound">おとを けす</button><button class="btn" id="mAll">ぜんぶ けす</button><button class="btn go" id="mClose">とじる</button></div>
 </div></div>
+<div id="dv"><div class="panel">
+  <div class="stage"><canvas id="dc"></canvas></div>
+  <div class="side">
+    <div class="msg"><h2>えを かこう</h2><p>かおは みぎむきに かいてね</p></div>
+    <div class="swatches" id="sw"></div>
+    <div class="row tools" id="tl"></div>
+    <div class="row"><button class="btn go" id="dOk"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#fff" fill-opacity=".9"/><path d="M18 33l10 10 19-21" stroke="#2faa62" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>かけた！</button>
+    <button class="btn" id="dCancel" style="flex:0 0 auto"><svg viewBox="0 0 64 64"><path d="M16 16l32 32M48 16L16 48" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>やめる</button></div>
+  </div></div></div>
 <div id="busy">ちょっと まってね…</div>
 
 <script>
@@ -196,6 +217,10 @@ function cutout(P,sens){ // sens 0..100（大きいほどうすい色も拾う�
   if(borderFrac>0.6) return {status:'notpaper',info:{borderFrac}};
   const r=Math.max(3,Math.round(Math.max(w,h)*0.008));
   m=morph(morph(m,w,h,r,true),w,h,r,false); // 細い線の切れ目をとじる
+  return finishMask(m,w,h,P);
+}
+function finishMask(m,w,h,P){
+  const N=w*h;
   // 最大のかたまり（8近傍）
   const lab=new Int32Array(N), st=new Int32Array(N); let best=0,bestN=0,nl=0,total=0;
   for(let s=0;s<N;s++){
@@ -568,7 +593,7 @@ function applyCut(){
 }
 function scheduleCut(){cancelAnimationFrame(cur.timer);cur.timer=requestAnimationFrame(applyCut)}
 $('sens').addEventListener('input',scheduleCut);
-function setMode(m){cur.mode=m;$('slWrap').style.display=m==='auto'?'block':'none';$('rowAuto').style.display=m==='auto'?'flex':'none';$('rowDraw').style.display=m==='auto'?'none':'flex'}
+function setMode(m){cur.mode=m;$('retakeL').style.display=m==='drawn'?'none':'';$('bBack').style.display=m==='drawn'?'':'none';$('slWrap').style.display=m==='auto'?'block':'none';$('rowAuto').style.display=m==='auto'?'flex':'none';$('rowDraw').style.display=(m==='draw'||m==='done')?'flex':'none'}
 function drawPhoto(){
   const r=pv.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1), P=cur.P;
   pv.width=Math.max(2,Math.round(r.width*d));pv.height=Math.max(2,Math.round(r.height*d));
@@ -622,6 +647,7 @@ $('bOk').addEventListener('click',async()=>{
   const id=Date.now()+'-'+Math.floor(Math.random()*1e6);
   let data='';try{data=s.toDataURL('image/png')}catch(e){}
   const rec={id,created:Date.now(),data,w:s.width,h:s.height,frac:cur.res.info.frac,away:false};
+  if(cur.mode==='drawn')dReset();
   addFish(s,rec.frac,true,rec); enforceCap(); DB.put(rec);
 });
 $('file').addEventListener('change',e=>{
@@ -637,6 +663,69 @@ $('file').addEventListener('change',e=>{
   img.src=url;
 });
 addEventListener('resize',()=>{if(!ov.classList.contains('on'))return;if(cur.mode==='draw')drawPhoto();else if(cur.sprite&&cur.res&&cur.res.status==='ok')showSprite()});
+
+/* ========== アプリ内でお絵かき ========== */
+const dv=$('dv'), dc=$('dc'), dx=dc.getContext('2d',{willReadFrequently:true});
+const DW=512, DH=384; dc.width=DW;dc.height=DH;
+const inkC=mkCanvas(DW,DH), ix=inkC.getContext('2d',{willReadFrequently:true});
+const COLORS=['#e53935','#fb8c00','#fdd835','#9ccc65','#2e9d4f','#26c6da','#1e6fe0','#283593','#8e44ad','#f48fb1','#8d5a2b','#222222'];
+const SIZES=[4,10,20];
+let dCol=COLORS[0], dSize=1, dErase=false, hist=[], dDown=false, dLast=null;
+function dReset(){dx.fillStyle='#fff';dx.fillRect(0,0,DW,DH);ix.clearRect(0,0,DW,DH);hist=[]}
+dReset();
+function dSync(){
+  document.querySelectorAll('.sw').forEach((b,i)=>b.classList.toggle('sel',!dErase&&COLORS[i]===dCol));
+  document.querySelectorAll('.tsz').forEach((b,i)=>b.classList.toggle('sel',i===dSize));
+  $('tErase').classList.toggle('sel',dErase);
+}
+(function buildTools(){
+  const sw=$('sw'),tl=$('tl');
+  COLORS.forEach(c=>{const b=document.createElement('button');b.className='sw';b.style.background=c;b.setAttribute('aria-label','いろ');
+    b.addEventListener('click',()=>{dCol=c;dErase=false;dSync()});sw.appendChild(b)});
+  [['ほそい',3],['ふつう',7],['ふとい',12]].forEach(([n,r],i)=>{const b=document.createElement('button');b.className='btn tsz';
+    b.innerHTML='<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="'+r+'" fill="#fff"/></svg>'+n;b.addEventListener('click',()=>{dSize=i;dSync()});tl.appendChild(b)});
+  const e=document.createElement('button');e.className='btn';e.id='tErase';
+  e.innerHTML='<svg viewBox="0 0 40 40"><path d="M6 26l14-16 14 12-8 9H14z" fill="#ffb3c1" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>けしごむ';
+  e.addEventListener('click',()=>{dErase=!dErase;dSync()});tl.appendChild(e);
+  const u=document.createElement('button');u.className='btn';
+  u.innerHTML='<svg viewBox="0 0 40 40"><path d="M12 14h14a8 8 0 0 1 0 16H14M12 14l6-6M12 14l6 6" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>もどす';
+  u.addEventListener('click',()=>{const h=hist.pop();if(h){dx.putImageData(h[0],0,0);ix.putImageData(h[1],0,0)}});tl.appendChild(u);
+  dSync();
+})();
+function dPt(e){const r=dc.getBoundingClientRect(),k=Math.min(r.width/DW,r.height/DH),ox=(r.width-DW*k)/2,oy=(r.height-DH*k)/2;
+  return [(e.clientX-r.left-ox)/k,(e.clientY-r.top-oy)/k]}
+function dSeg(a,b){
+  const w=SIZES[dSize]*(dErase?1.8:1);
+  dx.lineCap=dx.lineJoin='round';dx.lineWidth=w;dx.strokeStyle=dErase?'#fff':dCol;
+  dx.beginPath();dx.moveTo(a[0],a[1]);dx.lineTo(b[0],b[1]);dx.stroke();
+  ix.lineCap=ix.lineJoin='round';ix.lineWidth=w;ix.strokeStyle='#000';ix.globalCompositeOperation=dErase?'destination-out':'source-over';
+  ix.beginPath();ix.moveTo(a[0],a[1]);ix.lineTo(b[0],b[1]);ix.stroke();ix.globalCompositeOperation='source-over';
+}
+dc.addEventListener('pointerdown',e=>{
+  e.preventDefault();try{dc.setPointerCapture(e.pointerId)}catch(_){}
+  hist.push([dx.getImageData(0,0,DW,DH),ix.getImageData(0,0,DW,DH)]);if(hist.length>12)hist.shift();
+  dDown=true;dLast=dPt(e);dSeg(dLast,[dLast[0]+0.01,dLast[1]]);
+});
+dc.addEventListener('pointermove',e=>{if(!dDown)return;const q=dPt(e);dSeg(dLast,q);dLast=q});
+['pointerup','pointercancel'].forEach(ev=>dc.addEventListener(ev,()=>{dDown=false}));
+$('draw').addEventListener('click',()=>{dv.querySelector('.msg p').textContent='かおは みぎむきに かいてね';dv.classList.add('on')});
+$('dCancel').addEventListener('click',()=>dv.classList.remove('on'));
+$('dOk').addEventListener('click',()=>{
+  const a=ix.getImageData(0,0,DW,DH).data, m=new Uint8Array(DW*DH);
+  for(let i=0;i<m.length;i++)m[i]=a[i*4+3]>16?1:0;
+  const P={w:DW,h:DH,px:dx.getImageData(0,0,DW,DH).data,canvas:dc};
+  const mm=morph(morph(m,DW,DH,3,true),DW,DH,3,false); // 小さな切れ目をとじる
+  const res=finishMask(mm,DW,DH,P);
+  if(res.status==='none'){$('dv').querySelector('.msg p').textContent='まだ なにも かいてないよ。さかなを かいてね';return}
+  res.status='ok';
+  dv.classList.remove('on');
+  cur={P,res,sprite:buildSprite(res),flip:false,timer:0,mode:'drawn',path:[]};
+  setMode('drawn');
+  $('ngArt').style.display='none';pv.style.display='block';$('rowOk').style.display='flex';
+  $('mt').textContent='このさかなで いい？';$('mp').textContent='むきが ぎゃくなら「はんたいむき」を おしてね';
+  ov.classList.add('on');showSprite();
+});
+$('bBack').addEventListener('click',()=>{ov.classList.remove('on');dv.classList.add('on')});
 
 /* ========== 起動 ========== */
 window.__aq={fishes:()=>fishes,prepare,cutout,buildSprite,addFish,level:()=>lvl,enforceCap,startle};
