@@ -19,5 +19,6 @@
 | [benkyo-no-ayumi/](benkyo-no-ayumi/) | 勉強のあゆみ | — | https://sirorindo.github.io/open/benkyo-no-ayumi/ |
 | [mv-rhythm/](mv-rhythm/) | MV RHYTHM | — | https://sirorindo.github.io/open/mv-rhythm/ |
 | [claude-youtube/](claude-youtube/) | サークルリズム for YouTube | — | https://sirorindo.github.io/open/claude-youtube/ |
+| [gun-survive/](gun-survive/) | ガンサヴァイヴ（つくり中） | — | https://sirorindo.github.io/open/gun-survive/ |
 
 `shots/` はあそびばのカードに使っている画面写真です。
