@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ステージ（解説役キャラ用・試作）</title>
+<style>
+  :root{--bg:#1c1d22;--panel:#26282f;--line:#3a3d47;--fg:#e8e9ee;--dim:#9aa0ad;--acc:#4f8cff;--bad:#ff5d5d;--ok:#5ad08a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,"Hiragino Sans","Yu Gothic",sans-serif}
+  #app{display:flex;gap:16px;padding:12px;min-height:100vh}
+  #view{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px}
+  #frame{height:calc(100vh - 60px);aspect-ratio:9/16;max-width:46vw;position:relative;border:1px solid var(--line);
+    background:repeating-conic-gradient(#555 0 25%,#777 0 50%) 0 0/20px 20px}
+  #frame canvas{width:100%;height:100%;display:block}
+  #drop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;
+    background:rgba(0,0,0,.55);padding:20px;pointer-events:none}
+  #drop.hide{display:none}
+  #panel{flex:1;min-width:320px;max-width:760px;display:flex;flex-direction:column;gap:10px}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+  h2{margin:0 0 6px;font-size:13px;color:var(--dim);font-weight:600}
+  button,select,input[type=text]{font:inherit;color:var(--fg);background:#32353e;border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+  button:hover{border-color:var(--acc)}
+  button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  button.rec{background:#b3303a;border-color:#b3303a}
+  button:disabled{opacity:.4;cursor:default}
+  .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  textarea{width:100%;height:84px;font:inherit;color:var(--fg);background:#16171b;border:1px solid var(--line);border-radius:6px;padding:6px}
+  table{border-collapse:collapse;width:100%;font-size:12px}
+  td,th{border-bottom:1px solid var(--line);padding:2px 6px;text-align:left;vertical-align:top}
+  .bad{color:var(--bad);font-weight:700}.ok{color:var(--ok)}
+  #status{color:var(--dim);font-size:12px;min-height:18px}
+  #parse span{display:inline-block;margin:1px 6px 1px 0;padding:0 6px;border:1px solid var(--line);border-radius:4px}
+  #parse span.bad{border-color:var(--bad)}
+  details summary{cursor:pointer;color:var(--dim);font-size:12px}
+  input[type=range]{vertical-align:middle}
+  .save{display:inline-block;margin:4px 8px 0 0;padding:10px 16px;background:var(--ok);color:#06210f;font-weight:700;border-radius:8px;text-decoration:none}
+  @media (pointer:coarse){button,select,.save{min-height:44px;padding:8px 14px}input[type=range]{width:min(60vw,320px);height:32px}input[type=file]{max-width:100%}}
+  @media (max-width:1000px){#app{flex-direction:column;align-items:center;padding:8px}#view{width:100%}#frame{height:auto;width:min(78vw,46vh);max-width:100%}#panel{width:100%;max-width:100%;min-width:0}}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.3.3/lib/three-vrm.module.js"
+} }
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="view">
+    <div id="frame"><canvas id="cv" width="540" height="960"></canvas>
+      <div id="drop">ここに VRM ファイルをドラッグ＆ドロップ<br>（または右の「VRMを選ぶ」）</div></div>
+    <div id="status">準備中…</div>
+  </div>
+
+  <div id="panel">
+    <section><h2>① キャラ・音声</h2>
+      <div class="row">
+        <label>VRM <input id="fileVrm" type="file"></label>
+        <label>音声（wav/mp3） <input id="fileAudio" type="file" accept="audio/*,.wav,.mp3"></label>
+        <span id="audioInfo" style="color:var(--dim)"></span>
+      </div></section>
+
+    <section><h2>② カメラ・背景</h2>
+      <div class="row" id="camBtns"></div>
+      <div class="row" id="bgBtns" style="margin-top:6px"></div></section>
+
+    <section><h2>③ 動き（押すと1回再生）</h2><div class="row" id="emoteBtns"></div></section>
+
+    <section><h2>④ 表情</h2>
+      <div class="row" id="exprBtns"></div>
+      <div class="row" style="margin-top:6px">強さ <input id="exprStr" type="range" min="0" max="1" step="0.05" value="1"> <span id="exprStrV">1.00</span></div></section>
+
+    <section><h2>⑤ 台本</h2>
+      <textarea id="script" spellcheck="false">てをふる → わらう → うなずく → まつ 1.5 → ゆびさす → おどろく</textarea>
+      <div id="parse" style="margin:4px 0"></div>
+      <div class="row">
+        <button id="btnPlay">▶ 再生</button><button id="btnStop">■ 停止</button>
+        <button id="btnRec">● 録画</button>
+        <button id="btnFrames">1コマずつ書き出し（PNG連番 zip）</button>
+        <select id="optBg" title="書き出し時の背景は上の背景設定を使います" style="display:none"></select>
+      </div>
+      <div id="progress" style="color:var(--dim);font-size:12px;margin-top:4px"></div>
+      <div id="saveArea"></div></section>
+
+    <section><h2>言葉の対応表（「→」「,」「改行」で区切る。数字は秒数／表情は強さ0〜1）</h2>
+      <details open><summary>表を開く／閉じる</summary><table id="vocab"></table></details></section>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+
+const $ = id => document.getElementById(id);
+const D = Math.PI / 180;
+const OUT_W = 1080, OUT_H = 1920, PREVIEW_W = 540, PREVIEW_H = 960, FPS = 30;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/* ───────── three.js 基本構成 ───────── */
+const canvas = $('cv');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(PREVIEW_W, PREVIEW_H, false);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, OUT_W / OUT_H, 0.05, 50);
+const light = new THREE.DirectionalLight(0xffffff, Math.PI);
+light.position.set(0.6, 1, 1).normalize();
+scene.add(light);
+scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+
+function setOutputSize(w, h) { renderer.setSize(w, h, false); }
+
+/* 背景 */
+const BGS = { green: ['グリーンバック', 0x00ff00, 1], clear: ['透明', 0x000000, 0], white: ['白', 0xffffff, 1] };
+let bgKey = 'green';
+function applyBg() { const [, c, a] = BGS[bgKey]; renderer.setClearColor(c, a); }
+
+/* ───────── VRM 読み込み ───────── */
+let vrm = null, nodes = {}, baseHips = null, shots = {};
+const BONES = ['hips','spine','chest','upperChest','neck','head','leftShoulder','rightShoulder','leftUpperArm','rightUpperArm',
+  'leftLowerArm','rightLowerArm','leftHand','rightHand','leftUpperLeg','rightUpperLeg','leftLowerLeg','rightLowerLeg','leftFoot','rightFoot',
+  ...['left','right'].flatMap(s => ['Thumb','Index','Middle','Ring','Little'].flatMap(f =>
+      (f === 'Thumb' ? ['Metacarpal','Proximal','Distal'] : ['Proximal','Intermediate','Distal']).map(p => s + f + p)))];
+const ARM_BONES = /(UpperArm|LowerArm|Hand)$/;
+const eulerOrder = n => ARM_BONES.test(n) ? 'YZX' : 'XYZ';
+
+async function loadVrmFromFile(file) {
+  setStatus('VRM 読み込み中… ' + file.name);
+  const url = URL.createObjectURL(file);
+  try {
+    const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    const isGlb = String.fromCharCode(...head) === 'glTF';
+    if (!isGlb || !/\.(vrm|glb)$/i.test(file.name)) throw new Error('VRM ファイル（.vrm）を選んでください');
+    const loader = new GLTFLoader();
+    loader.register(p => new VRMLoaderPlugin(p));
+    const gltf = await loader.loadAsync(url);
+    const v = gltf.userData.vrm;
+    if (!v) throw new Error('VRM として読めませんでした');
+    if (vrm) { scene.remove(vrm.scene); VRMUtils.deepDispose(vrm.scene); }
+    VRMUtils.removeUnnecessaryVertices(gltf.scene);
+    VRMUtils.rotateVRM0(v);
+    v.scene.traverse(o => { o.frustumCulled = false; });
+    vrm = v; scene.add(vrm.scene);
+    nodes = {};
+    for (const n of BONES) { const b = vrm.humanoid.getNormalizedBoneNode(n); if (b) nodes[n] = b; }
+    baseHips = nodes.hips.position.clone();
+    if (vrm.lookAt) vrm.lookAt.target = camera;
+    vrm.scene.updateMatrixWorld(true);
+    computeShots();
+    applyShot(shotKey);
+    vrm.update(0); vrm.springBoneManager?.reset();
+    $('drop').classList.add('hide');
+    setStatus('読み込み完了: ' + file.name);
+    window.__vrmLoaded = true;
+  } catch (e) {
+    console.error(e); setStatus('読み込み失敗: ' + e.message, true);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* カメラ位置（キャラの大きさから自動計算） */
+let shotKey = 'full';
+const SHOT_NAMES = { full: '正面全身', bust: 'バストアップ', face: '顔' };
+function computeShots() {
+  const box = new THREE.Box3().setFromObject(vrm.scene);
+  const H = box.max.y - box.min.y;
+  const head = new THREE.Vector3(); vrm.humanoid.getRawBoneNode('head').getWorldPosition(head);
+  const cx = (box.min.x + box.max.x) / 2;
+  const mk = (cy, visH) => ({ cy, dist: (visH / 2) / Math.tan(camera.fov * D / 2), cx });
+  shots = {
+    full: mk(box.min.y + H * 0.5, H * 1.16),
+    bust: mk(head.y - 0.02 * H, H * 0.38),
+    face: mk(head.y + 0.055 * H, H * 0.26),
+  };
+}
+function applyShot(k) {
+  shotKey = k;
+  const s = shots[k]; if (!s) return;
+  camera.position.set(s.cx, s.cy, s.dist); camera.lookAt(s.cx, s.cy, 0);
+  document.querySelectorAll('#camBtns button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+}
+
+/* ───────── ポーズ定義（ボーンの角度をコードで計算） ─────────
+   腕は Euler 順 YZX。左腕(+X側)の値を書き、右腕は mir() で鏡写し。
+   A(elev, swing, twist): elev=腕の上げ下げ(0=真横, -90=真下), swing=前に振る角度 */
+const A = (elev, swing = 0, twist = 0) => [twist * D, -swing * D, elev * D];
+const mir = a => [a[0], -a[1], -a[2]];
+const E = (x = 0, y = 0, z = 0) => [x * D, y * D, z * D];
+const both = (bones, name, L) => { bones['left' + name] = L; bones['right' + name] = mir(L); };
+
+function curl(bones, side, fingers, amt = 1) {   // 指を曲げる（左の符号。右は鏡写し）
+  const sg = side === 'left' ? 1 : -1;
+  for (const f of fingers) {
+    bones[side + f + 'Proximal'] = [0, 0, -sg * 1.2 * amt];
+    bones[side + f + 'Intermediate'] = [0, 0, -sg * 1.4 * amt];
+    bones[side + f + 'Distal'] = [0, 0, -sg * 0.9 * amt];
+  }
+}
+const FOUR = ['Index', 'Middle', 'Ring', 'Little'];
+
+/* 待機ポーズ（腕を下ろした自然な立ち姿）。呼吸・まばたき・ゆれを足す */
+function idlePose(t) {
+  const b = {};
+  both(b, 'UpperArm', A(-68, 6, 0));
+  both(b, 'LowerArm', [0, -14 * D, 0]);
+  both(b, 'Hand', [0, 0, -4 * D]);
+  both(b, 'Shoulder', [0, 0, -3 * D]);
+  both(b, 'UpperLeg', [0, 0, -2 * D]);
+  for (const s of ['left', 'right']) curl(b, s, FOUR, 0.18);
+  const br = Math.sin(t * Math.PI * 2 / 4);            // 呼吸 4秒周期
+  b.chest = [br * 0.020, 0, 0];
+  b.upperChest = [br * 0.012, 0, 0];
+  b.spine = [-br * 0.006 + 0.02, 0, Math.sin(t * 0.37) * 0.010];
+  b.neck = [-br * 0.008, Math.sin(t * 0.5) * 0.03, 0];
+  b.head = [Math.sin(t * 0.43) * 0.015, Math.sin(t * 0.31 + 1) * 0.04, 0];
+  b.leftShoulder[2] += br * 0.008; b.rightShoulder[2] -= br * 0.008;
+  return b;
+}
+
+/* まばたき：数秒おき（乱数ではなく決まった並びなので書き出しでも同じ結果） */
+const blinkTimes = [1.2];
+const hash = k => { const s = Math.sin(k * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+function blinkAt(t) {
+  while (blinkTimes[blinkTimes.length - 1] < t + 10) blinkTimes.push(blinkTimes.at(-1) + 2.4 + 2.6 * hash(blinkTimes.length));
+  for (let i = blinkTimes.length - 1; i >= 0; i--) {
+    if (blinkTimes[i] <= t) { const u = (t - blinkTimes[i]) / 0.2; return u >= 1 ? 0 : 1 - Math.abs(2 * u - 1); }
+  }
+  return 0;
+}
+
+/* 動き10種。u=開始からの秒、d=長さ。bones=この瞬間の目標角度（待機との差を weight で混ぜる） */
+const tri = (u, a, b) => u <= a ? 0 : u >= b ? 0 : 1 - Math.abs(2 * (u - a) / (b - a) - 1);
+const EMOTES = {
+  wave: { name: 'てをふる', d: 2.4, ramp: 0.3, f(u) {
+    const o = Math.sin(u * Math.PI * 2 * 2.2), bn = {};
+    bn.rightUpperArm = mir(A(-22, 12, 0));
+    bn.rightLowerArm = mir([0, 0, (95 + 16 * o) * D]);
+    bn.rightHand = mir([0, 0, 10 * o * D]);
+    bn.head = E(0, -4, -6); bn.spine = E(0, 0, 2);
+    return { bones: bn };
+  } },
+  nod: { name: 'うなずく', d: 1.2, ramp: 0.12, f(u) {
+    const k = 0.5 - 0.5 * Math.cos(u / 0.6 * Math.PI * 2);
+    return { bones: { head: [0.30 * k, 0, 0], neck: [0.12 * k, 0, 0], chest: [0.03 * k, 0, 0] } };
+  } },
+  tilt: { name: 'くびをかしげる', d: 1.5, ramp: 0.35, f() {
+    return { bones: { head: E(2, 0, 17), neck: E(0, 0, 7), spine: E(0, 0, -2) } };
+  } },
+  bow: { name: 'おじぎ', d: 2.2, ramp: 0.7, f() {
+    const bn = { spine: E(14, 0, 0), chest: E(12, 0, 0), upperChest: E(5, 0, 0), neck: E(6, 0, 0), head: E(8, 0, 0) };
+    both(bn, 'UpperArm', A(-64, 16, 0)); both(bn, 'LowerArm', E(0, -22, 0)); both(bn, 'Hand', E(0, 0, -4));
+    return { bones: bn };
+  } },
+  point: { name: 'ゆびさす', d: 2.0, ramp: 0.3, f(u) {
+    const bn = {}, p = Math.sin(u * 9) * 0.04;
+    bn.rightUpperArm = mir(A(-6, 78 + p * 30, 0));
+    bn.rightLowerArm = mir(E(0, -6, 0));
+    bn.rightHand = mir(E(0, 0, 0));
+    curl(bn, 'right', ['Middle', 'Ring', 'Little'], 1);
+    curl(bn, 'right', ['Index'], 0);
+    bn.head = E(0, -6, 0); bn.spine = E(0, -4, 0);
+    return { bones: bn };
+  } },
+  clap: { name: 'はくしゅ', d: 2.0, ramp: 0.3, f(u) {
+    const k = 0.5 - 0.5 * Math.cos(u * Math.PI * 2 * 3);   // 3回/秒
+    const bn = {};
+    both(bn, 'UpperArm', A(-52, 38, 0));
+    both(bn, 'LowerArm', [0, -(92) * D, (16 - 12 * k) * D]);
+    both(bn, 'Hand', E(0, 0, 0));
+    bn.head = E(3, 0, 0);
+    return { bones: bn, expr: { happy: 0.6 } };
+  } },
+  jump: { name: 'ジャンプ', d: 1.1, ramp: 0.02, f(u) {
+    const crouch = u < 0.25 ? smooth(u / 0.25) : u > 0.85 ? smooth((1.0 - u) / 0.15) : 0;
+    const air = u > 0.25 && u < 0.85 ? Math.sin((u - 0.25) / 0.6 * Math.PI) : 0;
+    const bn = {};
+    const c = Math.max(crouch, 0) * 1, up = air;
+    both(bn, 'UpperLeg', E(-30 * c + -8 * up, 0, 0)); both(bn, 'LowerLeg', E(50 * c + 12 * up, 0, 0)); both(bn, 'Foot', E(-20 * c, 0, 0));
+    bn.spine = E(8 * c - 4 * up, 0, 0); bn.chest = E(5 * c, 0, 0);
+    const armUp = smooth((u - 0.2) / 0.15) * (1 - smooth((u - 0.85) / 0.15));
+    both(bn, 'UpperArm', A(lerp(-68, 70, armUp) - 10 * c * 0, lerp(6, 10, armUp) + 18 * c, 0));
+    both(bn, 'LowerArm', E(0, lerp(-14, -10, armUp), 0));
+    bn.head = E(-6 * up, 0, 0);
+    return { bones: bn, hipsY: 0.20 * air - 0.17 * c * (1) * 0.5, expr: { happy: 0.5 * up } };
+  } },
+  surprise: { name: 'おどろく', d: 1.6, ramp: 0.10, f(u) {
+    const sh = u < 0.5 ? 0 : Math.sin(u * 40) * 0.01;
+    const bn = { spine: E(-9 + sh * 40, 0, 0), chest: E(-8, 0, 0), upperChest: E(-4, 0, 0), neck: E(-6, 0, 0), head: E(-10, 0, 0), hips: E(0, 0, 0) };
+    both(bn, 'UpperArm', A(-45, 30, 0)); both(bn, 'LowerArm', [0, -88 * D, 8 * D]); both(bn, 'Hand', E(0, -10, 0));
+    both(bn, 'Shoulder', E(0, 0, 8));
+    return { bones: bn, hipsZ: -0.05, expr: { surprised: 1 } };
+  } },
+  arms: { name: 'うでぐみ', d: 2.5, ramp: 0.45, f() {
+    const bn = {};
+    both(bn, 'UpperArm', A(-52, 30, 25)); both(bn, 'LowerArm', [0, -118 * D, 18 * D]); both(bn, 'Hand', E(0, 0, 0));
+    bn.head = E(3, 0, 0);
+    return { bones: bn };
+  } },
+  guts: { name: 'ガッツポーズ', d: 1.6, ramp: 0.18, f(u) {
+    const pump = Math.sin(u * Math.PI * 2 * 1.6) ;
+    const bn = {};
+    bn.rightUpperArm = mir(A(-30, 22, 0));
+    bn.rightLowerArm = mir([0, -(70) * D, (78 + 10 * pump) * D]);
+    bn.rightHand = mir(E(0, 0, 0));
+    curl(bn, 'right', FOUR, 1); bn['rightThumbProximal'] = mir([0, 0, -0.6]);
+    bn.spine = E(4 + 3 * pump, -6, 0); bn.head = E(-4, -4, 0);
+    return { bones: bn, expr: { happy: 0.8 } };
+  } },
+};
+const EMOTE_KEYS = Object.keys(EMOTES);
+
+/* ───────── 台本の言葉 ───────── */
+const EXPR_KEYS = ['happy', 'angry', 'sad', 'relaxed', 'surprised', 'blink'];
+const EMO_EXCL = ['happy', 'angry', 'sad', 'relaxed', 'surprised'];
+const EXPR_LABEL = { happy: 'わらう', angry: 'おこる', sad: 'かなしむ', relaxed: 'リラックス', surprised: 'びっくり', blink: 'まばたき（目を閉じる）' };
+const VOCAB = [
+  // [種類, 代表の言葉, キー, 別名]
+  ...['wave','nod','tilt','bow','point','clap','jump','surprise','arms','guts'].map(k => ['動き', EMOTES[k].name, k, ({
+    wave: ['手を振る','てふる','バイバイ','あいさつ'], nod: ['頷く','うなづく','うん'], tilt: ['首をかしげる','かしげる','はてな'],
+    bow: ['お辞儀','礼'], point: ['指さす','ゆびさし','指差す','ゆびさす（右）'], clap: ['拍手','ぱちぱち'], jump: ['跳ぶ','ジャンプする','とぶ'],
+    surprise: ['驚く','のけぞる','びっくりする'], arms: ['腕組み','腕を組む','うでをくむ'], guts: ['ガッツ','がっつ','ガッツポーズ'] })[k]]),
+  ['表情', 'わらう', 'expr:happy', ['笑う','うれしい','えがお','happy']],
+  ['表情', 'おこる', 'expr:angry', ['怒る','いかり','angry']],
+  ['表情', 'かなしむ', 'expr:sad', ['悲しい','かなしい','sad']],
+  ['表情', 'リラックス', 'expr:relaxed', ['ほっとする','のんびり','relaxed']],
+  ['表情', 'びっくり', 'expr:surprised', ['surprised']],
+  ['表情', 'まばたき', 'expr:blink', ['blink','目を閉じる']],
+  ['表情', 'ふつう', 'expr:neutral', ['真顔','まがお','neutral','もどす']],
+  ['カメラ', 'ぜんしん', 'cam:full', ['全身','全身カメラ']],
+  ['カメラ', 'バスト', 'cam:bust', ['バストアップ','ばすと']],
+  ['カメラ', 'かお', 'cam:face', ['顔','アップ']],
+  ['間', 'まつ', 'wait', ['待つ','ま','ポーズ','休む']],
+];
+const norm = s => s.normalize('NFKC').replace(/\s+/g, '').toLowerCase()
+  .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const DICT = new Map();
+for (const [kind, w, key, al] of VOCAB) for (const x of [w, ...al]) DICT.set(norm(x), { kind, key });
+
+function parseScript(text) {
+  const items = [];
+  const toks = text.split(/\s*(?:→|->|=>|＞|>|,|、|，|;|；|\n)\s*/).map(s => s.trim()).filter(Boolean);
+  for (const raw of toks) {
+    const m = raw.normalize('NFKC').match(/^(.*?)\s*([0-9]+(?:\.[0-9]+)?|\.[0-9]+)?\s*秒?$/);
+    const word = (m ? m[1] : raw).trim(), num = m && m[2] !== undefined ? parseFloat(m[2]) : null;
+    const hit = DICT.get(norm(word));
+    if (!hit || !word) items.push({ raw, ok: false });
+    else items.push({ raw, ok: true, kind: hit.kind, key: hit.key, num });
+  }
+  return items;
+}
+
+/* 台本 → タイムライン */
+function compile(items) {
+  const segs = [], exprEv = {}, camEv = [];
+  for (const k of EXPR_KEYS) exprEv[k] = [[0, 0]];
+  let t = 0;
+  for (const it of items) {
+    if (!it.ok) continue;
+    if (it.kind === '動き') {
+      const e = EMOTES[it.key], d = it.num && it.num > 0.2 ? it.num : e.d;
+      segs.push({ key: it.key, start: t, dur: d }); t += d;
+    } else if (it.kind === '間') { t += it.num ?? 1; }
+    else if (it.kind === '表情') {
+      const [, name] = it.key.split(':'), v = it.num !== null ? clamp(it.num) : 1;
+      if (name === 'neutral') for (const k of EXPR_KEYS) exprEv[k].push([t, 0]);
+      else { if (EMO_EXCL.includes(name)) for (const k of EMO_EXCL) if (k !== name) exprEv[k].push([t, 0]); exprEv[name].push([t, v]); }
+    } else if (it.kind === 'カメラ') camEv.push([t, it.key.split(':')[1]]);
+  }
+  return { segs, exprEv, camEv, end: t };
+}
+function exprAt(tl, ts) {
+  const out = {};
+  for (const k of EXPR_KEYS) {
+    const ev = tl.exprEv[k]; let i = ev.length - 1; while (i > 0 && ev[i][0] > ts) i--;
+    const prev = i > 0 ? ev[i - 1][1] : 0;
+    out[k] = lerp(prev, ev[i][1], smooth((ts - ev[i][0]) / 0.25));
+  }
+  return out;
+}
+
+/* ───────── 音声と口パク ───────── */
+let actx = null, audioBuf = null, audioEnv = null;
+const ENV_HZ = 60;
+async function loadAudio(file) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    audioBuf = await actx.decodeAudioData(await file.arrayBuffer());
+    const ch = audioBuf.getChannelData(0), sr = audioBuf.sampleRate, win = Math.round(sr / 30), n = Math.ceil(audioBuf.duration * ENV_HZ);
+    const rms = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const c = Math.round(i / ENV_HZ * sr); let s = 0, cnt = 0;
+      for (let j = Math.max(0, c - win / 2); j < Math.min(ch.length, c + win / 2); j += 2) { s += ch[j] * ch[j]; cnt++; }
+      rms[i] = cnt ? Math.sqrt(s / cnt) : 0;
+    }
+    const sorted = Array.from(rms).filter(v => v > 1e-4).sort((a, b) => a - b);
+    const ref = sorted.length ? sorted[Math.floor(sorted.length * 0.9)] : 1;
+    audioEnv = rms.map(v => v < ref * 0.12 ? 0 : clamp(v / ref) ** 0.75);
+    $('audioInfo').textContent = `${file.name}（${audioBuf.duration.toFixed(1)}秒）`;
+    setStatus('音声を読み込みました');
+  } catch (e) { audioBuf = null; audioEnv = null; setStatus('音声を読めませんでした: ' + e.message, true); }
+}
+function mouthAt(ts) {
+  if (!audioEnv || ts < 0) return 0;
+  const x = ts * ENV_HZ, i = Math.floor(x), f = x - i;
+  if (i >= audioEnv.length - 1) return 0;
+  return lerp(audioEnv[i], audioEnv[i + 1], f) * 0.95;
+}
+
+/* ───────── 1フレームの状態を時刻から計算（書き出しでも同じ関数を使う） ───────── */
+let manualExpr = { name: null, v: 1 };          // ボタンで選んだ表情
+let play = null;                                // {start, tl, end, audioNode}
+const tmpE = new THREE.Euler();
+const lastApplied = {};                          // テスト用：直近に適用した角度
+
+function evaluate(t, ts, tl) {
+  // t=時計の時刻（呼吸・まばたき用）, ts=台本の時刻（null なら台本なし）
+  const base = idlePose(t), pose = {};
+  for (const k in base) pose[k] = base[k].slice();
+  let hipsY = 0, hipsZ = 0, exprOver = {}, shot = null;
+  if (tl && ts !== null) {
+    for (const sg of tl.segs) {
+      const u = ts - sg.start; if (u < 0 || u > sg.dur) continue;
+      const e = EMOTES[sg.key], r = e.ramp, w = smooth(u / r) * smooth((sg.dur - u) / r);
+      const r_ = e.f(u * (e.d / sg.dur), sg.dur);
+      for (const [n, tgt] of Object.entries(r_.bones)) {
+        const cur = pose[n] || [0, 0, 0];
+        pose[n] = [lerp(cur[0], tgt[0], w), lerp(cur[1], tgt[1], w), lerp(cur[2], tgt[2], w)];
+      }
+      hipsY += (r_.hipsY || 0) * (sg.key === 'jump' ? 1 : w); hipsZ += (r_.hipsZ || 0) * w;
+      if (r_.expr) for (const [k, v] of Object.entries(r_.expr)) exprOver[k] = Math.max(exprOver[k] || 0, v * (sg.key === 'jump' ? 1 : w));
+    }
+    for (const [ct, ck] of tl.camEv) if (ct <= ts) shot = ck;
+  }
+  const ex = {};
+  for (const k of EXPR_KEYS) ex[k] = 0;
+  if (tl && ts !== null) Object.assign(ex, exprAt(tl, ts));
+  else if (manualExpr.name) ex[manualExpr.name] = manualExpr.v;
+  for (const k in exprOver) ex[k] = Math.max(ex[k], exprOver[k]);
+  ex.blink = Math.max(ex.blink, blinkAt(t));
+  ex.aa = ts !== null ? mouthAt(ts) : 0;
+  return { pose, hipsY, hipsZ, ex, shot };
+}
+
+function applyState(st) {
+  if (!vrm) return;
+  for (const n in nodes) {
+    const a = st.pose[n] || [0, 0, 0];
+    nodes[n].quaternion.setFromEuler(tmpE.set(a[0], a[1], a[2], eulerOrder(n)));
+    lastApplied[n] = a;
+  }
+  nodes.hips.position.set(baseHips.x, baseHips.y + st.hipsY, baseHips.z + st.hipsZ);
+  const em = vrm.expressionManager;
+  if (em) for (const k of [...EXPR_KEYS, 'aa']) em.setValue(k, clamp(st.ex[k] ?? 0));
+  lastApplied.ex = st.ex;
+}
+
+/* ───────── 描画ループ ───────── */
+let exporting = false, paused = false, lastTick = performance.now() / 1000, shotUI = 'full';
+const clock = () => performance.now() / 1000;
+function frame() {
+  requestAnimationFrame(frame);
+  if (exporting || paused) return;
+  const now = clock(), dt = Math.min(0.1, now - lastTick); lastTick = now;
+  let ts = null, tl = null;
+  if (play) {
+    ts = now - play.start; tl = play.tl;
+    if (ts > play.end) { stopPlay(true); ts = null; tl = null; }
+  }
+  const st = evaluate(now, ts, tl);
+  if (play && st.shot && st.shot !== shotKey) applyShot(st.shot);
+  applyState(st);
+  if (vrm) vrm.update(dt);
+  renderer.render(scene, camera);
+}
+
+/* ───────── 再生 ───────── */
+function currentTimeline() {
+  const items = parseScript($('script').value), tl = compile(items);
+  tl.end = Math.max(tl.end, audioBuf ? audioBuf.duration : 0) + 0.4;
+  return tl;
+}
+function startPlay(tl, opts = {}) {
+  stopPlay(false);
+  play = { start: clock() + 0.05, tl, end: tl.end, audioNode: null };
+  shotUI = shotKey;
+  if (audioBuf) {
+    actx.resume();
+    const src = actx.createBufferSource(); src.buffer = audioBuf;
+    src.connect(actx.destination); if (opts.audioDest) src.connect(opts.audioDest);
+    src.start(actx.currentTime + 0.05); play.audioNode = src;
+  }
+}
+function stopPlay(finished) {
+  if (play?.audioNode) { try { play.audioNode.stop(); } catch (e) {} }
+  const was = play; play = null;
+  if (was) { applyShot(shotUI); if (finished) setStatus('再生完了'); if (finished && recorder) finishRecording(); }
+}
+function playEmoteNow(key) {
+  const items = [{ ok: true, kind: '動き', key, num: null }];
+  const tl = compile(items); tl.end += 0.3;
+  const saved = audioBuf; audioBuf = null; startPlay(tl); audioBuf = saved;
+}
+
+/* ───────── 録画（webm・リアルタイム） ───────── */
+let recorder = null, recChunks = [], recStream = null;
+const REC_MIMES = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4'];
+function pickMime() {
+  if (typeof MediaRecorder === 'undefined' || typeof canvas.captureStream !== 'function') return null;
+  for (const m of REC_MIMES) if (MediaRecorder.isTypeSupported(m)) return m;
+  return null;
+}
+const extOf = m => /mp4/.test(m) ? 'mp4' : 'webm';
+function startRecording() {
+  if (!vrm) return setStatus('先に VRM を読み込んでください', true);
+  if (recorder) return;
+  const mime = pickMime();
+  if (!mime) return setStatus('この端末では録画できません。1コマずつ書き出しを使ってください', true);
+  const tl = currentTimeline();
+  setOutputSize(OUT_W, OUT_H);
+  recStream = canvas.captureStream(FPS);
+  let dest = null;
+  if (audioBuf) { actx.resume(); dest = actx.createMediaStreamDestination(); dest.stream.getAudioTracks().forEach(tr => recStream.addTrack(tr)); }
+  recorder = new MediaRecorder(recStream, { mimeType: mime, videoBitsPerSecond: 8e6 });
+  recChunks = [];
+  recorder.ondataavailable = e => { if (e.data.size) recChunks.push(e.data); };
+  recorder.onstop = () => {
+    const blob = new Blob(recChunks, { type: mime.split(';')[0] });
+    saveBlob(blob, 'stage-' + stamp() + '.' + extOf(mime));
+    window.__lastRecBytes = blob.size;
+    recorder = null; setOutputSize(PREVIEW_W, PREVIEW_H);
+    $('btnRec').classList.remove('rec'); $('btnRec').textContent = '● 録画';
+    setStatus(`録画を保存しました（${extOf(mime)}、${(blob.size / 1e6).toFixed(1)} MB）。保存されないときは下の「保存」を押してください。透明背景は崩れやすいので、透明が要るときは PNG 連番を使ってください`);
+  };
+  recorder.start(250);
+  $('btnRec').classList.add('rec'); $('btnRec').textContent = '■ 録画中…（自動で止まります）';
+  startPlay(tl, { audioDest: dest });
+  setStatus('録画中… 台本の長さ ' + tl.end.toFixed(1) + ' 秒');
+}
+function finishRecording() { if (recorder && recorder.state !== 'inactive') recorder.stop(); }
+
+/* ───────── 1コマずつ書き出し（PNG連番 → zip, 圧縮なし） ───────── */
+if (!pickMime()) { $('btnRec').title = 'この端末では録画できません'; }
+const crcTable = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = crcTable[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+function makeZip(files) {   // files: [{name, blob, crc, size}]
+  const enc = new TextEncoder(), parts = [], central = [], d = new Date();
+  const dosT = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const dosD = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  let off = 0;
+  for (const f of files) {
+    const nm = enc.encode(f.name), h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, dosT, true); h.setUint16(12, dosD, true); h.setUint32(14, f.crc, true); h.setUint32(18, f.size, true);
+    h.setUint32(22, f.size, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+    parts.push(h.buffer, nm, f.blob);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, dosT, true); c.setUint16(14, dosD, true); c.setUint32(16, f.crc, true); c.setUint32(20, f.size, true);
+    c.setUint32(24, f.size, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    central.push(c.buffer, nm);
+    off += 30 + nm.length + f.size;
+  }
+  let csize = 0; for (const p of central) csize += p.byteLength;
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, csize, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, e.buffer], { type: 'application/zip' });
+}
+async function exportFrames() {
+  if (!vrm) return setStatus('先に VRM を読み込んでください', true);
+  if (exporting || recorder) return;
+  const tl = currentTimeline(), N = Math.ceil(tl.end * FPS);
+  exporting = true; stopPlay(false); setOutputSize(OUT_W, OUT_H);
+  ['btnPlay', 'btnRec', 'btnFrames'].forEach(i => $(i).disabled = true);
+  const files = [], uiShot = shotKey, t0 = 100;       // 時計は 100 秒から（毎回同じ）
+  try {
+    vrm.springBoneManager?.reset();
+    for (let i = 0; i < N; i++) {
+      const ts = i / FPS, st = evaluate(t0 + ts, ts, tl);
+      applyShot(st.shot || uiShot);
+      applyState(st); vrm.update(1 / FPS); renderer.render(scene, camera);
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      const crc = crc32(new Uint8Array(await blob.arrayBuffer()));
+      files.push({ name: `frame_${String(i).padStart(5, '0')}.png`, blob, crc, size: blob.size });
+      $('progress').textContent = `書き出し中 ${i + 1} / ${N} コマ`;
+      if (i % 5 === 0) await new Promise(r => setTimeout(r));
+    }
+    const zip = makeZip(files);
+    saveBlob(zip, `stage-frames-${stamp()}.zip`);
+    window.__lastZip = { frames: N, bytes: zip.size };
+    $('progress').textContent = `完了：${N} コマ（${(zip.size / 1e6).toFixed(1)} MB）。ffmpeg -framerate 30 -i frame_%05d.png … で動画にできます`;
+  } catch (e) { console.error(e); $('progress').textContent = '失敗: ' + e.message; }
+  finally {
+    exporting = false; applyShot(uiShot); setOutputSize(PREVIEW_W, PREVIEW_H); lastTick = clock();
+    ['btnPlay', 'btnRec', 'btnFrames'].forEach(i => $(i).disabled = false);
+  }
+}
+function saveBlob(blob, name) {
+  // 自動保存を試す。Safari は時間のかかった処理のあとの自動保存を止めることがあるので、押せる「保存」ボタンも必ず出す
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name; a.textContent = '⬇ 保存：' + name + '（' + (blob.size / 1e6).toFixed(1) + ' MB）'; a.className = 'save';
+  const box = $('saveArea'); while (box.children.length > 3) box.firstChild.remove();
+  box.appendChild(a);
+  try { const b = a.cloneNode(); b.style.display = 'none'; document.body.appendChild(b); b.click(); b.remove(); } catch (e) {}
+}
+const stamp = () => new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+
+/* ───────── 画面（ボタン類） ───────── */
+function setStatus(msg, bad) { const s = $('status'); s.textContent = msg; s.style.color = bad ? 'var(--bad)' : ''; }
+for (const k of Object.keys(SHOT_NAMES)) {
+  const b = document.createElement('button'); b.textContent = SHOT_NAMES[k]; b.dataset.k = k; b.onclick = () => applyShot(k); $('camBtns').appendChild(b);
+}
+for (const k of Object.keys(BGS)) {
+  const b = document.createElement('button'); b.textContent = BGS[k][0]; b.dataset.k = k;
+  b.onclick = () => { bgKey = k; applyBg(); document.querySelectorAll('#bgBtns button').forEach(x => x.classList.toggle('on', x === b)); };
+  if (k === bgKey) b.classList.add('on'); $('bgBtns').appendChild(b);
+}
+for (const k of EMOTE_KEYS) {
+  const b = document.createElement('button'); b.textContent = EMOTES[k].name; b.dataset.k = k;
+  b.onclick = () => playEmoteNow(k); $('emoteBtns').appendChild(b);
+}
+for (const k of EXPR_KEYS) {
+  const b = document.createElement('button'); b.textContent = EXPR_LABEL[k]; b.dataset.k = k;
+  b.onclick = () => { manualExpr = { name: k, v: +$('exprStr').value }; markExpr(); };
+  $('exprBtns').appendChild(b);
+}
+{ const b = document.createElement('button'); b.textContent = 'ふつう'; b.dataset.k = 'none'; b.onclick = () => { manualExpr = { name: null, v: 1 }; markExpr(); }; $('exprBtns').appendChild(b); }
+function markExpr() { document.querySelectorAll('#exprBtns button').forEach(b => b.classList.toggle('on', b.dataset.k === (manualExpr.name || 'none'))); }
+$('exprStr').oninput = () => { $('exprStrV').textContent = (+$('exprStr').value).toFixed(2); if (manualExpr.name) manualExpr.v = +$('exprStr').value; };
+markExpr();
+
+$('btnPlay').onclick = () => { if (!vrm) return setStatus('先に VRM を読み込んでください', true); const tl = currentTimeline(); startPlay(tl); setStatus('再生中（' + tl.end.toFixed(1) + ' 秒）'); };
+$('btnStop').onclick = () => { if (recorder) finishRecording(); stopPlay(false); setStatus('停止'); };
+if (!pickMime()) $('btnRec').textContent = '● 録画（この端末では使えません）';
+$('btnRec').onclick = () => { if (recorder) { finishRecording(); stopPlay(false); } else startRecording(); };
+$('btnFrames').onclick = exportFrames;
+
+function renderParse() {
+  const items = parseScript($('script').value), box = $('parse'); box.textContent = '';
+  for (const it of items) {
+    const s = document.createElement('span');
+    s.className = it.ok ? 'ok' : 'bad';
+    s.textContent = it.ok ? it.raw : it.raw + '（知らない言葉 → 飛ばします）';
+    box.appendChild(s);
+  }
+}
+$('script').addEventListener('input', renderParse); renderParse();
+
+{ // 対応表
+  const t = $('vocab'); t.innerHTML = '<tr><th>種類</th><th>言葉</th><th>内容 / 別の言い方</th></tr>';
+  const desc = { 'expr:happy': 'happy', 'expr:angry': 'angry', 'expr:sad': 'sad', 'expr:relaxed': 'relaxed', 'expr:surprised': 'surprised', 'expr:blink': 'blink', 'expr:neutral': '表情をすべて戻す',
+    'cam:full': '正面全身', 'cam:bust': 'バストアップ', 'cam:face': '顔', wait: '秒数を後ろに（例: まつ 1.5）' };
+  for (const [kind, w, key, al] of VOCAB) {
+    const tr = document.createElement('tr');
+    const inner = EMOTES[key] ? `${EMOTES[key].d}秒の動き` : (desc[key] || '');
+    for (const x of [kind, w, inner + '　/　' + al.join('・')]) { const td = document.createElement('td'); td.textContent = x; tr.appendChild(td); }
+    t.appendChild(tr);
+  }
+}
+
+$('fileVrm').onchange = e => e.target.files[0] && loadVrmFromFile(e.target.files[0]);
+$('fileAudio').onchange = e => e.target.files[0] && loadAudio(e.target.files[0]);
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => {
+  e.preventDefault();
+  for (const f of e.dataTransfer.files) {
+    if (/\.(vrm|glb)$/i.test(f.name)) loadVrmFromFile(f); else if (/\.(wav|mp3|m4a|ogg)$/i.test(f.name) || f.type.startsWith('audio/')) loadAudio(f);
+  }
+});
+addEventListener('error', e => setStatus('エラー: ' + e.message, true));
+
+applyBg();
+setStatus('VRM を読み込んでください');
+
+/* テスト・調整用の入口（画面操作には不要） */
+window.stage = {
+  ready: true, THREE, pause(v = true) { paused = v; }, parseScript, compile, EMOTES,
+  get vrm() { return vrm; },
+  /* 時刻 ts の状態を作って1枚描く。台本を渡すとその台本で */
+  seek(ts, scriptText, clockT = 100) {
+    const tl = compile(parseScript(scriptText ?? $('script').value));
+    const st = evaluate(clockT + ts, scriptText === null ? null : ts, scriptText === null ? null : tl);
+    applyShot(st.shot || shotKey); applyState(st); vrm.update(0); renderer.render(scene, camera);
+    return { ex: st.ex, hipsY: st.hipsY, shot: st.shot };
+  },
+  idle(clockT = 100) { const st = evaluate(clockT, null, null); applyState(st); vrm.update(0); renderer.render(scene, camera); return st; },
+  bones() { const o = {}; for (const n in nodes) { const q = nodes[n].quaternion; o[n] = [q.x, q.y, q.z, q.w]; } return o; },
+  expr() { const o = {}, em = vrm.expressionManager; for (const k of [...EXPR_KEYS, 'aa']) o[k] = em.getValue(k); return o; },
+  setBg(k) { bgKey = k; applyBg(); }, setShot: applyShot, setOutputSize, render() { renderer.render(scene, camera); },
+  playInfo() { if (!play) return null; const ts = clock() - play.start; return { ts, active: play.tl.segs.filter(g => ts >= g.start && ts <= g.start + g.dur).map(g => g.key) }; },
+  evaluate, applyState, EMOTE_KEYS, setManualExpr(n, v) { manualExpr = { name: n, v }; },
+};
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
