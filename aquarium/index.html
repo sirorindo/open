@@ -55,6 +55,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0a3a7a;touch-action:n
 .th{position:relative;height:90px;border-radius:16px;background:linear-gradient(#8fe0f5,#2a86c8);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .th img{max-width:84%;max-height:84%;pointer-events:none}
 .th button{position:absolute;top:4px;right:4px;min-width:36px;height:36px;border-radius:18px;border:0;background:rgba(0,30,80,.65);color:#fff;font:700 18px inherit;padding:0 8px}
+.th button.fl{top:auto;bottom:4px;right:auto;left:4px;padding:0 7px;display:flex;align-items:center;justify-content:center}
 .th button.warn,.btn.warn{background:#d6453d}
 .none{opacity:.8;font-size:15px;margin:4px 0}
 #menu .btn{font-size:17px;padding:12px 18px}
@@ -548,11 +549,16 @@ async function refreshMenu(){
   const now=fishes.filter(f=>!f.leaving).sort((a,b)=>b.rec.created-a.rec.created);
   $('cnt').textContent=now.length+' / '+MAXFISH;
   const gN=$('gNow'), gA=$('gAway'); gN.innerHTML='';gA.innerHTML='';
-  const mk=(rec,del)=>{const d=document.createElement('div');d.className='th';const im=new Image();im.src=rec.data;d.appendChild(im);
-    const b=document.createElement('button');b.textContent='×';b.setAttribute('aria-label','けす');d.appendChild(b);armConfirm(b,'けす?',del);return d};
-  for(const f of now)gN.appendChild(mk(f.rec,async()=>{const i=fishes.indexOf(f);if(i>=0)fishes.splice(i,1);await DB.del(f.rec.id);refreshMenu()}));
+  const mk=(rec,del,flip)=>{const d=document.createElement('div');d.className='th';const im=new Image();im.src=rec.data;d.appendChild(im);
+    const b=document.createElement('button');b.textContent='×';b.setAttribute('aria-label','けす');d.appendChild(b);armConfirm(b,'けす?',del);
+    const fl=document.createElement('button');fl.className='fl';fl.setAttribute('aria-label','むきを かえる');
+    fl.innerHTML='<svg viewBox="0 0 64 64" width="22" height="22"><path d="M10 24h38M40 14l10 10-10 10M54 42H16M24 32l-10 10 10 10" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    fl.addEventListener('click',async()=>{fl.disabled=true;await flip();im.src=rec.data;fl.disabled=false});d.appendChild(fl);return d};
+  for(const f of now)gN.appendChild(mk(f.rec,async()=>{const i=fishes.indexOf(f);if(i>=0)fishes.splice(i,1);await DB.del(f.rec.id);refreshMenu()},
+    async()=>{f.img=flipped(f.img);try{f.rec.data=f.img.toDataURL('image/png')}catch(e){}await DB.put(f.rec)}));
   const all=(await DB.all()).filter(r=>r.away).sort((a,b)=>b.created-a.created);
-  for(const r of all)gA.appendChild(mk(r,async()=>{await DB.del(r.id);refreshMenu()}));
+  for(const r of all)gA.appendChild(mk(r,async()=>{await DB.del(r.id);refreshMenu()},
+    async()=>{await new Promise(res=>{const i=new Image();i.onload=()=>{try{const c=mkCanvas(i.width,i.height);c.getContext('2d').drawImage(i,0,0);r.data=flipped(c).toDataURL('image/png')}catch(e){}res()};i.onerror=res;i.src=r.data});await DB.put(r)}));
   $('noAway').style.display=all.length?'none':'block';$('noNow').style.display=now.length?'none':'block';
 }
 gear.addEventListener('pointerdown',e=>{e.preventDefault();gear.classList.add('hold');clearTimeout(holdT);holdT=setTimeout(()=>{gear.classList.remove('hold');openMenu()},900)});
