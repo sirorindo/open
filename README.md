@@ -10,6 +10,7 @@
 | --- | --- | --- | --- |
 | [robo-battle/](robo-battle/) | ロボット バトル | ○ | https://sirorindo.github.io/open/robo-battle/ |
 | [robo-battle-2/](robo-battle-2/) | ロボット バトル 2 〜ぼうけん〜 | ○ | https://sirorindo.github.io/open/robo-battle-2/ |
+| [robo-battle-3/](robo-battle-3/) | ロボット バトル 3 〜ロボ ぐんだん〜 | ○ | https://sirorindo.github.io/open/robo-battle-3/ |
 | [cardrive/](cardrive/) | ミニカーでおでかけ | ○ | https://sirorindo.github.io/open/cardrive/ |
 | [cardrive-3d/](cardrive-3d/) | ミニカーでおでかけ 3D | ○ | https://sirorindo.github.io/open/cardrive-3d/ |
 | [punimon-invader/](punimon-invader/) | ぷにモン インベーダー | ○ | https://sirorindo.github.io/open/punimon-invader/ |
