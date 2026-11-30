@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#11161c">
+<title>ガンサヴァイヴ</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" hidden>
+  <div id="topbar"><span class="lbl">のこりの てき</span><b id="enemyCount">0</b></div>
+  <div id="cross"><i class="ct"></i><i class="cb"></i><i class="cl"></i><i class="cr"></i><i class="cd"></i></div>
+  <div id="hitmark"><i></i><i></i><i></i><i></i></div>
+  <div id="bottom">
+    <div id="ammo"><b id="ammoNow">30</b><span id="ammoMax">/ 30</span></div>
+    <div id="reload" hidden>リロード中…</div>
+    <div id="hpbar"><div id="hpfill"></div><span id="hpnum">HP 100</span></div>
+  </div>
+  <div id="toast" hidden></div>
+  <button id="menuBtn" aria-label="メニュー">‖</button>
+</div>
+<div id="vignette"></div>
+<div id="fps" hidden></div>
+
+<div id="title" class="sheet">
+  <div class="card">
+    <h1>ガンサヴァイヴ</h1>
+    <p class="sub">工業島で ロボットを うちたおせ！（段階1：うごきと しゃげきの ためし）</p>
+    <div class="menu">
+      <button id="startBtn" class="big">はじめる</button>
+      <button data-open="settings">せってい</button>
+    </div>
+    <p id="padStatus" class="pad off">コントローラ：まだ見つかっていません（ボタンを どれか おしてね）</p>
+    <div class="controls">
+      <div>
+        <h3>コントローラ</h3>
+        <dl>
+          <dt>左スティック</dt><dd>いどう（おしこみで ダッシュ）</dd>
+          <dt>右スティック</dt><dd>ねらう</dd>
+          <dt>RT / R2</dt><dd>うつ</dd>
+          <dt>LT / L2</dt><dd>のぞきこみ</dd>
+          <dt>A / ×</dt><dd>ジャンプ</dd>
+          <dt>B / ○</dt><dd>しゃがむ</dd>
+          <dt>X / □</dt><dd>リロード</dd>
+          <dt>スタート</dt><dd>メニュー</dd>
+        </dl>
+      </div>
+      <div>
+        <h3>キーボード・マウス</h3>
+        <dl>
+          <dt>W A S D</dt><dd>いどう</dd>
+          <dt>Shift</dt><dd>ダッシュ</dd>
+          <dt>マウス</dt><dd>ねらう</dd>
+          <dt>左クリック</dt><dd>うつ</dd>
+          <dt>右クリック</dt><dd>のぞきこみ</dd>
+          <dt>Space</dt><dd>ジャンプ</dd>
+          <dt>C</dt><dd>しゃがむ</dd>
+          <dt>R</dt><dd>リロード</dd>
+          <dt>Esc</dt><dd>メニュー</dd>
+        </dl>
+      </div>
+    </div>
+    <p class="note">iPad は 画面を 1回 タップしてから コントローラで あそべます。</p>
+  </div>
+</div>
+
+<div id="pause" class="sheet" hidden>
+  <div class="card">
+    <h2>ひとやすみ</h2>
+    <div class="menu">
+      <button id="resumeBtn" class="big">つづける</button>
+      <button data-open="settings">せってい</button>
+      <button id="restartBtn">さいしょから</button>
+      <button id="toTitleBtn">タイトルへ</button>
+    </div>
+  </div>
+</div>
+
+<div id="settings" class="sheet" hidden>
+  <div class="card">
+    <h2>せってい</h2>
+    <div class="menu">
+      <div class="row"><span>画質</span><button data-set="quality" data-val="high">高</button><button data-set="quality" data-val="low">低</button></div>
+      <div class="row"><span>fps 表示</span><button data-set="fps" data-val="on">出す</button><button data-set="fps" data-val="off">かくす</button></div>
+      <div class="row"><span>ねらう はやさ</span><button data-set="sens" data-val="0.7">おそい</button><button data-set="sens" data-val="1">ふつう</button><button data-set="sens" data-val="1.35">はやい</button></div>
+      <div class="row"><span>ねらいの 手助け</span><button data-set="assist" data-val="on">あり</button><button data-set="assist" data-val="off">なし</button></div>
+      <div class="row"><span>音</span><button data-set="sound" data-val="on">あり</button><button data-set="sound" data-val="off">なし</button></div>
+      <button id="settingsBack" class="big">もどる</button>
+    </div>
+    <p class="note">画質「高」：光のにじみ（Bloom）・かげ・高い解像度。「低」：ぜんぶ切って かるくします。</p>
+  </div>
+</div>
+
+<div id="result" class="sheet" hidden>
+  <div class="card">
+    <h2 id="resultTitle">ぜんぶ たおした！</h2>
+    <p id="resultText"></p>
+    <div class="menu">
+      <button id="againBtn" class="big">もういちど</button>
+      <button id="resultTitleBtn">タイトルへ</button>
+    </div>
+  </div>
+</div>
+
+<div id="loadError" class="sheet" hidden>
+  <div class="card">
+    <h2>よみこめませんでした</h2>
+    <p>インターネットに つながっているか たしかめて、ページを よみこみなおしてね。</p>
+    <p class="note" id="loadErrorDetail"></p>
+  </div>
+</div>
+
+<script>
+// モジュールが読めない・動かないときの知らせ
+window.__gsBoot = false;
+window.addEventListener('error', function (e) {
+  if (window.__gsBoot) return;
+  var el = document.getElementById('loadError');
+  el.hidden = false;
+  document.getElementById('loadErrorDetail').textContent = String(e.message || e);
+});
+setTimeout(function () {
+  if (!window.__gsBoot) { document.getElementById('loadError').hidden = false; }
+}, 20000);
+</script>
+<script type="module" src="js/main.js"></script>
+<script data-goatcounter="https://sirorindo.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
