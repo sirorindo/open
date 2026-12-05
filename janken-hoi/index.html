@@ -499,7 +499,6 @@ function loop(){
   }
   setHand(hres); setPoint(pres);
   handLog.push({ t: ts, label: hres ? hres.label : null }); if (handLog.length > 120) handLog.shift();
-  if (hlm) pump.update(ts, hlm); else pump.lost();
 
   // 顔
   const fa = faceAngles(fr);
@@ -579,30 +578,8 @@ function pickComputer(){
   return NAMES[Math.floor(Math.random() * 3)];
 }
 
-/* 「ふる うごき」の けんち（じぶんで はじめる モード）：手のひらが 下へ うごいた ところを 1ビートにする */
-const pump = {
-  dir: "up", ref: null, last: 0, onBeat: null,
-  lost(){ this.ref = null; },
-  update(t, lm){
-    const size = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y);
-    const D = clamp(size * 0.3, 0.03, 0.08);
-    const y = (lm[0].y + lm[9].y) / 2;
-    if (this.ref === null) { this.ref = y; this.dir = "up"; return; }
-    if (this.dir === "up") {                       // 上がっている（または止まっている）→ 下へ D 動いたらビート
-      this.ref = Math.min(this.ref, y);
-      if (y - this.ref > D) {
-        this.dir = "down"; this.ref = y;
-        if (t - this.last > 300) { this.last = t; this.onBeat && this.onBeat(t); }
-      }
-    } else {
-      this.ref = Math.max(this.ref, y);
-      if (this.ref - y > D * 0.8) { this.dir = "up"; this.ref = y; }
-    }
-  }
-};
 let beatWait = null;
 const signal = (kind, t) => { if (beatWait) { const r = beatWait; beatWait = null; r({ kind, t }); } };
-pump.onBeat = (t) => signal("beat", t);
 
 /* こえの けんち（じぶんで はじめる モード）：マイクの おとの「大きさ」だけを たんまつの なかで しらべる。
    ことばの よみとりや ろくおんは しない（おとは そとに でない）。
@@ -722,30 +699,23 @@ async function playGame(){
         say("じゃんけん", first ? "ポン！" : "しょ！", ""); speak(first ? "ポン" : "しょ");
         tPon = performance.now(); from = -150; to = 550;
       } else {
-        // じぶんで はじめる：じぶんが グーを ふりはじめたら、コンピューターも あわせて ふる。3回めの うごきが ポン
-        const words = first ? ["じゃん", "けん", "ポン！"] : ["あいこで", "しょ！"];
-        say("", first ? "グーを ふって はじめてね！" : "もういちど ふってね！",
-            micOn ? (first ? "「さいしょは グー じゃんけん ぽん」か「じゃんけん ぽん」と いってもいいよ" : "「あいこで しょ」と いってもいいよ")
-                  : "じゃんけん ぽん の リズムで てを うえ・したに ふろう（マイクは つかっていないよ）");
-        if (micOn) { voice.onPeak = (k) => { if (k <= 2 && beatWait) cpuBob(); }; voice.arm(first ? "pon3" : "aiko"); }
-        let n = 0, byVoice = false;
+        // じぶんで はじめる：こえで ポン。「じゃん・けん・ぽん」の 音の山を かぞえて、3つめを ポンにする
+        if (!micOn) {
+          say("", "マイクが つかえないよ", "マイクを ゆるすか、かけごえモードで あそんでね"); await sleep(3500, id); break;
+        }
+        say("", first ? "こえで はじめてね！" : "もういちど いってね！",
+            first ? "「さいしょは グー じゃんけん ぽん」か「じゃんけん ぽん」と いってね" : "「あいこで しょ」と いってね");
+        voice.onPeak = (k) => { if (k <= 2 && beatWait) cpuBob(); };
+        voice.arm(first ? "pon3" : "aiko");
         try {
-          while (n < words.length) {
-            let sig;
-            try { sig = await waitBeat(id, n === 0 ? 25000 : 2000); }
-            catch (e) {
-              if (e === "abort") throw e;
-              if (n === 0) { say("", "？", "ふりはじめを まっているよ。もういちど ボタンを おしてね"); await sleep(2500, id); break outer; }
-              n = 0; say("", "もういちど！", "はじめから ふってね"); await sleep(1200, id); continue;
-            }
-            if (sig.kind === "pon") { tPon = sig.t; byVoice = true; break; }   // こえで ポン
-            say("じゃんけん", words[n]);
-            if (n < words.length - 1) cpuBob();
-            tPon = sig.t; n++;
+          try { tPon = (await waitBeat(id, 25000)).t; }
+          catch (e) {
+            if (e === "abort") throw e;
+            say("", "？", "こえを まっているよ。もういちど ボタンを おしてね"); await sleep(2500, id); break outer;
           }
         } finally { voice.disarm(); }
-        from = byVoice ? -100 : 80; to = byVoice ? 550 : 700;
-        say("じゃんけん", words[words.length - 1], "");
+        from = -100; to = 550;
+        say("じゃんけん", first ? "ポン！" : "しょ！", "");
       }
       cpuReveal(cpu);                                // ポンで コンピューターの手が ひらく
       await sleep(to + 50, id);
