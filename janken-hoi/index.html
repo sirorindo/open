@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>カメラでじゃんけん＆あっち向いてホイ（テスト）</title>
+<meta name="description" content="カメラで「てのかたち」と「かおのむき」を みつけるテストがめん。">
+<style>
+  :root{
+    --bg:#fff7e0; --ink:#3a2a1a; --card:#ffffff; --pop1:#ff6b8b; --pop2:#ffb627; --pop3:#2ec4b6; --pop4:#5b8def;
+    --line:#f1d9a0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif;
+    padding:12px 16px 40px; -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:980px;margin:0 auto}
+  h1{font-size:clamp(22px,4vw,34px);margin:6px 0 2px;text-align:center}
+  .sub{text-align:center;margin:0 0 10px;font-size:clamp(14px,2.2vw,18px);opacity:.8}
+  .badge{display:inline-block;background:var(--pop4);color:#fff;border-radius:999px;padding:2px 12px;font-size:14px;margin-left:6px;vertical-align:middle}
+
+  .stage{
+    position:relative; width:100%; margin:0 auto; background:#222; border-radius:20px; overflow:hidden;
+    border:6px solid var(--pop2); aspect-ratio:4/3; max-height:62vh; max-width:calc(62vh * 4 / 3);
+  }
+  .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)} /* 鏡像 */
+  .stage video{object-fit:fill}
+  .overlayMsg{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    text-align:center;padding:20px;color:#fff;background:rgba(40,30,20,.55);z-index:3;
+  }
+  .overlayMsg.hide{display:none}
+  .overlayMsg p{margin:0;font-size:clamp(18px,3vw,26px);line-height:1.5;max-width:30em}
+  button{font:inherit;cursor:pointer;border:none;border-radius:999px;color:#fff;background:var(--pop1);
+    padding:14px 34px;font-size:clamp(22px,3.6vw,32px);font-weight:bold;box-shadow:0 5px 0 #c4486a;touch-action:manipulation}
+  button:active{transform:translateY(3px);box-shadow:0 2px 0 #c4486a}
+  button.sm{font-size:18px;padding:10px 20px;background:var(--pop3);box-shadow:0 4px 0 #1b8f84}
+  button.sm.gray{background:#9a8f80;box-shadow:0 4px 0 #6f665a}
+  .err{background:#ffe3e3;color:#7a1f1f;border:3px solid #ff9b9b;border-radius:16px;padding:12px 16px;font-size:clamp(16px,2.6vw,22px);line-height:1.5;margin:12px auto;max-width:42em;display:none}
+  .err.show{display:block}
+
+  .readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0}
+  .card{background:var(--card);border:4px solid var(--line);border-radius:20px;padding:10px 16px}
+  .card .label{font-size:clamp(16px,2.6vw,22px);opacity:.75}
+  .card .big{font-size:clamp(34px,5.6vw,56px);font-weight:bold;line-height:1.15}
+  .card .conf{font-size:clamp(16px,2.6vw,22px)}
+  .bar{height:14px;background:#f4ecd8;border-radius:8px;overflow:hidden;margin-top:4px}
+  .bar>i{display:block;height:100%;width:0;background:var(--pop3);transition:width .12s}
+  .card.hand{border-color:var(--pop1)} .card.face{border-color:var(--pop4)} .card.point{border-color:var(--pop2)}
+  .card.point .big{font-size:clamp(34px,5.6vw,56px)}
+
+  details{background:var(--card);border:4px solid var(--line);border-radius:20px;padding:10px 16px;margin-top:12px}
+  summary{font-size:clamp(18px,2.8vw,24px);font-weight:bold;cursor:pointer}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:12px 0;font-size:clamp(16px,2.6vw,20px)}
+  .row label{min-width:9em}
+  .row input[type=range]{flex:1;min-width:160px;height:32px}
+  .row .val{min-width:3.5em;text-align:right;font-weight:bold}
+  .dbg{font:13px/1.5 ui-monospace,Menlo,monospace;opacity:.75;white-space:pre-wrap;margin-top:8px}
+  .note{font-size:15px;opacity:.7;margin:10px 0 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>カメラでじゃんけん＆あっち向いてホイ<span class="badge">テスト</span></h1>
+  <p class="sub">カメラに「て」と「かお」を みせてね。いまは みつけるテストだけだよ。</p>
+
+  <div class="stage" id="stage">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="overlay"></canvas>
+    <div class="overlayMsg" id="startPanel">
+      <p>カメラを つかうよ。<br>えいぞうは この たんまつの なかだけで つかうよ。<br>ほぞん・そうしんは しないよ。</p>
+      <button id="startBtn" type="button">スタート</button>
+    </div>
+  </div>
+
+  <div class="err" id="err" role="alert"></div>
+
+  <div class="readouts">
+    <div class="card hand">
+      <div class="label">いまの て</div>
+      <div class="big" id="handLabel">—</div>
+      <div class="conf">たしかさ <span id="handConf">—</span></div>
+      <div class="bar"><i id="handBar"></i></div>
+    </div>
+    <div class="card face">
+      <div class="label">かおの むき</div>
+      <div class="big" id="faceLabel">—</div>
+      <div class="conf">たしかさ <span id="faceConf">—</span>　<span id="faceAngles"></span></div>
+      <div class="bar"><i id="faceBar"></i></div>
+    </div>
+    <div class="card point">
+      <div class="label">ゆびさしの むき（あとで つかうよ）</div>
+      <div class="big" id="pointLabel">—</div>
+      <div class="conf">たしかさ <span id="pointConf">—</span></div>
+      <div class="bar"><i id="pointBar"></i></div>
+    </div>
+  </div>
+
+  <div style="text-align:center">
+    <button class="sm" id="calBtn" type="button" disabled>ここが しょうめん</button>
+    <button class="sm gray" id="stopBtn" type="button" disabled>カメラを とめる</button>
+  </div>
+
+  <details>
+    <summary>ちょうせい（おとなの ひと むけ）</summary>
+    <div class="row">
+      <label for="thYaw">ひだり・みぎ しきい</label>
+      <input type="range" id="thYaw" min="5" max="40" step="1" value="15"><span class="val" id="thYawV">15°</span>
+    </div>
+    <div class="row">
+      <label for="thPitch">うえ・した しきい</label>
+      <input type="range" id="thPitch" min="5" max="30" step="1" value="12"><span class="val" id="thPitchV">12°</span>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="flipLR"> ひだり・みぎを ぎゃくにする</label>
+      <label><input type="checkbox" id="flipUD"> うえ・したを ぎゃくにする</label>
+    </div>
+    <div class="row">
+      <label for="stab">ちらつきよけ（コマ数）</label>
+      <input type="range" id="stab" min="1" max="10" step="1" value="4"><span class="val" id="stabV">4</span>
+    </div>
+    <div class="dbg" id="debugInfo"></div>
+  </details>
+  <p class="note">ひだり・みぎは、あそぶ ひとから みた むきだよ（かがみと おなじ）。</p>
+</div>
+
+<script type="module">
+import { FilesetResolver, HandLandmarker, FaceLandmarker }
+  from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs";
+
+const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm";
+const HAND_MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+const FACE_MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+
+const $ = id => document.getElementById(id);
+const video = $("video"), canvas = $("overlay");
+let ctx = null;   // モデルの読み込みが終わってから取る（MediaPipe が同じ canvas を使おうとして失敗するのを避ける）
+const R2D = 180 / Math.PI;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* ---------- 設定 ---------- */
+const cfg = { thYaw: 15, thPitch: 12, flipLR: false, flipUD: false, stab: 4 };
+const bindRange = (id, key, fmt) => {
+  const el = $(id), out = $(id + "V");
+  const f = () => { cfg[key] = +el.value; out.textContent = fmt(+el.value); };
+  el.addEventListener("input", f); f();
+};
+bindRange("thYaw", "thYaw", v => v + "°");
+bindRange("thPitch", "thPitch", v => v + "°");
+bindRange("stab", "stab", v => v);
+$("flipLR").addEventListener("change", e => cfg.flipLR = e.target.checked);
+$("flipUD").addEventListener("change", e => cfg.flipUD = e.target.checked);
+
+/* ---------- 状態 ---------- */
+let hand = null, face = null, stream = null, running = false, rafId = 0, lastVideoTime = -1;
+let delegate = "GPU";
+const base = { yaw: 0, pitch: 0 };       // 「ここがしょうめん」の基準
+let rawFace = { yaw: 0, pitch: 0, ok: false };
+let smooth = { yaw: 0, pitch: 0, init: false };
+const metrics = { loadMs: 0, handBytes: 0, faceBytes: 0, fps: 0 };
+window.__janken = { metrics, state: {} };
+
+/* ちらつき防止：数コマ続けて同じ結果のときだけ表示を変える */
+function makeDebouncer(){
+  let shown = null, cand = null, n = 0;
+  return (raw) => {
+    if (raw === cand) n++; else { cand = raw; n = 1; }
+    if (n >= cfg.stab || shown === null) shown = cand;
+    return shown;
+  };
+}
+const handDeb = makeDebouncer(), faceDeb = makeDebouncer(), pointDeb = makeDebouncer();
+
+/* ---------- 起動 ---------- */
+function showError(html){ const e = $("err"); e.innerHTML = html; e.classList.add("show"); }
+function clearError(){ $("err").classList.remove("show"); }
+
+function cameraMessage(err){
+  const name = err && err.name || "";
+  if (!window.isSecureContext)
+    return "このページは あんぜんな せつぞく（https）で ひらいてね。いまの ひらきかたでは カメラが つかえないよ。";
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+    return "この ブラウザでは カメラが つかえないよ。Safari か Chrome の あたらしい ばんで ひらいてね。";
+  if (name === "NotAllowedError" || name === "SecurityError")
+    return "カメラが ゆるされて いないよ。<br>ブラウザの せっていで このページの カメラを「ゆるす」に して、もういちど スタートを おしてね。<br>（iPad：せってい → Safari → カメラ → 「確認」か「許可」）";
+  if (name === "NotFoundError" || name === "OverconstrainedError")
+    return "カメラが みつからないよ。カメラが ついている たんまつで ひらいてね。";
+  if (name === "NotReadableError" || name === "AbortError")
+    return "カメラを ほかの アプリが つかっているみたい。ほかの アプリを とじて、もういちど スタートを おしてね。";
+  return "カメラを はじめられなかったよ（" + (name || "不明なエラー") + "）。ページを よみこみなおして、もういちど ためしてね。";
+}
+
+async function loadModels(){
+  const t0 = performance.now();
+  const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
+  const make = async (d) => {
+    const h = await HandLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: HAND_MODEL, delegate: d },
+      runningMode: "VIDEO", numHands: 1,
+      minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5
+    });
+    const f = await FaceLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: FACE_MODEL, delegate: d },
+      runningMode: "VIDEO", numFaces: 1,
+      outputFaceBlendshapes: false, outputFacialTransformationMatrixes: true
+    });
+    return [h, f];
+  };
+  // ?delegate=cpu で CPU 固定（GPU がうまく動かない たんまつ向け・テスト用）
+  if (new URLSearchParams(location.search).get("delegate") === "cpu") { [hand, face] = await make("CPU"); delegate = "CPU"; }
+  else {
+    try { [hand, face] = await make("GPU"); delegate = "GPU"; }
+    catch (e) { console.warn("GPU delegate failed, using CPU", e); [hand, face] = await make("CPU"); delegate = "CPU"; }
+  }
+  metrics.loadMs = Math.round(performance.now() - t0);
+}
+
+async function rebuildCpu(){
+  const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
+  try { hand && hand.close(); face && face.close(); } catch(e){}
+  hand = await HandLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: HAND_MODEL, delegate: "CPU" }, runningMode: "VIDEO", numHands: 1 });
+  face = await FaceLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: FACE_MODEL, delegate: "CPU" }, runningMode: "VIDEO", numFaces: 1,
+    outputFacialTransformationMatrixes: true });
+  delegate = "CPU";
+}
+
+async function start(){
+  clearError();
+  $("startBtn").disabled = true;
+  $("startPanel").querySelector("p").textContent = "じゅんびちゅう… ちょっと まってね";
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.isSecureContext)
+      throw Object.assign(new Error("no media"), { name: "NotSupported" });
+    // iPad の制約：ボタンを押した直後に getUserMedia を呼ぶ
+    const camP = navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: { ideal: 960 }, height: { ideal: 720 } }, audio: false });
+    stream = await camP;
+    video.srcObject = stream;
+    await video.play().catch(()=>{});
+    await new Promise(r => video.videoWidth ? r() : video.addEventListener("loadedmetadata", r, { once: true }));
+    $("stage").style.aspectRatio = video.videoWidth + " / " + video.videoHeight;
+    $("stage").style.maxWidth = "calc(62vh * " + video.videoWidth + " / " + video.videoHeight + ")";
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    await loadModels();   // カメラが ゆるされてから モデルを よみこむ
+    ctx = canvas.getContext("2d");
+  } catch (e) {
+    console.error(e);
+    stopCamera();
+    $("startPanel").classList.remove("hide");
+    $("startPanel").querySelector("p").innerHTML = "もういちど ためすときは<br>スタートを おしてね";
+    $("startBtn").disabled = false;
+    showError(e && e.name === "NotSupported" ? cameraMessage(e)
+      : (e && /Failed to fetch|NetworkError|load/i.test(e.message || "") && !e.name.startsWith("Not")
+         ? "よみこみに しっぱいしたよ。インターネットに つながっているか みてね。" : cameraMessage(e)));
+    return;
+  }
+  $("startPanel").classList.add("hide");
+  $("calBtn").disabled = false; $("stopBtn").disabled = false;
+  running = true; lastVideoTime = -1;
+  loop();
+}
+
+function stopCamera(){
+  running = false; cancelAnimationFrame(rafId);
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  video.srcObject = null;
+}
+$("stopBtn").addEventListener("click", () => {
+  stopCamera(); ctx && ctx.clearRect(0, 0, canvas.width, canvas.height);
+  $("startPanel").classList.remove("hide");
+  $("startPanel").querySelector("p").innerHTML = "カメラを とめたよ。<br>また はじめるときは スタート！";
+  $("startBtn").disabled = false; $("calBtn").disabled = true; $("stopBtn").disabled = true;
+  setHand(null); setFace(null); setPoint(null);
+});
+$("startBtn").addEventListener("click", start);
+$("calBtn").addEventListener("click", () => {
+  if (!rawFace.ok) return;
+  base.yaw = rawFace.yaw; base.pitch = rawFace.pitch; smooth.init = false;
+  $("calBtn").textContent = "しょうめんを あわせたよ！";
+  setTimeout(() => $("calBtn").textContent = "ここが しょうめん", 1200);
+});
+
+/* ---------- 手の判定 ---------- */
+const HAND_CONN = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z - b.z) * 0.5);
+// 4本の指（人さし指〜小指）: [MCP, PIP, DIP, TIP]
+const FINGERS = { index:[5,6,7,8], middle:[9,10,11,12], ring:[13,14,15,16], pinky:[17,18,19,20] };
+
+/* 指が伸びている度合い 0〜1：手首からの距離で「先端 ÷ 第2関節」を比べる（手の向きによらない） */
+function extension(lm, [mcp, pip, , tip]){
+  const r = dist(lm[tip], lm[0]) / Math.max(1e-6, dist(lm[pip], lm[0]));
+  return clamp((r - 1.0) / 0.25, 0, 1);   // r<=1.0 で完全に曲がる、r>=1.25 で完全に伸びる
+}
+function classifyHand(lm){
+  const e = {};
+  for (const k in FINGERS) e[k] = extension(lm, FINGERS[k]);
+  const up = k => e[k] >= 0.5;
+  const n = ["index","middle","ring","pinky"].filter(up).length;
+  let label = "？", conf = 0;
+  const agree = (ext, fold) => {
+    const s = ext.map(k => e[k]).concat(fold.map(k => 1 - e[k]));
+    return s.reduce((a, b) => a + b, 0) / s.length;
+  };
+  if (n === 0) { label = "グー"; conf = agree([], ["index","middle","ring","pinky"]); }
+  else if (n === 4) { label = "パー"; conf = agree(["index","middle","ring","pinky"], []); }
+  else if (n === 2 && up("index") && up("middle")) { label = "チョキ"; conf = agree(["index","middle"], ["ring","pinky"]); }
+  else conf = 0;
+  // 親指は参考表示だけ（向きのばらつきが大きいので判定には使わない）
+  return { label, conf, e, n };
+}
+
+/* 指さしの向き：人さし指のつけ根→先端（画面は鏡像なので左右を反転） */
+function pointing(lm, e){
+  if (e.index < 0.5 || e.middle >= 0.5 || e.ring >= 0.5 || e.pinky >= 0.5) return null;   // 人さし指だけ立てているとき
+  const a = lm[5], b = lm[8];
+  const dx = -(b.x - a.x), up = -(b.y - a.y);        // 鏡像：プレイヤーから見て右が +x
+  const ang = Math.atan2(up, dx) * R2D;               // 右=0, 上=90, 左=180, 下=-90
+  let label, center;
+  if (ang > -45 && ang <= 45) { label = "みぎ"; center = 0; }
+  else if (ang > 45 && ang <= 135) { label = "うえ"; center = 90; }
+  else if (ang > -135 && ang <= -45) { label = "した"; center = -90; }
+  else { label = "ひだり"; center = 180; }
+  let d = Math.abs(ang - center); if (d > 180) d = 360 - d;
+  return { label, conf: clamp(1 - d / 45, 0, 1) * 0.5 + 0.5 * clamp(Math.hypot(dx, up) / 0.12, 0, 1), ang };
+}
+
+/* ---------- 顔の向き ---------- */
+function faceAngles(res){
+  const lm = res.faceLandmarks && res.faceLandmarks[0];
+  const M = res.facialTransformationMatrixes && res.facialTransformationMatrixes[0];
+  if (!lm) return null;
+  // 目安（ランドマーク）：鼻先が顔の左右の端のどこにあるか
+  const L = lm[234], Rr = lm[454], nose = lm[1];
+  const half = Math.max(1e-6, Math.abs(Rr.x - L.x) / 2), mid = (L.x + Rr.x) / 2;
+  const yawLm = Math.asin(clamp(-(nose.x - mid) / half, -1, 1)) * R2D;
+  let yaw, pitch, src;
+  if (M && M.data && M.data.length >= 12) {
+    const d = M.data;                           // 列優先 4x4。3列目 = 顔の「前」の向き
+    const fx = d[8], fy = d[9], fz = d[10];
+    yaw = -Math.atan2(fx, fz) * R2D;            // 画像の左へ向く＝プレイヤーの右（鏡像で右）→ +
+    pitch = Math.atan2(fy, fz) * R2D;           // 上を向く → +
+    src = "matrix";
+  } else { yaw = yawLm; pitch = 0; src = "landmark"; }
+  return { yaw, pitch, yawLm, src, lm };
+}
+
+/* ---------- 表示 ---------- */
+const setBar = (id, v) => $(id).style.width = Math.round(v * 100) + "%";
+const pct = v => Math.round(v * 100) + "%";
+function setHand(r){
+  if (!r) { $("handLabel").textContent = "みえないよ"; $("handConf").textContent = "—"; setBar("handBar", 0); return; }
+  const shown = handDeb(r.label);
+  $("handLabel").textContent = shown;
+  $("handConf").textContent = shown === "？" ? "—" : pct(r.conf);
+  setBar("handBar", shown === "？" ? 0 : r.conf);
+}
+function setFace(r){
+  if (!r) { $("faceLabel").textContent = "みえないよ"; $("faceConf").textContent = "—"; $("faceAngles").textContent = ""; setBar("faceBar", 0); return; }
+  const shown = faceDeb(r.label);
+  $("faceLabel").textContent = shown;
+  $("faceConf").textContent = pct(r.conf);
+  $("faceAngles").textContent = "よこ " + r.yaw.toFixed(0) + "°　たて " + r.pitch.toFixed(0) + "°";
+  setBar("faceBar", r.conf);
+}
+function setPoint(r){
+  if (!r) { $("pointLabel").textContent = "—"; $("pointConf").textContent = "—"; setBar("pointBar", 0); pointDeb(null); return; }
+  const shown = pointDeb(r.label);
+  $("pointLabel").textContent = shown;
+  $("pointConf").textContent = pct(r.conf);
+  setBar("pointBar", r.conf);
+}
+
+/* ---------- 描画（キャンバスは video と同じく CSS で鏡像にしてあるので、座標はそのまま） ---------- */
+function drawHand(lm, label){
+  const W = canvas.width, H = canvas.height, s = W / 640;
+  ctx.lineWidth = 4 * s; ctx.strokeStyle = "#ffb627"; ctx.lineCap = "round";
+  for (const [a, b] of HAND_CONN) { ctx.beginPath(); ctx.moveTo(lm[a].x * W, lm[a].y * H); ctx.lineTo(lm[b].x * W, lm[b].y * H); ctx.stroke(); }
+  ctx.fillStyle = "#ff6b8b";
+  for (const p of lm) { ctx.beginPath(); ctx.arc(p.x * W, p.y * H, 5 * s, 0, 7); ctx.fill(); }
+}
+function arrow(x0, y0, x1, y1, color, w){
+  const a = Math.atan2(y1 - y0, x1 - x0), h = w * 3.2;
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = w; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45));
+  ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill();
+}
+function drawFaceGuide(fa, rel){
+  const W = canvas.width, H = canvas.height, s = W / 640, lm = fa.lm;
+  const n = lm[1];
+  const cx = n.x * W, cy = n.y * H;
+  // 顔のわく（輪郭）
+  ctx.strokeStyle = "rgba(91,141,239,.9)"; ctx.lineWidth = 3 * s;
+  const OVAL = [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+  ctx.beginPath(); OVAL.forEach((i, k) => { const p = lm[i]; k ? ctx.lineTo(p.x * W, p.y * H) : ctx.moveTo(p.x * W, p.y * H); }); ctx.closePath(); ctx.stroke();
+  // 向きの矢印（画面上の向き。canvas は鏡像表示なので、プレイヤーの右＝画面の右にするには x を反転）
+  const k = 3.2 * s;
+  const vx = clamp(rel.yaw / cfg.thYaw, -2.5, 2.5) * 40 * k / 3.2;      // 右が +
+  const vy = clamp(rel.pitch / cfg.thPitch, -2.5, 2.5) * 40 * k / 3.2;  // 上が +
+  const isFront = Math.hypot(rel.yaw / cfg.thYaw, rel.pitch / cfg.thPitch) < 1;
+  ctx.fillStyle = isFront ? "#2ec4b6" : "#5b8def";
+  ctx.beginPath(); ctx.arc(cx, cy, 8 * s, 0, 7); ctx.fill();
+  if (Math.hypot(vx, vy) > 14 * s) arrow(cx, cy, cx - vx, cy - vy, "#5b8def", 6 * s); // canvas 内 x は生映像の向き → 右(+)は x 減
+}
+function drawPointArrow(lm, pt){
+  const W = canvas.width, H = canvas.height, s = W / 640;
+  const a = lm[5], b = lm[8];
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+  const L = 70 * s;
+  arrow(b.x * W, b.y * H, b.x * W + dx / len * L, b.y * H + dy / len * L, "#ff6b8b", 7 * s);
+}
+
+/* ---------- メインループ ---------- */
+let frames = 0, tFps = performance.now(), errCount = 0;
+function loop(){
+  if (!running) return;
+  rafId = requestAnimationFrame(loop);
+  if (video.readyState < 2 || video.currentTime === lastVideoTime) return;
+  lastVideoTime = video.currentTime;
+  const ts = performance.now();
+  let hr, fr;
+  try { hr = hand.detectForVideo(video, ts); fr = face.detectForVideo(video, ts); }
+  catch (e) {
+    console.error(e);
+    if (++errCount === 3 && delegate === "GPU") { running = false; rebuildCpu().then(() => { running = true; loop(); }); }
+    return;
+  }
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // 手
+  const hlm = hr.landmarks && hr.landmarks[0];
+  let hres = null, pres = null;
+  if (hlm) {
+    hres = classifyHand(hlm); pres = pointing(hlm, hres.e);
+    drawHand(hlm); if (pres) drawPointArrow(hlm, pres);
+  }
+  setHand(hres); setPoint(pres);
+
+  // 顔
+  const fa = faceAngles(fr);
+  let fres = null;
+  if (fa) {
+    rawFace = { yaw: fa.yaw, pitch: fa.pitch, ok: true };
+    if (!smooth.init) { smooth.yaw = fa.yaw; smooth.pitch = fa.pitch; smooth.init = true; }
+    smooth.yaw += (fa.yaw - smooth.yaw) * 0.5; smooth.pitch += (fa.pitch - smooth.pitch) * 0.5;
+    let yaw = smooth.yaw - base.yaw, pitch = smooth.pitch - base.pitch;
+    if (cfg.flipLR) yaw = -yaw; if (cfg.flipUD) pitch = -pitch;
+    const ry = Math.abs(yaw) / cfg.thYaw, rp = Math.abs(pitch) / cfg.thPitch;
+    let label, conf;
+    if (ry < 1 && rp < 1) { label = "しょうめん"; conf = 0.5 + 0.5 * (1 - Math.max(ry, rp)); }
+    else if (ry >= rp) { label = yaw > 0 ? "みぎ" : "ひだり"; conf = clamp(0.5 + 0.5 * (ry - 1), 0.5, 1); }
+    else { label = pitch > 0 ? "うえ" : "した"; conf = clamp(0.5 + 0.5 * (rp - 1), 0.5, 1); }
+    fres = { label, conf, yaw, pitch };
+    drawFaceGuide(fa, { yaw: cfg.flipLR ? -yaw : yaw, pitch: cfg.flipUD ? -pitch : pitch });
+  } else rawFace.ok = false;
+  setFace(fres);
+
+  // 状態（デバッグ・自動テスト用）
+  window.__janken.state = {
+    hand: hres && { label: $("handLabel").textContent, raw: hres.label, conf: hres.conf, n: hres.n, ext: hres.e },
+    point: pres && { label: pres.label, conf: pres.conf, ang: pres.ang },
+    face: fres && { label: $("faceLabel").textContent, raw: fres.label, yaw: fres.yaw, pitch: fres.pitch, yawLm: fa.yawLm, src: fa.src }
+  };
+  frames++;
+  if (ts - tFps > 1000) {
+    metrics.fps = Math.round(frames * 1000 / (ts - tFps)); frames = 0; tFps = ts;
+    $("debugInfo").textContent = "delegate=" + delegate + "  fps=" + metrics.fps + "  load=" + metrics.loadMs + "ms\n" +
+      "face yaw(matrix)=" + (fa ? fa.yaw.toFixed(1) : "-") + "  yaw(landmark)=" + (fa ? fa.yawLm.toFixed(1) : "-") +
+      "  pitch=" + (fa ? fa.pitch.toFixed(1) : "-") + "  base=" + base.yaw.toFixed(1) + "/" + base.pitch.toFixed(1);
+  }
+}
+
+window.addEventListener("pagehide", stopCamera);
+</script>
+<script data-goatcounter="https://sirorindo.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
