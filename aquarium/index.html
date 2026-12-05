@@ -55,6 +55,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0a3a7a;touch-action:n
 .th{position:relative;height:90px;border-radius:16px;background:linear-gradient(#8fe0f5,#2a86c8);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .th img{max-width:84%;max-height:84%;pointer-events:none}
 .th button{position:absolute;top:4px;right:4px;min-width:36px;height:36px;border-radius:18px;border:0;background:rgba(0,30,80,.65);color:#fff;font:700 18px inherit;padding:0 8px}
+.th .tag{position:absolute;left:4px;top:4px;font-size:11px;font-weight:700;background:rgba(255,205,80,.92);color:#5a3a00;border-radius:9px;padding:2px 7px;pointer-events:none}
 .th button.fl{top:auto;bottom:4px;right:auto;left:4px;padding:0 7px;display:flex;align-items:center;justify-content:center}
 .th button.warn,.btn.warn{background:#d6453d}
 .none{opacity:.8;font-size:15px;margin:4px 0}
@@ -112,7 +113,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0a3a7a;touch-action:n
     <h3>いま いる さかな <span id="cnt"></span></h3><div class="grid" id="gNow"></div><p class="none" id="noNow">いません</p>
     <h3>たびに でた さかな</h3><div class="grid" id="gAway"></div><p class="none" id="noAway">まだ いません（30ぴきを こえると、いちばん ふるい さかなが たびに でます）</p>
   </div>
-  <div class="row"><button class="btn" id="mSound">おとを けす</button><button class="btn" id="mSample"></button><button class="btn" id="mAll">ぜんぶ けす</button><button class="btn go" id="mClose">とじる</button></div>
+  <div class="none" id="mNote"></div>
+  <div class="row"><button class="btn" id="mSound">おとを けす</button><button class="btn" id="mRestore">おてほんの さかなを もどす</button><button class="btn" id="mAll">ぜんぶ けす</button><button class="btn go" id="mClose">とじる</button></div>
 </div></div>
 <div id="dv"><div class="panel">
   <div class="stage"><canvas id="dc"></canvas></div>
@@ -284,10 +286,22 @@ function flipped(src){const c=mkCanvas(src.width,src.height),x=c.getContext('2d'
 /* ========== 保存（IndexedDB。失敗しても遊べる） ========== */
 const DB={db:null,ok:false,
   open(){return new Promise(res=>{try{
-    const q=indexedDB.open('oekaki-aquarium',1);
-    q.onupgradeneeded=()=>{try{q.result.createObjectStore('fish',{keyPath:'id'})}catch(e){}};
+    const q=indexedDB.open('oekaki-aquarium',2);
+    q.onupgradeneeded=()=>{try{const d=q.result;
+      if(!d.objectStoreNames.contains('fish'))d.createObjectStore('fish',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'k'})}catch(e){}};
     q.onsuccess=()=>{DB.db=q.result;DB.ok=true;res(true)};
     q.onerror=q.onblocked=()=>res(false);
+  }catch(e){res(false)}})},
+  getMeta(k){return new Promise(res=>{try{
+    if(!DB.ok)return res(null);
+    const q=DB.db.transaction('meta').objectStore('meta').get(k);
+    q.onsuccess=()=>res(q.result?q.result.v:null);q.onerror=()=>res(null);
+  }catch(e){res(null)}})},
+  putMeta(k,v){return new Promise(res=>{try{
+    if(!DB.ok)return res(false);
+    const t=DB.db.transaction('meta','readwrite');t.objectStore('meta').put({k,v});
+    t.oncomplete=()=>res(true);t.onerror=t.onabort=()=>res(false);
   }catch(e){res(false)}})},
   all(){return new Promise(res=>{try{
     if(!DB.ok)return res([]);
@@ -339,8 +353,6 @@ const sfx={
 /* ========== 水槽 ========== */
 const cv=$('tank'), ctx=cv.getContext('2d');
 const MAXFISH=30;
-let sampleOn=true, loaded=false, sampleImgs=null;
-try{sampleOn=localStorage.getItem('aq-sample')!=='0'}catch(e){}
 let W=0,H=0,DPR=1,bg=null,raysC=null,fishes=[],rings=[],bubbles=[],spray=[],foods=[],weeds=[],motes=[],T=0,SL=22,lvl=0;
 const ease=k=>k<0?0:k>1?1:k*k*(3-2*k), easeOut=k=>1-Math.pow(1-clamp(k,0,1),3);
 function surfaceY(){return H*0.1}
@@ -531,7 +543,7 @@ cv.addEventListener('pointerdown',e=>{
 });
 // 上限30匹：いちばん古い魚は「たびに でる」
 function enforceCap(){
-  const active=fishes.filter(f=>!f.leaving&&!f.sample);
+  const active=fishes.filter(f=>!f.leaving);
   while(active.length>MAXFISH){
     active.sort((a,b)=>a.rec.created-b.rec.created);
     const o=active.shift(); o.leaving=true;o.food=null;o.dir=o.x<W/2?-1:1;o.turn=null;o.rec.away=true;DB.put(o.rec);
@@ -548,15 +560,16 @@ async function openMenu(){
   menu.classList.add('on');await refreshMenu();
 }
 async function refreshMenu(){
-  const now=fishes.filter(f=>!f.leaving&&!f.sample).sort((a,b)=>b.rec.created-a.rec.created);
+  const now=fishes.filter(f=>!f.leaving).sort((a,b)=>b.rec.created-a.rec.created);
   $('cnt').textContent=now.length+' / '+MAXFISH;
   const gN=$('gNow'), gA=$('gAway'); gN.innerHTML='';gA.innerHTML='';
   const mk=(rec,del,flip)=>{const d=document.createElement('div');d.className='th';const im=new Image();im.src=rec.data;d.appendChild(im);
+    if(rec.sample){const t=document.createElement('span');t.className='tag';t.textContent='おてほん';d.appendChild(t)}
     const b=document.createElement('button');b.textContent='×';b.setAttribute('aria-label','けす');d.appendChild(b);armConfirm(b,'けす?',del);
     const fl=document.createElement('button');fl.className='fl';fl.setAttribute('aria-label','むきを かえる');
     fl.innerHTML='<svg viewBox="0 0 64 64" width="22" height="22"><path d="M10 24h38M40 14l10 10-10 10M54 42H16M24 32l-10 10 10 10" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     fl.addEventListener('click',async()=>{fl.disabled=true;await flip();im.src=rec.data;fl.disabled=false});d.appendChild(fl);return d};
-  for(const f of now)gN.appendChild(mk(f.rec,async()=>{const i=fishes.indexOf(f);if(i>=0)fishes.splice(i,1);await DB.del(f.rec.id);syncSamples();refreshMenu()},
+  for(const f of now)gN.appendChild(mk(f.rec,async()=>{const i=fishes.indexOf(f);if(i>=0)fishes.splice(i,1);await DB.del(f.rec.id);refreshMenu()},
     async()=>{f.img=flipped(f.img);try{f.rec.data=f.img.toDataURL('image/png')}catch(e){}await DB.put(f.rec)}));
   const all=(await DB.all()).filter(r=>r.away).sort((a,b)=>b.created-a.created);
   for(const r of all)gA.appendChild(mk(r,async()=>{await DB.del(r.id);refreshMenu()},
@@ -568,10 +581,14 @@ gear.addEventListener('pointerdown',e=>{e.preventDefault();gear.classList.add('h
 $('mClose').addEventListener('click',()=>menu.classList.remove('on'));
 $('mSound').addEventListener('click',()=>{muted=!muted;$('mSound').textContent=muted?'おとを つける':'おとを けす';try{localStorage.setItem('aq-mute',muted?'1':'0')}catch(e){}});
 try{if(localStorage.getItem('aq-mute')==='1'){muted=true;$('mSound').textContent='おとを つける'}}catch(e){}
-armConfirm($('mAll'),'ほんとうに ぜんぶ けす？ もういちど おす',async()=>{for(let i=fishes.length-1;i>=0;i--)if(!fishes[i].sample)fishes.splice(i,1);await DB.clear();syncSamples();refreshMenu()});
-function sampleLabel(){$('mSample').textContent=sampleOn?'おてほんの さかなを ださない':'おてほんの さかなを だす'}
-$('mSample').addEventListener('click',()=>{sampleOn=!sampleOn;try{localStorage.setItem('aq-sample',sampleOn?'1':'0')}catch(e){}sampleLabel();syncSamples()});
-sampleLabel();
+armConfirm($('mAll'),'ほんとうに ぜんぶ けす？ もういちど おす',async()=>{fishes.length=0;await DB.clear();refreshMenu()});
+$('mRestore').addEventListener('click',async()=>{
+  $('mNote').textContent='';
+  const r=await restoreSamples();
+  $('mNote').textContent=r.added===0&&r.skipped===0?'おてほんの さかなは ぜんぶ いるよ':
+    (r.added?r.added+'ひき もどしたよ。':'')+(r.skipped?'いっぱいで '+r.skipped+'ひきは もどせなかったよ（30ぴきまで）':'');
+  refreshMenu();
+});
 
 /* ========== 取り込み画面 ========== */
 const ov=$('ov'), pv=$('pv'), pvx=pv.getContext('2d');
@@ -659,7 +676,7 @@ $('bOk').addEventListener('click',async()=>{
   let data='';try{data=s.toDataURL('image/png')}catch(e){}
   const rec={id,created:Date.now(),data,w:s.width,h:s.height,frac:cur.res.info.frac,away:false};
   if(cur.mode==='drawn')dReset();
-  addFish(s,rec.frac,true,rec); enforceCap(); DB.put(rec); syncSamples();
+  addFish(s,rec.frac,true,rec); enforceCap(); DB.put(rec);
 });
 $('file').addEventListener('change',e=>{
   const file=e.target.files&&e.target.files[0]; e.target.value=''; if(!file)return;
@@ -795,21 +812,26 @@ function makeSample(kind){
   return out;
 }
 const SAMPLE_FRAC=[0.17,0.15,0.16];
-function syncSamples(){
-  if(!loaded)return;
-  const active=fishes.filter(f=>f.sample&&!f.leaving);
-  const own=fishes.filter(f=>!f.sample&&!f.leaving).length;
-  if(sampleOn&&own===0){
-    if(active.length)return;
-    sampleImgs=sampleImgs||[0,1,2].map(makeSample);
-    sampleImgs.forEach((im,i)=>{const f=addFish(im,SAMPLE_FRAC[i],false,null);f.sample=true;f.z=[0.2,0.6,0.9][i]});
-  } else {
-    // バイバイ：ぴょんと はねてから、はしへ およいで いく
-    active.forEach((f,i)=>{
-      setTimeout(()=>{f.jump=0},i*350);
-      setTimeout(()=>{f.leaving=true;f.food=null;f.turn=null;f.dir=f.x<W/2?-1:1;f.boost=1.6},i*350+550);
-    });
+function makeSampleRec(kind,created){
+  const c=makeSample(kind);
+  return {id:'sample-'+kind+'-'+Date.now()+'-'+Math.floor(Math.random()*1e5),created,data:c.toDataURL('image/png'),w:c.width,h:c.height,frac:SAMPLE_FRAC[kind],away:false,sample:true,kind};
+}
+function loadRecImg(rec,enter){return new Promise(res=>{const im=new Image();
+  im.onload=()=>{const c=mkCanvas(im.width,im.height);c.getContext('2d').drawImage(im,0,0);res(addFish(c,rec.frac,enter,rec))};
+  im.onerror=()=>res(null);im.src=rec.data})}
+// 「もどす」：水槽にいない おてほんだけを足す（たびに でた分は、そのまま もどす）。30ぴきを こえる分は足さない
+async function restoreSamples(){
+  const all=await DB.all(), act=fishes.filter(f=>!f.leaving);
+  let room=MAXFISH-act.length, added=0, skipped=0;
+  for(let k=0;k<3;k++){
+    if(act.some(f=>f.rec&&f.rec.sample&&f.rec.kind===k))continue;
+    if(room<=0){skipped++;continue}
+    let rec=all.find(r=>r.sample&&r.kind===k&&r.away);
+    if(rec)rec.away=false;else rec=makeSampleRec(k,Date.now());
+    await DB.put(rec);
+    if(await loadRecImg(rec,true)){room--;added++}
   }
+  return {added,skipped};
 }
 
 /* ========== 起動 ========== */
@@ -817,13 +839,21 @@ window.__aq={fishes:()=>fishes,prepare,cutout,buildSprite,addFish,level:()=>lvl,
 resize();
 (async()=>{
   await DB.open();
-  const recs=(await DB.all()).filter(r=>!r.away).sort((a,b)=>a.created-b.created);
+  let recs=(await DB.all()).filter(r=>!r.away).sort((a,b)=>a.created-b.created);
   const extra=Math.max(0,recs.length-MAXFISH);
-  for(let i=0;i<recs.length;i++){const r=recs[i];
-    if(i<extra){r.away=true;DB.put(r);continue}
-    await new Promise(res=>{const im=new Image();im.onload=()=>{const c=mkCanvas(im.width,im.height);c.getContext('2d').drawImage(im,0,0);addFish(c,r.frac,false,r);res()};im.onerror=res;im.src=r.data});
+  recs.slice(0,extra).forEach(r=>{r.away=true;DB.put(r)});
+  recs=recs.slice(extra);
+  // はじめて開いたとき（この端末で まだ おてほんを 入れていないとき）に1回だけ、おてほんの3びきを保存データに足す
+  let seeded=false;try{seeded=localStorage.getItem('aq-seeded')==='1'}catch(e){}
+  if(!seeded)seeded=!!(await DB.getMeta('seeded'));
+  if(!seeded){
+    let room=MAXFISH-recs.length, saved=true;
+    const base=recs.length?recs[0].created:Date.now(), made=[];
+    for(let k=0;k<3&&room>0;k++,room--){const r=makeSampleRec(k,base-(3-k)*1000);made.push(r);if(!(await DB.put(r)))saved=false}
+    recs=made.concat(recs);
+    if(DB.ok&&saved){await DB.putMeta('seeded',1);try{localStorage.setItem('aq-seeded','1')}catch(e){}}
   }
-  loaded=true;syncSamples();
+  for(const r of recs)await loadRecImg(r,false);
 })();
 requestAnimationFrame(loop);
 </script>
