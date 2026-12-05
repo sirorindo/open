@@ -22,15 +22,31 @@
   .sub{text-align:center;margin:0 0 10px;font-size:clamp(14px,2.2vw,18px);opacity:.8}
   .badge{display:inline-block;background:var(--pop4);color:#fff;border-radius:999px;padding:2px 12px;font-size:14px;margin-left:6px;vertical-align:middle}
 
-  .stage{
-    position:relative; width:100%; margin:0 auto; background:#222; border-radius:20px; overflow:hidden;
-    border:6px solid var(--pop2); aspect-ratio:4/3; max-height:62vh; max-width:calc(62vh * 4 / 3);
-  }
+  .board{position:relative;width:100%;height:min(62vh,640px);min-height:400px;margin:0 auto;border-radius:20px;overflow:hidden;
+    border:6px solid var(--pop2);background:linear-gradient(#4a78d8,#8db3f2)}
+  /* カメラ映像：いままでの 4わりの おおきさで すみに おく */
+  .stage{position:absolute;z-index:3;width:min(40%,33vh);aspect-ratio:4/3;background:#222;border-radius:14px;overflow:hidden;border:4px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  .board[data-corner=br] .stage{right:10px;bottom:10px} .board[data-corner=bl] .stage{left:10px;bottom:10px}
+  .board[data-corner=tr] .stage{right:10px;top:10px}    .board[data-corner=tl] .stage{left:10px;top:10px}
+  .board[data-corner=br] .gameLayer,.board[data-corner=tr] .gameLayer{right:calc(min(40%,33vh) + 20px)}
+  .board[data-corner=bl] .gameLayer,.board[data-corner=tl] .gameLayer{left:calc(min(40%,33vh) + 20px)}
+  .cpuZone{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .cpuName{font-size:clamp(16px,2.6vw,24px);font-weight:bold;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+  .cpuHand{font-size:clamp(90px,26vh,230px);line-height:1.05;filter:drop-shadow(0 8px 6px rgba(0,0,0,.3));transform-origin:50% 90%}
+  .cpuHand.idle{animation:idle 2.2s ease-in-out infinite}
+  .cpuHand.bob{animation:bob .55s ease-in-out}
+  .cpuHand.reveal{animation:pop .4s ease-out}
+  @keyframes idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-4%)}}
+  @keyframes bob{0%{transform:translateY(0) rotate(0)}40%{transform:translateY(-22%) rotate(-8deg)}75%{transform:translateY(10%) rotate(4deg)}100%{transform:translateY(0) rotate(0)}}
+  .modes{display:flex;gap:0}
+  .modes button{border-radius:0;box-shadow:none;background:#c9c0b0;font-size:18px;padding:10px 16px}
+  .modes button:first-child{border-radius:999px 0 0 999px} .modes button:last-child{border-radius:0 999px 999px 0}
+  .modes button.on{background:var(--pop4)}
   .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)} /* 鏡像 */
   .stage video{object-fit:fill}
   .overlayMsg{
     position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-    text-align:center;padding:20px;color:#fff;background:rgba(40,30,20,.55);z-index:3;
+    text-align:center;padding:20px;color:#fff;background:rgba(40,30,20,.55);z-index:6;
   }
   .overlayMsg.hide{display:none}
   .overlayMsg p{margin:0;font-size:clamp(18px,3vw,26px);line-height:1.5;max-width:30em}
@@ -62,8 +78,9 @@
   .gameLayer{position:absolute;inset:0;z-index:2;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px;text-align:center}
   .gl-top{font-size:clamp(16px,2.7vw,28px);font-weight:bold;color:#fff;background:rgba(40,30,20,.6);border-radius:999px;padding:4px 20px;min-height:1.6em;visibility:hidden}
   .gl-top.on{visibility:visible}
-  .gl-main{font-size:clamp(48px,12vw,110px);font-weight:900;color:#fff;line-height:1.1;text-shadow:0 4px 0 rgba(0,0,0,.45),0 0 24px rgba(0,0,0,.5);-webkit-text-stroke:2px var(--pop1)}
+  .gl-main{font-size:clamp(36px,8vw,84px);font-weight:900;color:#fff;line-height:1.1;text-shadow:0 4px 0 rgba(0,0,0,.45),0 0 24px rgba(0,0,0,.5);-webkit-text-stroke:2px var(--pop1)}
   .gl-main.pop{animation:pop .35s ease-out}
+  .gl-main:empty{min-height:1.1em}
   .gl-main.win{color:#ffe14d;-webkit-text-stroke:3px #ff6b8b}
   .gl-main.lose{color:#cfe3ff;-webkit-text-stroke:3px #5b8def}
   .gl-main.draw{color:#c9fff4;-webkit-text-stroke:3px #2ec4b6}
@@ -83,10 +100,16 @@
   <h1>カメラでじゃんけん＆あっち向いてホイ<span class="badge">テスト</span></h1>
   <p class="sub">カメラに「て」を みせて、コンピューターと じゃんけん！（あっち向いてホイは このあと つくるよ）</p>
 
-  <div class="stage" id="stage">
-    <video id="video" playsinline muted autoplay></video>
-    <canvas id="overlay"></canvas>
-    <div class="gameLayer" id="gameLayer"><div class="gl-top" id="glTop"></div><div class="gl-main" id="glMain"></div><div class="gl-sub" id="glSub"></div></div>
+  <div class="board" id="board" data-corner="br">
+    <div class="gameLayer" id="gameLayer">
+      <div class="gl-top" id="glTop"></div>
+      <div class="cpuZone"><div class="cpuName">🤖 コンピューター</div><div class="cpuHand idle" id="cpuHand">✊</div></div>
+      <div class="gl-main" id="glMain"></div><div class="gl-sub" id="glSub"></div>
+    </div>
+    <div class="stage" id="stage">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="overlay"></canvas>
+    </div>
     <div class="overlayMsg" id="startPanel">
       <p>カメラを つかうよ。<br>えいぞうは この たんまつの なかだけで つかうよ。<br>ほぞん・そうしんは しないよ。</p>
       <button id="startBtn" type="button">スタート</button>
@@ -96,9 +119,11 @@
   <div class="err" id="err" role="alert"></div>
 
   <div class="gamebar">
+    <div class="modes"><button type="button" id="modeCall" class="on">かけごえ モード</button><button type="button" id="modeSelf">じぶんで はじめる モード</button></div>
     <button class="go" id="goBtn" type="button" disabled>じゃんけん スタート！</button>
     <span class="score">れんしょう <b id="streak">0</b>　ベスト <b id="best">0</b></span>
     <button class="sm gray" id="resetBtn" type="button">きろくを リセット</button>
+    <button class="sm gray" id="cornerBtn" type="button">カメラの いちを かえる</button>
     <label style="font-size:18px"><input type="checkbox" id="voice" checked> こえを だす</label>
   </div>
 
@@ -268,7 +293,6 @@ async function start(){
     await video.play().catch(()=>{});
     await new Promise(r => video.videoWidth ? r() : video.addEventListener("loadedmetadata", r, { once: true }));
     $("stage").style.aspectRatio = video.videoWidth + " / " + video.videoHeight;
-    $("stage").style.maxWidth = "calc(62vh * " + video.videoWidth + " / " + video.videoHeight + ")";
     canvas.width = video.videoWidth; canvas.height = video.videoHeight;
     await loadModels();   // カメラが ゆるされてから モデルを よみこむ
     ctx = canvas.getContext("2d");
@@ -467,6 +491,7 @@ function loop(){
   }
   setHand(hres); setPoint(pres);
   handLog.push({ t: ts, label: hres ? hres.label : null }); if (handLog.length > 120) handLog.shift();
+  if (hlm) pump.update(ts, hlm); else pump.lost();
 
   // 顔
   const fa = faceAngles(fr);
@@ -507,9 +532,9 @@ const handLog = [];
 const EMO = { "グー": "✊", "チョキ": "✌️", "パー": "✋" };
 const NAMES = ["グー", "チョキ", "パー"];
 const BEATS = { "グー": "チョキ", "チョキ": "パー", "パー": "グー" };   // key が value に勝つ
-let roundId = 0, playing = false, streak = 0, best = 0;
+let roundId = 0, playing = false, streak = 0, best = 0, mode = "call";
 try { best = +localStorage.getItem("jankenBest") || 0; } catch (e) {}
-const glTop = $("glTop"), glMain = $("glMain"), glSub = $("glSub");
+const glTop = $("glTop"), glMain = $("glMain"), glSub = $("glSub"), cpuEl = $("cpuHand");
 function say(top, main, sub, cls){
   glTop.textContent = top || ""; glTop.classList.toggle("on", !!top);
   glMain.textContent = main || ""; glMain.className = "gl-main" + (main ? " pop" : "") + (cls ? " " + cls : "");
@@ -517,17 +542,23 @@ function say(top, main, sub, cls){
 }
 function speak(t){
   if (!$("voice").checked || !window.speechSynthesis) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "ja-JP"; u.rate = 1.1; speechSynthesis.speak(u); } catch (e) {}
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "ja-JP"; u.rate = 1.0; speechSynthesis.speak(u); } catch (e) {}
 }
 const sleep = (ms, id) => new Promise((res, rej) => setTimeout(() => id === roundId ? res() : rej("abort"), ms));
 function updateScore(){ $("streak").textContent = streak; $("best").textContent = best; }
 updateScore();
 
+/* コンピューターの手：ふだんは ゆれる／かけごえに あわせて グーを ふる／ポンで ひらく */
+function cpuSet(cls, emoji){ if (emoji) cpuEl.textContent = emoji; cpuEl.className = "cpuHand " + cls; void cpuEl.offsetWidth; }
+function cpuIdle(){ cpuSet("idle", "✊"); }
+function cpuBob(){ cpuEl.textContent = "✊"; cpuEl.classList.remove("idle", "reveal", "bob"); void cpuEl.offsetWidth; cpuEl.classList.add("bob"); }
+function cpuReveal(h){ cpuEl.classList.remove("idle", "bob", "reveal"); cpuEl.textContent = EMO[h]; void cpuEl.offsetWidth; cpuEl.classList.add("reveal"); }
+
 /* ポンの前後のコマで いちばん多かった手（？と みえない は ぬく） */
-function judgeHand(tPon){
+function judgeHand(t0, from, to){
   const cnt = {}; let n = 0;
   for (const f of handLog) {
-    if (f.t < tPon - 150 || f.t > tPon + 550 || !f.label || f.label === "？") continue;
+    if (f.t < t0 + from || f.t > t0 + to || !f.label || f.label === "？") continue;
     cnt[f.label] = (cnt[f.label] || 0) + 1; n++;
   }
   if (n < 2) return null;
@@ -540,47 +571,117 @@ function pickComputer(){
   return NAMES[Math.floor(Math.random() * 3)];
 }
 
+/* 「ふる うごき」の けんち（じぶんで はじめる モード）：手のひらが 下へ うごいた ところを 1ビートにする */
+const pump = {
+  dir: "up", ref: null, last: 0, onBeat: null,
+  lost(){ this.ref = null; },
+  update(t, lm){
+    const size = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y);
+    const D = clamp(size * 0.3, 0.03, 0.08);
+    const y = (lm[0].y + lm[9].y) / 2;
+    if (this.ref === null) { this.ref = y; this.dir = "up"; return; }
+    if (this.dir === "up") {                       // 上がっている（または止まっている）→ 下へ D 動いたらビート
+      this.ref = Math.min(this.ref, y);
+      if (y - this.ref > D) {
+        this.dir = "down"; this.ref = y;
+        if (t - this.last > 300) { this.last = t; this.onBeat && this.onBeat(t); }
+      }
+    } else {
+      this.ref = Math.max(this.ref, y);
+      if (this.ref - y > D * 0.8) { this.dir = "up"; this.ref = y; }
+    }
+  }
+};
+let beatWait = null;
+pump.onBeat = (t) => { if (beatWait) { const r = beatWait; beatWait = null; r(t); } };
+const waitBeat = (id, ms) => new Promise((res, rej) => {
+  beatWait = res;
+  setTimeout(() => { if (beatWait === res) { beatWait = null; rej(id === roundId ? "timeout" : "abort"); } }, ms);
+});
+
 async function playGame(){
   if (playing || !running) return;
   playing = true; const id = ++roundId;
-  $("goBtn").disabled = true;
+  $("goBtn").disabled = true; $("modeCall").disabled = $("modeSelf").disabled = true;
+  cpuIdle();
+  const cpu = pickComputer();                       // コンピューターは さきに きめておく（ポンまで ひみつ）
+  let fails = 0, first = true;
   try {
-    let words = [["さいしょは", "✊", 800, "さいしょは グー"], ["じゃんけん", "✊", 800, "じゃんけん"]], last = "ポン！", fails = 0;
-    for (;;) {
-      for (const [t, e, ms, v] of words) { say("じゃんけん", t, "てを だす じゅんびを してね"); speak(v); await sleep(ms, id); }
-      say("じゃんけん", last, ""); speak(last === "ポン！" ? "ポン" : "しょ");
-      const tPon = performance.now();
-      await sleep(600, id);
-      const mine = judgeHand(tPon);
+    outer: for (;;) {
+      let tPon, from, to;
+      if (mode === "call") {
+        // かけごえ：よーい 0.7秒 → さいしょはグー 2.2秒 → じゃんけん 2.0秒 → ポン（ぜんぶで 約5秒）
+        if (first) {
+          say("", "よーい…", ""); await sleep(700, id);
+          say("じゃんけん", "さいしょは グー", ""); speak("さいしょは グー"); cpuBob(); await sleep(2200, id);
+          say("じゃんけん", "じゃんけん", ""); speak("じゃんけん"); cpuBob(); await sleep(1000, id); cpuBob(); await sleep(1000, id);
+        } else {
+          say("じゃんけん", "あいこで", ""); speak("あいこで"); cpuBob(); await sleep(1500, id);
+        }
+        say("じゃんけん", first ? "ポン！" : "しょ！", ""); speak(first ? "ポン" : "しょ");
+        tPon = performance.now(); from = -150; to = 550;
+      } else {
+        // じぶんで はじめる：じぶんが グーを ふりはじめたら、コンピューターも あわせて ふる。3回めの うごきが ポン
+        const words = first ? ["じゃん", "けん", "ポン！"] : ["あいこで", "しょ！"];
+        say("", first ? "グーを ふって はじめてね！" : "もういちど ふってね！", "じゃんけん ぽん の リズムで てを うえ・したに ふろう");
+        let n = 0;
+        while (n < words.length) {
+          let t;
+          try { t = await waitBeat(id, n === 0 ? 25000 : 2000); }
+          catch (e) {
+            if (e === "abort") throw e;
+            if (n === 0) { say("", "？", "ふりはじめを まっているよ。もういちど ボタンを おしてね"); await sleep(2500, id); break outer; }
+            n = 0; say("", "もういちど！", "はじめから ふってね"); await sleep(1200, id); continue;
+          }
+          say("じゃんけん", words[n]);
+          if (n < words.length - 1) cpuBob();
+          tPon = t; n++;
+        }
+        from = 80; to = 700;
+        say("じゃんけん", words[words.length - 1], "");
+      }
+      cpuReveal(cpu);                                // ポンで コンピューターの手が ひらく
+      await sleep(to + 50, id);
+      const mine = judgeHand(tPon, from, to);
       if (!mine) {
         if (++fails >= 3) { say("", "？", "てを おおきく カメラに みせてね"); speak("てが みえないよ"); await sleep(2500, id); break; }
         say("", "？", "てが みえなかったよ。もういちど！"); speak("てが みえなかったよ。もういちど"); await sleep(1800, id);
-        words = [["じゃんけん", "✊", 800, "じゃんけん"]]; last = "ポン！"; continue;
+        cpuIdle(); first = true; continue;
       }
       fails = 0;
-      const cpu = pickComputer();
-      const you = EMO[mine] + " " + mine, com = EMO[cpu] + " " + cpu;
+      const vs = "あなた " + EMO[mine] + " " + mine + "　／　コンピューター " + EMO[cpu] + " " + cpu;
       if (mine === cpu) {
-        say("あなた " + you + "　／　コンピューター " + com, "あいこ！", "もういちど！", "draw"); speak("あいこ"); await sleep(2000, id);
-        words = [["あいこで", "✊", 800, "あいこで"]]; last = "しょ！"; continue;
+        say(vs, "あいこ！", "もういちど！", "draw"); speak("あいこ"); await sleep(1800, id);
+        first = false; cpuIdle(); continue;
       }
       if (BEATS[mine] === cpu) {
         streak++; if (streak > best) { best = streak; try { localStorage.setItem("jankenBest", best); } catch (e) {} }
-        say("あなた " + you + "　／　コンピューター " + com, "かち！", "やったね！ " + streak + "れんしょう！", "win"); speak("あなたの かち！");
+        say(vs, "かち！", "やったね！ " + streak + "れんしょう！", "win"); speak("あなたの かち！");
       } else {
         const was = streak; streak = 0;
-        say("あなた " + you + "　／　コンピューター " + com, "まけ…", was ? "ざんねん！ また がんばろう" : "つぎは かてるよ！", "lose"); speak("あなたの まけ");
+        say(vs, "まけ…", was ? "ざんねん！ また がんばろう" : "つぎは かてるよ！", "lose"); speak("あなたの まけ");
       }
-      updateScore(); await sleep(3000, id); break;
+      updateScore(); await sleep(3200, id); break;
     }
     say("", "", "");
   } catch (e) { if (e !== "abort") console.error(e); }
-  if (id === roundId) { playing = false; $("goBtn").textContent = "もういちど！"; $("goBtn").disabled = !running; }
+  if (id === roundId) { playing = false; cpuIdle(); $("goBtn").textContent = "もういちど！"; $("goBtn").disabled = !running; $("modeCall").disabled = $("modeSelf").disabled = false; }
 }
-function abortGame(){ roundId++; playing = false; say("", "", ""); $("goBtn").disabled = true; try { speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
+function abortGame(){
+  roundId++; playing = false; beatWait = null; say("", "", ""); cpuIdle();
+  $("goBtn").disabled = true; $("modeCall").disabled = $("modeSelf").disabled = false;
+  try { speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
+}
+function setMode(m){ mode = m; $("modeCall").classList.toggle("on", m === "call"); $("modeSelf").classList.toggle("on", m === "self"); }
+$("modeCall").addEventListener("click", () => setMode("call"));
+$("modeSelf").addEventListener("click", () => setMode("self"));
+const corners = ["br", "bl", "tl", "tr"];
+$("cornerBtn").addEventListener("click", () => {
+  const b = $("board"); b.dataset.corner = corners[(corners.indexOf(b.dataset.corner) + 1) % 4];
+});
 $("goBtn").addEventListener("click", playGame);
 $("resetBtn").addEventListener("click", () => { streak = 0; best = 0; try { localStorage.removeItem("jankenBest"); } catch (e) {} updateScore(); });
-window.__janken.game = { get streak(){ return streak; }, get best(){ return best; } };
+window.__janken.game = { get streak(){ return streak; }, get best(){ return best; }, setMode };
 
 window.addEventListener("pagehide", stopCamera);
 </script>
