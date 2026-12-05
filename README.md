@@ -21,5 +21,6 @@
 | [mv-rhythm/](mv-rhythm/) | MV RHYTHM | — | https://sirorindo.github.io/open/mv-rhythm/ |
 | [claude-youtube/](claude-youtube/) | サークルリズム for YouTube | — | https://sirorindo.github.io/open/claude-youtube/ |
 | [gun-survive/](gun-survive/) | ガンサヴァイヴ（つくり中） | — | https://sirorindo.github.io/open/gun-survive/ |
+| [scan-motion/](scan-motion/) | うつして うごかそう（試作） | — | https://sirorindo.github.io/open/scan-motion/ |
 
 `shots/` はあそびばのカードに使っている画面写真です。

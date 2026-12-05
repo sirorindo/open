@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>はんてい かくにん</title>
+<style>
+/*
+VOICE: おとなが iPad で確かめる、落ち着いた計測画面
+IDEA: カメラのファインダーに、判定の上位5つをリアルタイムで重ねる
+PICTURE: 画面いっぱいのカメラ映像、まんなかの枠、下に上位5つの棒グラフ（英語＋日本語）
+COLOUR and TYPE: 暗い半透明の帯に白い文字、1位だけ黄色。数字は等幅で揃える
+LAYOUT: 映像全面、下に結果の帯、右上に切り替えボタン
+*/
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#111;color:#fff;font:16px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow:hidden}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+#frame{position:fixed;left:50%;top:42%;width:min(70vw,70vh);aspect-ratio:1;transform:translate(-50%,-50%);border:4px dashed rgba(255,255,255,.9);border-radius:20px;box-shadow:0 0 0 3000px rgba(0,0,0,.25);pointer-events:none}
+#frame.whole{display:none}
+#panel{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:rgba(10,14,20,.78);backdrop-filter:blur(6px)}
+.r{display:grid;grid-template-columns:minmax(0,1fr) 5.2em;gap:4px 12px;align-items:center;margin:6px 0}
+.nm{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm small{color:#b8c3cf;font-size:14px;margin-left:8px}
+.pc{text-align:right;font-variant-numeric:tabular-nums;font-size:20px;font-weight:700}
+.bar{grid-column:1/-1;height:8px;background:rgba(255,255,255,.12);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:#7fb2e5;border-radius:4px;transition:width .2s}
+.r.top .nm,.r.top .pc{color:#ffd84d}.r.top .bar i{background:#ffd84d}
+#meta{font-size:13px;color:#b8c3cf;margin-top:6px}
+#tools{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:rgba(255,255,255,.9);color:#111;cursor:pointer}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;background:#1d2630;text-align:center;padding:24px;z-index:2}
+#start h1{margin:0;font-size:32px}
+#start p{margin:0;color:#c7d0da;max-width:32em}
+#go:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<video id="video" playsinline muted autoplay></video>
+<div id="frame"></div>
+<div id="tools"><button id="mode">判定：まんなかの枠</button><button id="pause">止める</button></div>
+<div id="panel"><div id="rows"></div><div id="meta">-</div></div>
+<div id="start">
+  <h1>はんてい かくにん</h1>
+  <p>カメラに映したものを MobileNet がどう判定しているか、上位5つと確率をリアルタイムで表示します。映像は iPad の外に出ません。</p>
+  <button id="go" disabled>カメラをはじめる</button>
+  <p id="load">じゅんびちゅう…</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" integrity="sha384-vE8hbVJ4lezako5rlvE7bY0BVzWlFhZncPlckrqNwcUQpVtgbENTgZ8TBbnPjZre" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js" integrity="sha384-oBAqwJ0tv9zzKlbIZyBhhXlEvU/PMrSMqDyOHlEZVC8xWHx4yPySuS7vRikRcYFq" crossorigin="anonymous"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const video = $('video'), rows = $('rows'), meta = $('meta');
+let model = null, ja = {}, whole = false, paused = false;
+const TOPK = 5, INTERVAL = 250;
+
+// 映像の上の「枠」に当たる部分を切り出す（ゲームと同じ大きさ）。whole のときは映像全体
+function crop() {
+  const w = video.videoWidth, h = video.videoHeight, c = document.createElement('canvas'); c.width = c.height = 224;
+  if (whole) { const s = Math.min(w, h); c.getContext('2d').drawImage(video, (w - s) / 2, (h - s) / 2, s, s, 0, 0, 224, 224); return c; }
+  const W = innerWidth, H = innerHeight, scale = Math.max(W / w, H / h);
+  const side = Math.min(Math.min(W, H) * 0.7 * 1.2 / scale, w, h);
+  const cy = (H * 0.42 - (H - h * scale) / 2) / scale;   // 枠の中心（画面の上から42%）
+  const y = Math.max(0, Math.min(h - side, cy - side / 2));
+  c.getContext('2d').drawImage(video, (w - side) / 2, y, side, side, 0, 0, 224, 224);
+  return c;
+}
+function show(top, ms) {
+  rows.textContent = '';
+  top.forEach((r, i) => {
+    const row = document.createElement('div'); row.className = 'r' + (i === 0 ? ' top' : '');
+    const nm = document.createElement('div'); nm.className = 'nm';
+    nm.textContent = ja[r.className] || '（訳なし）';
+    const en = document.createElement('small'); en.textContent = r.className.split(',')[0]; nm.append(en);
+    const pc = document.createElement('div'); pc.className = 'pc'; pc.textContent = (r.probability * 100).toFixed(1) + '%';
+    const bar = document.createElement('div'); bar.className = 'bar';
+    const fill = document.createElement('i'); fill.style.width = Math.max(1, r.probability * 100) + '%'; bar.append(fill);
+    row.append(nm, pc, bar); rows.append(row);
+  });
+  meta.textContent = `判定 ${ms} ms／${tf.getBackend()}／${whole ? '映像全体' : 'まんなかの枠'}`;
+}
+async function loop() {
+  try {
+    if (!paused && model && video.videoWidth) {
+      const t = performance.now(); const top = await model.classify(crop(), TOPK);
+      show(top, Math.round(performance.now() - t));
+    }
+  } catch (e) { meta.textContent = '判定でエラー：' + e.message; }
+  finally { setTimeout(loop, INTERVAL); }
+}
+$('mode').addEventListener('click', () => { whole = !whole; $('frame').classList.toggle('whole', whole); $('mode').textContent = whole ? '判定：映像全体' : '判定：まんなかの枠'; });
+$('pause').addEventListener('click', () => { paused = !paused; $('pause').textContent = paused ? '再開' : '止める'; });
+
+(async () => {
+  try {
+    const res = await fetch('labels-ja.json'); if (res.ok) ja = await res.json();
+    model = await mobilenet.load({ version: 2, alpha: 1.0, modelUrl: tf.io.browserHTTPRequest('model/model.json', { onProgress: f => { $('load').textContent = `じゅんびちゅう… ${Math.round(f * 100)}%`; } }) });
+    tf.tidy(() => model.infer(tf.zeros([224, 224, 3])));
+    $('load').textContent = ''; $('go').disabled = false;
+  } catch (e) { $('load').textContent = 'よみこめなかった：' + e.message; }
+})();
+$('go').addEventListener('click', async () => {
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false });
+    video.srcObject = s; await video.play(); $('start').hidden = true; loop();
+  } catch (e) { $('load').textContent = 'カメラが使えませんでした：' + e.message; }
+});
+}
+</script>
+</body>
+</html>
