@@ -22,5 +22,6 @@
 | [claude-youtube/](claude-youtube/) | サークルリズム for YouTube | — | https://sirorindo.github.io/open/claude-youtube/ |
 | [gun-survive/](gun-survive/) | ガンサヴァイヴ（つくり中） | — | https://sirorindo.github.io/open/gun-survive/ |
 | [scan-motion/](scan-motion/) | うつして うごかそう（試作） | — | https://sirorindo.github.io/open/scan-motion/ |
+| [trash/](trash/) | 試作品、ごみ箱（あそびばに載せていないページのリンク集） | — | https://sirorindo.github.io/open/trash/ |
 
 `shots/` はあそびばのカードに使っている画面写真です。
