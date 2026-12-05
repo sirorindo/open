@@ -14,8 +14,10 @@
   body.bg-clear{background:transparent}
   body.bg-clear.checker{background:repeating-conic-gradient(#666 0 25%,#888 0 50%) 0 0/20px 20px}
   #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-  #cam{position:fixed;right:8px;bottom:8px;width:132px;height:99px;object-fit:cover;transform:scaleX(-1);border-radius:8px;border:1px solid var(--line);background:#000;z-index:5}
-  #cam.off{width:2px;height:2px;opacity:.01;border:0;pointer-events:none}
+  #camBox{position:fixed;right:8px;bottom:8px;width:132px;aspect-ratio:4/3;transform:scaleX(-1);border-radius:8px;border:1px solid var(--line);background:#000;z-index:5;overflow:hidden}
+  #camBox.big{width:min(420px,60vw)}
+  #camBox.off{width:2px;opacity:.01;border:0;pointer-events:none}
+  #cam,#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
   #hint{position:fixed;left:0;right:0;top:45%;text-align:center;padding:0 16px;color:#fff;text-shadow:0 0 6px #000,0 0 3px #000;pointer-events:none;z-index:4}
   #hint.hide{display:none}
   #bar{position:fixed;left:8px;top:8px;z-index:10;max-width:calc(100vw - 16px)}
@@ -48,7 +50,7 @@
 </head>
 <body class="bg-green">
 <canvas id="cv"></canvas>
-<video id="cam" class="off" playsinline muted></video>
+<div id="camBox" class="off"><video id="cam" playsinline muted></video><canvas id="ov"></canvas></div>
 <div id="hint">VRM ファイルをここにドロップ<br>（または「操作」→「VRMを選ぶ」）</div>
 
 <details id="bar" open>
@@ -63,29 +65,38 @@
   </div>
   <div id="status">VRM を選んでから「スタート」を押してください。映像は端末の中だけで処理し、送信も保存もしません。</div>
 
-  <h2>② 表示</h2>
+  <h2>② 追従する範囲・重さ</h2>
+  <div class="row" id="modeBtns"></div>
+  <div class="row" id="perfBtns"></div>
+  <div style="color:var(--dim);font-size:12px">体全体は、顔の追従に加えて肩・ひじ・手首（腰が映れば体の傾き）も読みます。iPad が重いときは「軽い」へ。</div>
+
+  <h2>③ 表示</h2>
   <div class="row" id="bgBtns"></div>
   <div class="row"><label><input id="chk" type="checkbox"> 透明のとき市松で確認</label></div>
   <div class="row" id="shotBtns"></div>
   <div class="row"><label class="s"><span class="n">ズーム</span><input id="zoom" type="range" min="0.6" max="1.6" step="0.05" value="1"><span class="v" id="zoomV">1.00</span></label></div>
   <div class="row" id="camBtns"></div>
+  <div class="row"><label><input id="chkOv" type="checkbox"> 認識のようすを映像に重ねる（顔の点・体の骨組み）</label></div>
 
-  <h2>③ 動きの調整</h2>
+  <h2>④ 動きの調整</h2>
   <div class="row"><label class="s"><span class="n">なめらかさ</span><input id="smooth" type="range" min="0" max="0.9" step="0.05" value="0.55"><span class="v" id="smoothV">0.55</span></label></div>
   <div class="row"><label class="s"><span class="n">向きの強さ</span><input id="gainRot" type="range" min="0.3" max="1.6" step="0.05" value="1"><span class="v" id="gainRotV">1.00</span></label></div>
   <div class="row"><label class="s"><span class="n">表情の強さ</span><input id="gainExpr" type="range" min="0" max="2" step="0.05" value="1"><span class="v" id="gainExprV">1.00</span></label></div>
   <div class="row"><label class="s"><span class="n">口の開き</span><input id="gainMouth" type="range" min="0" max="2" step="0.05" value="1"><span class="v" id="gainMouthV">1.00</span></label></div>
+  <div class="row"><label class="s"><span class="n">笑顔の混ざり</span><input id="mix" type="range" min="0" max="1.5" step="0.05" value="0.8"><span class="v" id="mixV">0.80</span></label></div>
+  <div class="row"><label class="s"><span class="n">体の奥行き</span><input id="depth" type="range" min="0" max="1.2" step="0.05" value="0.6"><span class="v" id="depthV">0.60</span></label></div>
+  <div class="row"><button id="btnSide" disabled>左右の振れ幅を合わせる（任意）</button></div>
   <div class="row">
     <label><input id="fLR" type="checkbox"> 左右反転</label>
     <label><input id="fUD" type="checkbox"> 上下反転</label>
     <label><input id="fRoll" type="checkbox"> 傾き反転</label>
   </div>
 
-  <h2>④ 人数（将来用）</h2>
+  <h2>⑤ 人数（将来用）</h2>
   <div class="row"><label>読む顔の数 <select id="numFaces"><option>1</option><option>2</option><option>3</option></select></label>
   <span style="color:var(--dim);font-size:12px">いまは左のひとりだけ動かします</span></div>
 
-  <h2>⑤ いまの値</h2>
+  <h2>⑥ いまの値</h2>
   <div id="live">—</div>
 </div></details>
 
@@ -93,7 +104,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
-import { FilesetResolver, FaceLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs';
+import { FilesetResolver, FaceLandmarker, PoseLandmarker, DrawingUtils } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs';
 
 const $ = id => document.getElementById(id);
 const D = Math.PI / 180, R = 180 / Math.PI;
@@ -101,7 +112,11 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm';
 const FACE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 
+const POSE_MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+
 const cfg = { smooth: 0.55, gainRot: 1, gainExpr: 1, gainMouth: 1, flipLR: false, flipUD: false, flipRoll: false, numFaces: 1,
+  mode: 'face' /* 'face'＝顔だけ / 'body'＝体全体 */, mix: 0.8 /* 笑顔（mouthSmile）の分だけ口の開き（jawOpen）から引く割合 */, depth: 0.6 /* 体の前後（奥行き）の効き */,
+  perf: 'normal' /* normal / light / lighter */, numPoses: 1,
   headShare: 0.75 /* 残りは neck */, maxYaw: 60, maxPitch: 40, maxRoll: 35 };
 
 /* ───────── three.js ───────── */
@@ -129,9 +144,11 @@ function applyBg(k = bgKey) {
 /* ───────── アバター（スロット）。将来 3 人にするときは avatars に足す ─────────
    1 つのアバター = { vrm, nodes, cur:{yaw,pitch,roll,ex:{}}, slot } */
 const avatars = [];
-const SHOT_NAMES = { face: '顔だけ大きく', bust: '上半身', full: '全身' };
+const SHOT_NAMES = { face: '顔だけ大きく', bust: '肩から上', upper: '腰から上', full: '全身' };
 let shotKey = 'face', shots = {};
-function makeAvatar(slot) { return { slot, vrm: null, nodes: {}, cur: { yaw: 0, pitch: 0, roll: 0, ex: { blink: 0, aa: 0, happy: 0, surprised: 0 } }, seen: false }; }
+const ARM_BONES = ['leftUpperArm', 'leftLowerArm', 'rightUpperArm', 'rightLowerArm'];
+function makeAvatar(slot) { return { slot, vrm: null, nodes: {}, cur: { yaw: 0, pitch: 0, roll: 0, ex: { blink: 0, aa: 0, happy: 0, surprised: 0 } }, seen: false,
+  rest: {}, armT: null, torsoT: null /* 体の目標：{spine,chest,arms:{骨名:Quaternion}} */ }; }
 avatars.push(makeAvatar(0));
 
 async function loadVrm(file, av = avatars[0]) {
@@ -153,8 +170,10 @@ async function loadVrm(file, av = avatars[0]) {
     }
     // 腕を下ろした自然な立ち姿（上半身ショットで腕が横に広がらないように）
     // （ステージ mascot/stage の待機ポーズと同じ値。左腕は z=-68°、右腕は鏡写し）
-    const arm = (n, y, z) => av.nodes[n]?.quaternion.setFromEuler(new THREE.Euler(0, y * D, z * D, 'YZX'));
+    const arm = (n, y, z) => { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, y * D, z * D, 'YZX')); av.rest[n] = q; av.nodes[n]?.quaternion.copy(q); };
     arm('leftUpperArm', -6, -68); arm('rightUpperArm', 6, 68); arm('leftLowerArm', -14, 0); arm('rightLowerArm', 14, 0);
+    av.cq = {}; for (const n of ARM_BONES) av.cq[n] = av.rest[n].clone();   // いまの腕（なめらか化用）
+    av.cs = { spine: new THREE.Quaternion(), chest: new THREE.Quaternion() };
     v.scene.updateMatrixWorld(true);
     computeShots(av); applyShot(shotKey);
     v.update(0); v.springBoneManager?.reset();
@@ -165,11 +184,23 @@ async function loadVrm(file, av = avatars[0]) {
   finally { URL.revokeObjectURL(url); }
 }
 function computeShots(av) {
+  /* 映し方は、読み込んだ VRM の「首の付け根」と「頭のてっぺん」から自動で決める
+     （頭の高さ headH を基準にするので、大人でも子どもでも、頭の大きいキャラでも合う） */
+  av.vrm.scene.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(av.vrm.scene), H = box.max.y - box.min.y;
-  const head = new THREE.Vector3(); av.vrm.humanoid.getRawBoneNode('head').getWorldPosition(head);
-  const cx = (box.min.x + box.max.x) / 2;
-  const mk = (cy, visH) => ({ cx, cy, visH });
-  shots = { face: mk(head.y + 0.035 * H, H * 0.46), bust: mk(head.y - 0.06 * H, H * 0.60), full: mk(box.min.y + H * 0.5, H * 1.16) };
+  const wp = n => { const b = av.vrm.humanoid.getRawBoneNode(n); return b ? b.getWorldPosition(new THREE.Vector3()) : null; };
+  const head = wp('head'), neck = wp('neck') || wp('upperChest') || wp('chest') || head;
+  let headH = box.max.y - neck.y;                                 // 首の付け根 → 頭のてっぺん
+  headH = Math.min(Math.max(headH, 0.06), H * 0.5);               // 異常値よけ
+  const cx = head.x, ny = neck.y;
+  const mk = (cy, visH, wRatio) => ({ cx, cy, visH, wRatio });
+  shots = {
+    face: mk(ny + headH * 0.5, headH * 1.7, 0.65),
+    bust: mk(ny - headH * 0.25, headH * 3.4, 0.9),
+    upper: mk(ny - headH * 1.2, headH * 5.4, 1.0),
+    full: { cx: (box.min.x + box.max.x) / 2, cy: box.min.y + H * 0.5, visH: H * 1.16, wRatio: 0.5 },
+  };
+  av.info = { H: +H.toFixed(3), headH: +headH.toFixed(3), neckY: +ny.toFixed(3), topY: +box.max.y.toFixed(3) };
 }
 function applyShot(k) {
   shotKey = k; const s = shots[k];
@@ -177,7 +208,7 @@ function applyShot(k) {
   if (!s) return;
   // 画面が縦長なら幅に合わせて高さを広げる（顔が切れない）
   const zoom = +$('zoom').value;
-  const visH = Math.max(s.visH, s.visH * 0.78 / camera.aspect) / zoom;
+  const visH = Math.max(s.visH, s.visH * s.wRatio / camera.aspect) / zoom;
   const dist = (visH / 2) / Math.tan(camera.fov * D / 2);
   camera.position.set(s.cx, s.cy, dist); camera.lookAt(s.cx, s.cy, 0);
 }
@@ -185,8 +216,12 @@ function applyShot(k) {
 /* ───────── 顔の読み取り ───────── */
 let landmarker = null, delegate = '?', stream = null, running = false, lastVideoTime = -1, rafId = 0;
 const base = { yaw: 0, pitch: 0, roll: 0 };
+const sideGain = { r: 1, l: 1 };            // 左右の振れ幅を合わせる倍率
+let yawRel = 0, lastRaw = null;
 let latest = null;                              // 直近に読めた 1 人目の生の角度（しょうめん合わせ用）
-const video = $('cam');
+const video = $('cam'), camBox = $('camBox'), ov = $('ov'), ovCtx = ov.getContext('2d');
+let showOverlay = false, lastFaceRes = null, lastPoseRes = null;
+video.addEventListener('loadedmetadata', () => { camBox.style.aspectRatio = video.videoWidth + '/' + video.videoHeight; });
 
 async function makeLandmarker(d) {
   const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
@@ -221,7 +256,8 @@ function exprFromBlendshapes(cats) {
     blink: clamp((blink - 0.15) / 0.5),               // まばたき（eyeBlink → blink）
     aa: clamp((jaw - 0.04) / 0.5),                    // 口（jawOpen → aa）
     happy: clamp((smile - 0.15) / 0.5),               // 笑顔（mouthSmile → happy）
-    surprised: clamp(((brow + wide) / 2 - 0.2) / 0.45) // 驚き（browInnerUp＋eyeWide → surprised）
+    surprised: clamp(((brow + wide) / 2 - 0.2) / 0.45), // 驚き（browInnerUp＋eyeWide → surprised）
+    raw: { jaw, smile, brow, wide, blink }
   };
 }
 
@@ -242,25 +278,106 @@ function driveAvatar(av, face) {
   if (av.slot === 0) latest = a;
   let yaw = a.yaw - base.yaw, pitch = a.pitch - base.pitch, roll = a.roll - base.roll;
   if (cfg.flipLR) yaw = -yaw; if (cfg.flipUD) pitch = -pitch; if (cfg.flipRoll) roll = -roll;
+  yaw *= yaw >= 0 ? sideGain.r : sideGain.l;                     // 左右の振れ幅の差を合わせる（「振れ幅合わせ」）
+  if (av.slot === 0) yawRel = yaw;
   const ex = exprFromBlendshapes(face.cats);
+  const happy = clamp(ex.happy * cfg.gainExpr);
+  // 笑顔のとき（口角が上がって口も横に開く）は、口の開き（jawOpen）から笑顔（mouthSmile）の分を引いて、混ざりを抑える
+  const aa = clamp(clamp((ex.raw.jaw - cfg.mix * ex.raw.smile - 0.04) / 0.5) * cfg.gainMouth);
+  if (av.slot === 0) lastRaw = ex.raw;
   av.target = {
     yaw: clamp(yaw * cfg.gainRot, -cfg.maxYaw, cfg.maxYaw), pitch: clamp(pitch * cfg.gainRot, -cfg.maxPitch, cfg.maxPitch),
     roll: clamp(roll * cfg.gainRot, -cfg.maxRoll, cfg.maxRoll),
-    ex: { blink: ex.blink, aa: clamp(ex.aa * cfg.gainMouth), happy: clamp(ex.happy * cfg.gainExpr), surprised: clamp(ex.surprised * cfg.gainExpr) } };
+    ex: { blink: ex.blink, aa, happy, surprised: clamp(ex.surprised * cfg.gainExpr) } };
+}
+
+/* ───────── 体全体（PoseLandmarker） ───────── */
+let poser = null, poseMs = 0, faceMs = 0, nPosesSeen = 0, frameNo = 0;
+async function makePoser(d) {
+  const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
+  return PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: POSE_MODEL, delegate: d }, runningMode: 'VIDEO', numPoses: cfg.numPoses });
+}
+async function buildPoser() {
+  if (poser) { poser.close(); poser = null; }
+  const force = new URLSearchParams(location.search).get('delegate');
+  if (force === 'cpu') { poser = await makePoser('CPU'); return; }
+  try { poser = await makePoser('GPU'); } catch (e) { console.warn('pose GPU failed, using CPU', e); poser = await makePoser('CPU'); }
+}
+/* 読めた体 → どのアバターか（顔と同じ考え方：映像上の左から順。肩の中心の x で並べる） */
+function assignPoses(result) {
+  const poses = (result.landmarks || []).map((lm, i) => ({ lm, wl: result.worldLandmarks?.[i], nx: (lm[11].x + lm[12].x) / 2 }));
+  poses.sort((a, b) => b.nx - a.nx);
+  return avatars.map((_, slot) => poses[slot] || null);
+}
+const V3 = THREE.Vector3, Q = THREE.Quaternion;
+const REST_DIR = { left: new V3(1, 0, 0), right: new V3(-1, 0, 0) };
+/* MediaPipe のワールド座標（x:映像の右、y:下、z:カメラに近いほど小さい）→ アバターの座標（x:画面の右、y:上、z:手前）。
+   鏡像表示なので x は反転、y・z は向きを入れ替える。奥行きは誤差が大きいので cfg.depth で弱める */
+const toAv = p => new V3(-p.x, -p.y, -p.z * cfg.depth);
+const VIS = 0.5;
+function driveBody(av, pose) {
+  if (!pose || !pose.wl) { av.torsoT = null; return; }
+  const wl = pose.wl, vis = i => (pose.lm[i].visibility ?? 1);
+  const T = { arms: {}, spine: new Q(), chest: new Q() };
+  // 体の傾き：腰の中心→肩の中心（腰が映っているときだけ）と、肩のライン
+  if (vis(11) > VIS && vis(12) > VIS) {
+    const lS = toAv(wl[12]), rS = toAv(wl[11]);                    // 鏡像：アバターの左肩＝あなたの右肩（12）、アバターの右肩＝あなたの左肩（11）
+    const line = new V3().subVectors(lS, rS);                      // アバターの右肩→左肩（画面の左→右）
+    const roll = Math.atan2(line.y, line.x);                       // 画面の右肩上がりで +
+    let lean = 0;
+    // 腰が「画面の中に」見えているときだけ使う（机に座ると腰は画面の外で、位置は推測値になり当てにならない）
+    const hipOk = i => vis(i) > 0.7 && pose.lm[i].y < 0.97 && pose.lm[i].x > 0.02 && pose.lm[i].x < 0.98;
+    window.__lastPose = { hip23: [pose.lm[23].x, pose.lm[23].y, vis(23)], hip24: [pose.lm[24].x, pose.lm[24].y, vis(24)], rollDeg: +(roll * R).toFixed(1) };
+    if (hipOk(23) && hipOk(24)) {
+      const mid = new V3().addVectors(toAv(wl[23]), toAv(wl[24])).multiplyScalar(0.5), sm = new V3().addVectors(lS, rS).multiplyScalar(0.5);
+      const up = sm.sub(mid); lean = Math.atan2(-up.x, up.y);      // 画面の右へ傾くと −（z 回転）
+    }
+    const z = clamp(roll * 0.6 + lean, -0.5, 0.5);
+    T.spine.setFromEuler(new THREE.Euler(0, 0, z * 0.5)); T.chest.setFromEuler(new THREE.Euler(0, 0, z * 0.5));
+  }
+  const qTorso = new Q().multiplyQuaternions(T.spine, T.chest);
+  const invTorso = qTorso.clone().invert();
+  // 腕：アバターの左腕＝あなたの右腕（鏡像）
+  const arm = (side, s, e, w) => {
+    if (!(vis(s) > VIS && vis(e) > VIS)) return;
+    const S = toAv(wl[s]), E = toAv(wl[e]);
+    const upDir = new V3().subVectors(E, S).normalize();
+    const qUpWorld = new Q().setFromUnitVectors(REST_DIR[side], upDir);
+    T.arms[side + 'UpperArm'] = invTorso.clone().multiply(qUpWorld);
+    if (vis(w) > VIS) {
+      const loDir = new V3().subVectors(toAv(wl[w]), E).normalize();
+      const qLoWorld = new Q().setFromUnitVectors(REST_DIR[side], loDir);
+      T.arms[side + 'LowerArm'] = qUpWorld.clone().invert().multiply(qLoWorld);   // 上腕に対する前腕
+    }
+  };
+  arm('left', 12, 14, 16); arm('right', 11, 13, 15);
+  av.torsoT = T;
 }
 
 /* ───────── 毎フレーム ───────── */
-const tmpE = new THREE.Euler();
-let lastT = performance.now(), fpsN = 0, fpsT = lastT, fps = 0, detMs = 0, nFacesSeen = 0;
+const tmpE = new THREE.Euler(), IDENT = new THREE.Quaternion();
+const PERF = {
+  normal:  { name: '標準',       w: 640, h: 480, faceEvery: 1, poseEvery: 1 },
+  light:   { name: '軽い',       w: 480, h: 360, faceEvery: 1, poseEvery: 2 },
+  lighter: { name: 'いちばん軽い', w: 320, h: 240, faceEvery: 2, poseEvery: 3 } };
+let lastT = performance.now(), fpsN = 0, fpsT = lastT, fps = 0, nFacesSeen = 0;
 function loop() {
   rafId = requestAnimationFrame(loop);
   const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
-  if (running && landmarker && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
-    lastVideoTime = video.currentTime;
+  if (running && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+    lastVideoTime = video.currentTime; frameNo++;
+    const P = PERF[cfg.perf];
     try {
-      const t0 = performance.now(), res = landmarker.detectForVideo(video, now); detMs = detMs * 0.9 + (performance.now() - t0) * 0.1;
-      nFacesSeen = res.faceLandmarks?.length || 0;
-      assignFaces(res).forEach((f, i) => driveAvatar(avatars[i], f));
+      if (landmarker && frameNo % P.faceEvery === 0) {
+        const t0 = performance.now(), res = landmarker.detectForVideo(video, now); faceMs = faceMs * 0.9 + (performance.now() - t0) * 0.1;
+        nFacesSeen = res.faceLandmarks?.length || 0; lastFaceRes = res;
+        assignFaces(res).forEach((f, i) => driveAvatar(avatars[i], f));
+      }
+      if (cfg.mode === 'body' && poser && frameNo % P.poseEvery === (P.poseEvery > 1 ? 1 : 0)) {
+        const t0 = performance.now(), res = poser.detectForVideo(video, now); poseMs = poseMs * 0.9 + (performance.now() - t0) * 0.1;
+        nPosesSeen = res.landmarks?.length || 0; lastPoseRes = res;
+        assignPoses(res).forEach((p, i) => driveBody(avatars[i], p));
+      }
     } catch (e) { console.error(e); setStatus('認識エラー：' + e.message, true); }
   }
   // 時間ベースのなめらか化（フレームレートによらず同じ速さ）
@@ -276,17 +393,46 @@ function loop() {
     const rot = (name, share) => { const nd = av.nodes[name]; if (!nd) return;
       nd.quaternion.setFromEuler(tmpE.set(-c.pitch * D * share, c.yaw * D * share, -c.roll * D * share, 'YXZ')); };
     rot('head', cfg.headShare); rot('neck', 1 - cfg.headShare);
+    // 体：「顔だけ」のときと、体が見えないときは、腕を下ろした待機の姿に戻る
+    const T = cfg.mode === 'body' ? av.torsoT : null, kb2 = 1 - Math.pow(Math.min(cfg.smooth, 0.5), dt * 60);
+    for (const n of ARM_BONES) { av.cq[n].slerp(T?.arms[n] || av.rest[n], kb2); av.nodes[n]?.quaternion.copy(av.cq[n]); }
+    for (const n of ['spine', 'chest']) { av.cs[n].slerp(T ? T[n] : IDENT, kb2); av.nodes[n]?.quaternion.copy(av.cs[n]); }
     const em = av.vrm.expressionManager;
     if (em) for (const n in c.ex) em.setValue(n, clamp(c.ex[n]));
     av.vrm.update(dt);
   }
+  if (showOverlay) drawOverlay();
   renderer.render(scene, camera);
   fpsN++; if (now - fpsT > 1000) { fps = fpsN * 1000 / (now - fpsT); fpsN = 0; fpsT = now; updateLive(); }
 }
+/* 認識のようすを映像に重ねて見せる（確認用。映像の上に描くだけで、保存も送信もしない） */
+const du = new DrawingUtils(ovCtx);
+function drawOverlay() {
+  const w = video.videoWidth, h = video.videoHeight; if (!w) return;
+  if (ov.width !== w || ov.height !== h) { ov.width = w; ov.height = h; }
+  ovCtx.clearRect(0, 0, w, h);
+  const lw = Math.max(1, w / 320);
+  for (const lm of (lastFaceRes?.faceLandmarks || [])) {
+    du.drawConnectors(lm, FaceLandmarker.FACE_LANDMARKS_TESSELATION, { color: 'rgba(255,255,255,.28)', lineWidth: lw * 0.6 });
+    du.drawConnectors(lm, FaceLandmarker.FACE_LANDMARKS_CONTOURS, { color: '#5ad08a', lineWidth: lw * 1.5 });
+    du.drawConnectors(lm, FaceLandmarker.FACE_LANDMARKS_LEFT_IRIS, { color: '#4f8cff', lineWidth: lw * 1.5 });
+    du.drawConnectors(lm, FaceLandmarker.FACE_LANDMARKS_RIGHT_IRIS, { color: '#4f8cff', lineWidth: lw * 1.5 });
+  }
+  if (cfg.mode === 'body') for (const lm of (lastPoseRes?.landmarks || [])) {
+    const used = [11, 12, 13, 14, 15, 16, 23, 24];
+    du.drawConnectors(lm, PoseLandmarker.POSE_CONNECTIONS, { color: 'rgba(255,200,0,.55)', lineWidth: lw * 1.5 });
+    // 使っている点（肩・ひじ・手首・腰）は大きく。見えていない点（visibility が低い）は赤
+    for (const i of used) { const p = lm[i], ok = (p.visibility ?? 1) > VIS; ovCtx.beginPath(); ovCtx.arc(p.x * w, p.y * h, lw * 3.5, 0, 7); ovCtx.fillStyle = ok ? '#ffd400' : '#ff4d4d'; ovCtx.fill(); }
+  }
+}
+$('chkOv').onchange = e => { showOverlay = e.target.checked; if (!showOverlay) ovCtx.clearRect(0, 0, ov.width, ov.height); else if (window.__camMode === 'off') window.__setCamMode('big'); };
 function updateLive() {
-  const a = avatars[0], c = a.cur;
+  const c = avatars[0].cur;
   $('live').textContent = running
-    ? `顔 ${nFacesSeen} 人／${delegate}／認識 ${detMs.toFixed(1)}ms／描画 ${fps.toFixed(0)}fps\n向き よこ${c.yaw.toFixed(0)}° たて${c.pitch.toFixed(0)}° かたむき${c.roll.toFixed(0)}°\nまばたき${c.ex.blink.toFixed(2)} 口${c.ex.aa.toFixed(2)} 笑顔${c.ex.happy.toFixed(2)} 驚き${c.ex.surprised.toFixed(2)}`
+    ? `顔 ${nFacesSeen} 人${cfg.mode === 'body' ? '／体 ' + nPosesSeen + ' 人' : ''}／${delegate}／${PERF[cfg.perf].name}
+認識：顔 ${faceMs.toFixed(0)}ms${cfg.mode === 'body' ? '＋体 ' + poseMs.toFixed(0) + 'ms' : ''}／描画 ${fps.toFixed(0)}fps
+向き よこ${c.yaw.toFixed(0)}° たて${c.pitch.toFixed(0)}° かたむき${c.roll.toFixed(0)}°
+まばたき${c.ex.blink.toFixed(2)} 口${c.ex.aa.toFixed(2)} 笑顔${c.ex.happy.toFixed(2)} 驚き${c.ex.surprised.toFixed(2)}`
     : `描画 ${fps.toFixed(0)}fps（カメラ停止中）`;
 }
 
@@ -296,12 +442,13 @@ async function start() {
   $('btnStart').disabled = true; setStatus('カメラを準備中…（許可のダイアログが出たら「許可」）');
   try {
     // ユーザー操作の中でカメラを先に開く（iPad の Safari 向け）
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: PERF[cfg.perf].w }, height: { ideal: PERF[cfg.perf].h } }, audio: false });
     video.srcObject = stream; await video.play();
     setStatus('顔の認識を準備中…（初回は数秒）');
     if (!landmarker) await buildLandmarker();
+    if (cfg.mode === 'body' && !poser) { setStatus('体の認識を準備中…（初回は数秒）'); await buildPoser(); }
     running = true; lastVideoTime = -1;
-    $('btnStop').disabled = false; $('btnCal').disabled = false;
+    $('btnStop').disabled = false; $('btnCal').disabled = false; $('btnSide').disabled = false;
     setStatus('動作中（' + delegate + '）。正面を向いて「しょうめん合わせ」を押すと基準が合います');
     window.__running = true;
   } catch (e) {
@@ -312,23 +459,72 @@ async function start() {
 function stopCam() {
   running = false; window.__running = false;
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-  video.srcObject = null; avatars.forEach(a => a.target = null);
+  video.srcObject = null; avatars.forEach(a => { a.target = null; a.torsoT = null; });
 }
 $('btnStart').onclick = start;
-$('btnStop').onclick = () => { stopCam(); $('btnStart').disabled = false; $('btnStop').disabled = true; $('btnCal').disabled = true; setStatus('停止しました（カメラを閉じました）'); };
+$('btnStop').onclick = () => { stopCam(); $('btnStart').disabled = false; $('btnStop').disabled = true; $('btnCal').disabled = true; $('btnSide').disabled = true; setStatus('停止しました（カメラを閉じました）'); };
 $('btnCal').onclick = () => { if (!latest) return setStatus('顔が見えていません', true); base.yaw = latest.yaw; base.pitch = latest.pitch; base.roll = latest.roll; setStatus('しょうめんを合わせました'); };
 addEventListener('pagehide', stopCam);
+
+/* 追従する範囲（顔だけ／体全体）と重さ */
+async function setMode(m) {
+  cfg.mode = m;
+  document.querySelectorAll('#modeBtns button').forEach(b => b.classList.toggle('on', b.dataset.k === m));
+  if (m === 'body') {
+    if (shotKey === 'face' || shotKey === 'bust') applyShot('upper');
+    if (!poser) { setStatus('体の認識を準備中…（初回は数秒）'); try { await buildPoser(); } catch (e) { console.error(e); setStatus('体の認識を準備できませんでした：' + e.message, true); cfg.mode = 'face'; return; } }
+    setStatus('体全体：肩・ひじ・手首を読みます。カメラから少し離れて、上半身が映るようにしてください');
+  } else { avatars.forEach(a => a.torsoT = null); applyShot('face'); setStatus('顔だけ'); }
+}
+async function setPerf(k) {
+  cfg.perf = k; frameNo = 0;
+  document.querySelectorAll('#perfBtns button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  const tr = stream?.getVideoTracks()[0];
+  if (tr) { try { await tr.applyConstraints({ width: { ideal: PERF[k].w }, height: { ideal: PERF[k].h } }); } catch (e) { console.warn('解像度を変えられませんでした', e); } }
+}
+for (const [k, t] of [['face', '顔だけ'], ['body', '体全体']]) { const b = document.createElement('button'); b.textContent = t; b.dataset.k = k; b.onclick = () => setMode(k); $('modeBtns').appendChild(b); }
+for (const k in PERF) { const b = document.createElement('button'); b.textContent = '重さ：' + PERF[k].name; b.dataset.k = k; b.onclick = () => setPerf(k); $('perfBtns').appendChild(b); }
+document.querySelector('#modeBtns button[data-k=face]').classList.add('on'); document.querySelector('#perfBtns button[data-k=normal]').classList.add('on');
+
+/* 左右の振れ幅合わせ：右を向いた最大・左を向いた最大を 3 秒ずつ測り、それぞれ 30° になるように倍率を決める */
+const toast = document.createElement('div');
+toast.style.cssText = 'position:fixed;left:0;right:0;top:18px;text-align:center;font:700 34px system-ui;color:#fff;text-shadow:0 0 8px #000,0 0 4px #000;z-index:99;pointer-events:none';
+document.body.appendChild(toast);
+function say(m) { toast.textContent = m; }
+/* 横を向くと画面が見えなくなるので、「振れ幅合わせ」の合図は声でも出す（端末の音声合成のみ。外部には送らない） */
+function speak(t) { try { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; u.rate = 1.1; speechSynthesis.speak(u); } catch (e) {} }
+async function calibSide() {
+  if (!running) return;
+  const TARGET = 30, wait = ms => new Promise(r => setTimeout(r, ms));
+  const measure = async (label, sign) => {
+    speak(`つぎは、${label.replace('あなたの', '')}を向いて、止めてください`);
+    for (let i = 3; i > 0; i--) { setStatus(`${i}…  次は ${label} を向いて、止めてください`); say(`${i}…  次は ${label} を向いて、止めてください`); await wait(1000); }
+    speak('はい');
+    let mx = 0; const t0 = performance.now();
+    while (performance.now() - t0 < 3000) { setStatus(`${label}を向いたまま…`); say(`${label}を向いたまま…`); mx = Math.max(mx, sign * (yawRaw())); await wait(50); }
+    return mx;
+  };
+  // 倍率をかける前の値で測る
+  const keep = { ...sideGain }; sideGain.r = 1; sideGain.l = 1;
+  const r = await measure('あなたの右', 1), l = await measure('あなたの左', -1);
+  sideGain.r = r > 8 ? clamp(TARGET / r, 0.6, 3) : keep.r; sideGain.l = l > 8 ? clamp(TARGET / l, 0.6, 3) : keep.l;
+  say(''); speak('おわり');
+  setStatus(`合わせました（右 ${r.toFixed(0)}° → ×${sideGain.r.toFixed(2)}、左 ${l.toFixed(0)}° → ×${sideGain.l.toFixed(2)}）${r <= 8 || l <= 8 ? '。振れが小さすぎた側は変えていません' : ''}`);
+}
+const yawRaw = () => { let y = (latest ? latest.yaw : 0) - base.yaw; return cfg.flipLR ? -y : y; };
+$('btnSide').onclick = calibSide;
 
 /* ───────── 画面の部品 ───────── */
 function setStatus(m, bad) { const s = $('status'); s.textContent = m; s.className = bad ? 'bad' : ''; }
 for (const k in BGS) { const b = document.createElement('button'); b.textContent = BGS[k][0]; b.dataset.k = k; b.onclick = () => applyBg(k); $('bgBtns').appendChild(b); }
 for (const k in SHOT_NAMES) { const b = document.createElement('button'); b.textContent = SHOT_NAMES[k]; b.dataset.k = k; b.onclick = () => applyShot(k); $('shotBtns').appendChild(b); }
 { const mk = (k, t) => { const b = document.createElement('button'); b.textContent = t; b.dataset.k = k; $('camBtns').appendChild(b); return b; };
-  const bOff = mk('off', 'カメラ映像：出さない'), bOn = mk('on', 'カメラ映像：隅に小さく');
-  const set = on => { video.classList.toggle('off', !on); bOn.classList.toggle('on', on); bOff.classList.toggle('on', !on); };
-  bOff.onclick = () => set(false); bOn.onclick = () => set(true); set(false); }
+  const bs = { off: mk('off', 'カメラ映像：出さない'), small: mk('small', '小さく'), big: mk('big', '大きく') };
+  const set = k => { camBox.classList.toggle('off', k === 'off'); camBox.classList.toggle('big', k === 'big'); for (const x in bs) bs[x].classList.toggle('on', x === k); window.__camMode = k; };
+  for (const k in bs) bs[k].onclick = () => set(k);
+  set('off'); window.__setCamMode = set; }
 const bind = (id, key, fmt = v => v.toFixed(2)) => { const el = $(id), out = $(id + 'V'); const f = () => { cfg[key] = +el.value; out.textContent = fmt(+el.value); }; el.oninput = f; f(); };
-bind('smooth', 'smooth'); bind('gainRot', 'gainRot'); bind('gainExpr', 'gainExpr'); bind('gainMouth', 'gainMouth');
+bind('mix', 'mix'); bind('depth', 'depth'); bind('smooth', 'smooth'); bind('gainRot', 'gainRot'); bind('gainExpr', 'gainExpr'); bind('gainMouth', 'gainMouth');
 $('zoom').oninput = () => { $('zoomV').textContent = (+$('zoom').value).toFixed(2); applyShot(shotKey); };
 $('fLR').onchange = e => cfg.flipLR = e.target.checked; $('fUD').onchange = e => cfg.flipUD = e.target.checked; $('fRoll').onchange = e => cfg.flipRoll = e.target.checked;
 $('chk').onchange = () => applyBg();
@@ -341,7 +537,7 @@ addEventListener('error', e => setStatus('エラー：' + e.message, true));
 resize(); applyBg('green'); loop();
 // テスト用（画面操作には不要）
 window.fx = { loadVrm, cfg, base, avatars, THREE, get running() { return running; }, get delegate() { return delegate; }, anglesFromMatrix, exprFromBlendshapes,
-  get stats() { return { fps, detMs, nFacesSeen, cur: avatars[0].cur, latest }; }, setBg: applyBg, setShot: applyShot, start, stopCam, video };
+  get stats() { return { fps, faceMs, poseMs, nFacesSeen, nPosesSeen, cur: avatars[0].cur, latest, yawRel, lastRaw, info: avatars[0].info }; }, setMode, setPerf, shots: () => shots, sideGain, poser: () => poser, setBg: applyBg, setShot: applyShot, start, stopCam, video };
 </script>
 </body>
 </html>
