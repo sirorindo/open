@@ -76,6 +76,11 @@
     <section><h2>⑤ 台本</h2>
       <textarea id="script" spellcheck="false">てをふる → わらう → うなずく → まつ 1.5 → ゆびさす → おどろく</textarea>
       <div id="parse" style="margin:4px 0"></div>
+      <div class="row" style="margin-bottom:6px">
+        <label>テロップ（SRT） <input id="fileSrt" type="file"></label>
+        <label><input id="capOn" type="checkbox" checked> テロップを出す</label>
+        <span id="srtInfo" style="color:var(--dim)"></span>
+      </div>
       <div class="row">
         <button id="btnPlay">▶ 再生</button><button id="btnStop">■ 停止</button>
         <button id="btnRec">● 録画</button>
@@ -115,6 +120,62 @@ scene.add(light);
 scene.add(new THREE.AmbientLight(0xffffff, 0.35));
 
 function setOutputSize(w, h) { renderer.setSize(w, h, false); }
+
+/* ───────── テロップ（SRT）：キャンバスに直接描く（録画・書き出しにも入る） ───────── */
+let cues = [], capOn = true, capShown = null;
+const capCanvas = document.createElement('canvas'); capCanvas.width = OUT_W; capCanvas.height = OUT_H;
+const capCtx = capCanvas.getContext('2d');
+const capTex = new THREE.CanvasTexture(capCanvas); capTex.colorSpace = THREE.SRGBColorSpace; capTex.premultiplyAlpha = true;
+const capScene = new THREE.Scene(), capCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+capScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: capTex, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, toneMapped: false })));
+const CAP = { chars: 15, size: 66, lineH: 88, bottom: 300, stroke: 16, font: "'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Noto Sans JP','Noto Sans CJK JP',sans-serif" };
+
+function parseSrt(text) {
+  const out = [], blocks = text.replace(/^\uFEFF/, '').replace(/\r/g, '').split(/\n{2,}/);
+  const tm = h => { const m = h.trim().match(/^(\d+):(\d{2}):(\d{2})[,.](\d{1,3})$/); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4].padEnd(3, '0')) / 1000 : NaN; };
+  for (const b of blocks) {
+    const lines = b.split('\n').filter((l, i, a) => l.trim() !== '' || i < a.length);
+    const k = lines.findIndex(l => l.includes('-->')); if (k < 0) continue;
+    const [a, c] = lines[k].split('-->'), start = tm(a), end = tm((c || '').trim().split(/\s+/)[0]);
+    const body = lines.slice(k + 1).join('\n').trim();
+    if (isNaN(start) || isNaN(end) || !body) continue;
+    out.push({ start, end, text: body });
+  }
+  return out.sort((x, y) => x.start - y.start);
+}
+function wrapCaption(text) {   // 1行 CAP.chars 字まで。2行以上になるときは行の長さをそろえる
+  const lines = [];
+  for (const para of text.split('\n')) {
+    let rest = Array.from(para.trim());
+    while (rest.length > CAP.chars) {
+      const n = Math.ceil(rest.length / CAP.chars), per = Math.ceil(rest.length / n);
+      let cut = per;
+      for (let i = per + 2; i > per - 3 && i > 0; i--) if (i <= CAP.chars && '、。，．！？!?）」'.includes(rest[i - 1])) { cut = i; break; }
+      lines.push(rest.slice(0, cut).join('')); rest = rest.slice(cut);
+    }
+    lines.push(rest.join(''));
+  }
+  return lines;
+}
+function paintCaption(text) {
+  capCtx.clearRect(0, 0, OUT_W, OUT_H);
+  if (text) {
+    const lines = wrapCaption(text);
+    capCtx.font = `800 ${CAP.size}px ${CAP.font}`; capCtx.textAlign = 'center'; capCtx.textBaseline = 'middle';
+    capCtx.lineJoin = 'round'; capCtx.strokeStyle = '#000'; capCtx.lineWidth = CAP.stroke; capCtx.fillStyle = '#fff';
+    const top = OUT_H - CAP.bottom - lines.length * CAP.lineH + CAP.lineH / 2;
+    lines.forEach((l, i) => { capCtx.strokeText(l, OUT_W / 2, top + i * CAP.lineH); capCtx.fillText(l, OUT_W / 2, top + i * CAP.lineH); });
+  }
+  capTex.needsUpdate = true;
+}
+function cueAt(ts) { if (ts === null || ts === undefined) return null; for (const c of cues) if (ts >= c.start && ts < c.end) return c; return null; }
+/* 3D を描いたあと、台本の時刻 ts のテロップを重ねる */
+function renderAll(ts) {
+  renderer.render(scene, camera);
+  const c = capOn ? cueAt(ts) : null, txt = c ? c.text : null;
+  if (txt !== capShown) { paintCaption(txt); capShown = txt; }
+  if (txt) { renderer.autoClear = false; renderer.render(capScene, capCam); renderer.autoClear = true; }
+}
 
 /* 背景 */
 const BGS = { green: ['グリーンバック', 0x00ff00, 1], clear: ['透明', 0x000000, 0], white: ['白', 0xffffff, 1] };
@@ -475,13 +536,13 @@ function frame() {
   if (play && st.shot && st.shot !== shotKey) applyShot(st.shot);
   applyState(st);
   if (vrm) vrm.update(dt);
-  renderer.render(scene, camera);
+  renderAll(ts);
 }
 
 /* ───────── 再生 ───────── */
 function currentTimeline() {
   const items = parseScript($('script').value), tl = compile(items);
-  tl.end = Math.max(tl.end, audioBuf ? audioBuf.duration : 0) + 0.4;
+  tl.end = Math.max(tl.end, audioBuf ? audioBuf.duration : 0, cues.length ? cues[cues.length - 1].end : 0) + 0.4;
   return tl;
 }
 function startPlay(tl, opts = {}) {
@@ -583,7 +644,7 @@ async function exportFrames() {
     for (let i = 0; i < N; i++) {
       const ts = i / FPS, st = evaluate(t0 + ts, ts, tl);
       applyShot(st.shot || uiShot);
-      applyState(st); vrm.update(1 / FPS); renderer.render(scene, camera);
+      applyState(st); vrm.update(1 / FPS); renderAll(ts);
       const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
       const crc = crc32(new Uint8Array(await blob.arrayBuffer()));
       files.push({ name: `frame_${String(i).padStart(5, '0')}.png`, blob, crc, size: blob.size });
@@ -664,12 +725,22 @@ $('script').addEventListener('input', renderParse); renderParse();
 }
 
 $('fileVrm').onchange = e => e.target.files[0] && loadVrmFromFile(e.target.files[0]);
+async function loadSrt(file) {
+  try {
+    cues = parseSrt(await file.text()); capShown = null;
+    if (!cues.length) throw new Error('SRT の中身が読めませんでした');
+    $('srtInfo').textContent = `${file.name}（${cues.length} 件、最後は ${cues[cues.length - 1].end.toFixed(1)} 秒）`;
+    setStatus('テロップを読み込みました');
+  } catch (e) { cues = []; $('srtInfo').textContent = ''; setStatus('SRT を読めませんでした: ' + e.message, true); }
+}
+$('fileSrt').onchange = e => e.target.files[0] && loadSrt(e.target.files[0]);
+$('capOn').onchange = e => { capOn = e.target.checked; };
 $('fileAudio').onchange = e => e.target.files[0] && loadAudio(e.target.files[0]);
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => {
   e.preventDefault();
   for (const f of e.dataTransfer.files) {
-    if (/\.(vrm|glb)$/i.test(f.name)) loadVrmFromFile(f); else if (/\.(wav|mp3|m4a|ogg)$/i.test(f.name) || f.type.startsWith('audio/')) loadAudio(f);
+    if (/\.srt$/i.test(f.name)) loadSrt(f); else if (/\.(vrm|glb)$/i.test(f.name)) loadVrmFromFile(f); else if (/\.(wav|mp3|m4a|ogg)$/i.test(f.name) || f.type.startsWith('audio/')) loadAudio(f);
   }
 });
 addEventListener('error', e => setStatus('エラー: ' + e.message, true));
@@ -685,13 +756,13 @@ window.stage = {
   seek(ts, scriptText, clockT = 100) {
     const tl = compile(parseScript(scriptText ?? $('script').value));
     const st = evaluate(clockT + ts, scriptText === null ? null : ts, scriptText === null ? null : tl);
-    applyShot(st.shot || shotKey); applyState(st); vrm.update(0); renderer.render(scene, camera);
+    applyShot(st.shot || shotKey); applyState(st); vrm.update(0); renderAll(scriptText === null ? null : ts);
     return { ex: st.ex, hipsY: st.hipsY, shot: st.shot };
   },
-  idle(clockT = 100) { const st = evaluate(clockT, null, null); applyState(st); vrm.update(0); renderer.render(scene, camera); return st; },
+  idle(clockT = 100) { const st = evaluate(clockT, null, null); applyState(st); vrm.update(0); renderAll(null); return st; },
   bones() { const o = {}; for (const n in nodes) { const q = nodes[n].quaternion; o[n] = [q.x, q.y, q.z, q.w]; } return o; },
   expr() { const o = {}, em = vrm.expressionManager; for (const k of [...EXPR_KEYS, 'aa']) o[k] = em.getValue(k); return o; },
-  setBg(k) { bgKey = k; applyBg(); }, setShot: applyShot, setOutputSize, render() { renderer.render(scene, camera); },
+  setBg(k) { bgKey = k; applyBg(); }, setShot: applyShot, setOutputSize, render() { renderAll(null); }, get cues() { return cues; }, setCaptions(v) { capOn = v; }, loadSrtText(t) { cues = parseSrt(t); return cues; }, parseSrt,
   playInfo() { if (!play) return null; const ts = clock() - play.start; return { ts, active: play.tl.segs.filter(g => ts >= g.start && ts <= g.start + g.dur).map(g => g.key) }; },
   evaluate, applyState, EMOTE_KEYS, setManualExpr(n, v) { manualExpr = { name: n, v }; },
 };
