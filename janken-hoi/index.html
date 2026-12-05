@@ -59,17 +59,34 @@
   .row input[type=range]{flex:1;min-width:160px;height:32px}
   .row .val{min-width:3.5em;text-align:right;font-weight:bold}
   .dbg{font:13px/1.5 ui-monospace,Menlo,monospace;opacity:.75;white-space:pre-wrap;margin-top:8px}
+  .gameLayer{position:absolute;inset:0;z-index:2;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px;text-align:center}
+  .gl-top{font-size:clamp(16px,2.7vw,28px);font-weight:bold;color:#fff;background:rgba(40,30,20,.6);border-radius:999px;padding:4px 20px;min-height:1.6em;visibility:hidden}
+  .gl-top.on{visibility:visible}
+  .gl-main{font-size:clamp(48px,12vw,110px);font-weight:900;color:#fff;line-height:1.1;text-shadow:0 4px 0 rgba(0,0,0,.45),0 0 24px rgba(0,0,0,.5);-webkit-text-stroke:2px var(--pop1)}
+  .gl-main.pop{animation:pop .35s ease-out}
+  .gl-main.win{color:#ffe14d;-webkit-text-stroke:3px #ff6b8b}
+  .gl-main.lose{color:#cfe3ff;-webkit-text-stroke:3px #5b8def}
+  .gl-main.draw{color:#c9fff4;-webkit-text-stroke:3px #2ec4b6}
+  @keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+  .gl-sub{font-size:clamp(20px,4vw,34px);font-weight:bold;color:#fff;background:rgba(40,30,20,.6);border-radius:20px;padding:4px 18px;min-height:1.6em;visibility:hidden}
+  .gl-sub.on{visibility:visible}
+  .gamebar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:center;margin:14px 0 4px}
+  .gamebar .score{font-size:clamp(20px,3.4vw,28px);font-weight:bold;background:#fff;border:4px solid var(--line);border-radius:20px;padding:6px 18px}
+  .gamebar .score b{color:var(--pop1);font-size:1.3em}
+  button.go{background:var(--pop4);box-shadow:0 5px 0 #3a63b8}
+  button:disabled{opacity:.45;cursor:default}
   .note{font-size:15px;opacity:.7;margin:10px 0 0;text-align:center}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>カメラでじゃんけん＆あっち向いてホイ<span class="badge">テスト</span></h1>
-  <p class="sub">カメラに「て」と「かお」を みせてね。いまは みつけるテストだけだよ。</p>
+  <p class="sub">カメラに「て」を みせて、コンピューターと じゃんけん！（あっち向いてホイは このあと つくるよ）</p>
 
   <div class="stage" id="stage">
     <video id="video" playsinline muted autoplay></video>
     <canvas id="overlay"></canvas>
+    <div class="gameLayer" id="gameLayer"><div class="gl-top" id="glTop"></div><div class="gl-main" id="glMain"></div><div class="gl-sub" id="glSub"></div></div>
     <div class="overlayMsg" id="startPanel">
       <p>カメラを つかうよ。<br>えいぞうは この たんまつの なかだけで つかうよ。<br>ほぞん・そうしんは しないよ。</p>
       <button id="startBtn" type="button">スタート</button>
@@ -77,6 +94,13 @@
   </div>
 
   <div class="err" id="err" role="alert"></div>
+
+  <div class="gamebar">
+    <button class="go" id="goBtn" type="button" disabled>じゃんけん スタート！</button>
+    <span class="score">れんしょう <b id="streak">0</b>　ベスト <b id="best">0</b></span>
+    <button class="sm gray" id="resetBtn" type="button">きろくを リセット</button>
+    <label style="font-size:18px"><input type="checkbox" id="voice" checked> こえを だす</label>
+  </div>
 
   <div class="readouts">
     <div class="card hand">
@@ -260,13 +284,13 @@ async function start(){
     return;
   }
   $("startPanel").classList.add("hide");
-  $("calBtn").disabled = false; $("stopBtn").disabled = false;
+  $("calBtn").disabled = false; $("stopBtn").disabled = false; $("goBtn").disabled = false;
   running = true; lastVideoTime = -1;
   loop();
 }
 
 function stopCamera(){
-  running = false; cancelAnimationFrame(rafId);
+  running = false; if (typeof abortGame === "function") abortGame(); cancelAnimationFrame(rafId);
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
   video.srcObject = null;
 }
@@ -442,6 +466,7 @@ function loop(){
     drawHand(hlm); if (pres) drawPointArrow(hlm, pres);
   }
   setHand(hres); setPoint(pres);
+  handLog.push({ t: ts, label: hres ? hres.label : null }); if (handLog.length > 120) handLog.shift();
 
   // 顔
   const fa = faceAngles(fr);
@@ -476,6 +501,86 @@ function loop(){
       "  pitch=" + (fa ? fa.pitch.toFixed(1) : "-") + "  base=" + base.yaw.toFixed(1) + "/" + base.pitch.toFixed(1);
   }
 }
+
+/* ================= じゃんけん（ステップ2） ================= */
+const handLog = [];
+const EMO = { "グー": "✊", "チョキ": "✌️", "パー": "✋" };
+const NAMES = ["グー", "チョキ", "パー"];
+const BEATS = { "グー": "チョキ", "チョキ": "パー", "パー": "グー" };   // key が value に勝つ
+let roundId = 0, playing = false, streak = 0, best = 0;
+try { best = +localStorage.getItem("jankenBest") || 0; } catch (e) {}
+const glTop = $("glTop"), glMain = $("glMain"), glSub = $("glSub");
+function say(top, main, sub, cls){
+  glTop.textContent = top || ""; glTop.classList.toggle("on", !!top);
+  glMain.textContent = main || ""; glMain.className = "gl-main" + (main ? " pop" : "") + (cls ? " " + cls : "");
+  glSub.textContent = sub || ""; glSub.classList.toggle("on", !!sub);
+}
+function speak(t){
+  if (!$("voice").checked || !window.speechSynthesis) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "ja-JP"; u.rate = 1.1; speechSynthesis.speak(u); } catch (e) {}
+}
+const sleep = (ms, id) => new Promise((res, rej) => setTimeout(() => id === roundId ? res() : rej("abort"), ms));
+function updateScore(){ $("streak").textContent = streak; $("best").textContent = best; }
+updateScore();
+
+/* ポンの前後のコマで いちばん多かった手（？と みえない は ぬく） */
+function judgeHand(tPon){
+  const cnt = {}; let n = 0;
+  for (const f of handLog) {
+    if (f.t < tPon - 150 || f.t > tPon + 550 || !f.label || f.label === "？") continue;
+    cnt[f.label] = (cnt[f.label] || 0) + 1; n++;
+  }
+  if (n < 2) return null;
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+  return top[1] / n >= 0.5 ? top[0] : null;
+}
+function pickComputer(){
+  const f = new URLSearchParams(location.search).get("cpu");   // テスト用：?cpu=グー など
+  if (NAMES.includes(f)) return f;
+  return NAMES[Math.floor(Math.random() * 3)];
+}
+
+async function playGame(){
+  if (playing || !running) return;
+  playing = true; const id = ++roundId;
+  $("goBtn").disabled = true;
+  try {
+    let words = [["さいしょは", "✊", 800, "さいしょは グー"], ["じゃんけん", "✊", 800, "じゃんけん"]], last = "ポン！", fails = 0;
+    for (;;) {
+      for (const [t, e, ms, v] of words) { say("じゃんけん", t, "てを だす じゅんびを してね"); speak(v); await sleep(ms, id); }
+      say("じゃんけん", last, ""); speak(last === "ポン！" ? "ポン" : "しょ");
+      const tPon = performance.now();
+      await sleep(600, id);
+      const mine = judgeHand(tPon);
+      if (!mine) {
+        if (++fails >= 3) { say("", "？", "てを おおきく カメラに みせてね"); speak("てが みえないよ"); await sleep(2500, id); break; }
+        say("", "？", "てが みえなかったよ。もういちど！"); speak("てが みえなかったよ。もういちど"); await sleep(1800, id);
+        words = [["じゃんけん", "✊", 800, "じゃんけん"]]; last = "ポン！"; continue;
+      }
+      fails = 0;
+      const cpu = pickComputer();
+      const you = EMO[mine] + " " + mine, com = EMO[cpu] + " " + cpu;
+      if (mine === cpu) {
+        say("あなた " + you + "　／　コンピューター " + com, "あいこ！", "もういちど！", "draw"); speak("あいこ"); await sleep(2000, id);
+        words = [["あいこで", "✊", 800, "あいこで"]]; last = "しょ！"; continue;
+      }
+      if (BEATS[mine] === cpu) {
+        streak++; if (streak > best) { best = streak; try { localStorage.setItem("jankenBest", best); } catch (e) {} }
+        say("あなた " + you + "　／　コンピューター " + com, "かち！", "やったね！ " + streak + "れんしょう！", "win"); speak("あなたの かち！");
+      } else {
+        const was = streak; streak = 0;
+        say("あなた " + you + "　／　コンピューター " + com, "まけ…", was ? "ざんねん！ また がんばろう" : "つぎは かてるよ！", "lose"); speak("あなたの まけ");
+      }
+      updateScore(); await sleep(3000, id); break;
+    }
+    say("", "", "");
+  } catch (e) { if (e !== "abort") console.error(e); }
+  if (id === roundId) { playing = false; $("goBtn").textContent = "もういちど！"; $("goBtn").disabled = !running; }
+}
+function abortGame(){ roundId++; playing = false; say("", "", ""); $("goBtn").disabled = true; try { speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
+$("goBtn").addEventListener("click", playGame);
+$("resetBtn").addEventListener("click", () => { streak = 0; best = 0; try { localStorage.removeItem("jankenBest"); } catch (e) {} updateScore(); });
+window.__janken.game = { get streak(){ return streak; }, get best(){ return best; } };
 
 window.addEventListener("pagehide", stopCamera);
 </script>
