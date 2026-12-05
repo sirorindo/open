@@ -38,6 +38,8 @@
   .cpuHand.reveal{animation:pop .4s ease-out}
   @keyframes idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-4%)}}
   @keyframes bob{0%{transform:translateY(0) rotate(0)}40%{transform:translateY(-22%) rotate(-8deg)}75%{transform:translateY(10%) rotate(4deg)}100%{transform:translateY(0) rotate(0)}}
+  .meter{display:inline-block;width:90px;height:14px;background:#f4ecd8;border-radius:8px;overflow:hidden;vertical-align:middle}
+  .meter>i{display:block;height:100%;width:0;background:var(--pop2)}
   .modes{display:flex;gap:0}
   .modes button{border-radius:0;box-shadow:none;background:#c9c0b0;font-size:18px;padding:10px 16px}
   .modes button:first-child{border-radius:999px 0 0 999px} .modes button:last-child{border-radius:0 999px 999px 0}
@@ -120,6 +122,7 @@
 
   <div class="gamebar">
     <div class="modes"><button type="button" id="modeCall" class="on">かけごえ モード</button><button type="button" id="modeSelf">じぶんで はじめる モード</button></div>
+    <span id="micBox" style="display:none;font-size:18px">🎤 <span class="meter"><i id="micBar"></i></span></span>
     <button class="go" id="goBtn" type="button" disabled>じゃんけん スタート！</button>
     <span class="score">れんしょう <b id="streak">0</b>　ベスト <b id="best">0</b></span>
     <button class="sm gray" id="resetBtn" type="button">きろくを リセット</button>
@@ -171,6 +174,10 @@
       <label for="stab">ちらつきよけ（コマ数）</label>
       <input type="range" id="stab" min="1" max="10" step="1" value="4"><span class="val" id="stabV">4</span>
     </div>
+    <div class="row">
+      <label for="voiceSens">こえの かんど（ちいさいほど びんかん）</label>
+      <input type="range" id="voiceSens" min="6" max="30" step="1" value="14"><span class="val" id="voiceSensV">14dB</span>
+    </div>
     <div class="dbg" id="debugInfo"></div>
   </details>
   <p class="note">ひだり・みぎは、あそぶ ひとから みた むきだよ（かがみと おなじ）。</p>
@@ -191,7 +198,7 @@ const R2D = 180 / Math.PI;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /* ---------- 設定 ---------- */
-const cfg = { thYaw: 15, thPitch: 12, flipLR: false, flipUD: false, stab: 4 };
+const cfg = { thYaw: 15, thPitch: 12, flipLR: false, flipUD: false, stab: 4, voiceSens: 14 };
 const bindRange = (id, key, fmt) => {
   const el = $(id), out = $(id + "V");
   const f = () => { cfg[key] = +el.value; out.textContent = fmt(+el.value); };
@@ -200,6 +207,7 @@ const bindRange = (id, key, fmt) => {
 bindRange("thYaw", "thYaw", v => v + "°");
 bindRange("thPitch", "thPitch", v => v + "°");
 bindRange("stab", "stab", v => v);
+bindRange("voiceSens", "voiceSens", v => v + "dB");
 $("flipLR").addEventListener("change", e => cfg.flipLR = e.target.checked);
 $("flipUD").addEventListener("change", e => cfg.flipUD = e.target.checked);
 
@@ -314,7 +322,7 @@ async function start(){
 }
 
 function stopCamera(){
-  running = false; if (typeof abortGame === "function") abortGame(); cancelAnimationFrame(rafId);
+  running = false; if (typeof abortGame === "function") { abortGame(); voice.stop(); } cancelAnimationFrame(rafId);
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
   video.srcObject = null;
 }
@@ -593,7 +601,94 @@ const pump = {
   }
 };
 let beatWait = null;
-pump.onBeat = (t) => { if (beatWait) { const r = beatWait; beatWait = null; r(t); } };
+const signal = (kind, t) => { if (beatWait) { const r = beatWait; beatWait = null; r({ kind, t }); } };
+pump.onBeat = (t) => signal("beat", t);
+
+/* こえの けんち（じぶんで はじめる モード）：マイクの おとの「大きさ」だけを たんまつの なかで しらべる。
+   ことばの よみとりや ろくおんは しない（おとは そとに でない）。
+   「じゃん・けん・ぽん」の 3つの おとの山を みつけて、3つめを ポン とする。 */
+const voice = {
+  ctx: null, an: null, buf: null, stream: null, timer: null, ready: false, armed: false, expect: "pon3",
+  env: -100, floor: -60, valley: 0, state: "low", candMax: -100, candT: 0, lastPeakT: -1e9, run: [], pending: null, thr: -50, db: -100,
+  onPeak: null,
+  async start(){
+    if (this.ready) return true;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!this.ctx) this.ctx = new Ctx();
+      if (this.ctx.resume) this.ctx.resume();
+      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false }, video: false });
+      const src = this.ctx.createMediaStreamSource(this.stream);
+      this.floor = -60; this.env = -100; this.state = "low"; this.valley = 0; this.offset = Infinity;
+      if (this.ctx.audioWorklet && window.Blob && window.AudioWorkletNode) {
+        // 音の大きさは オーディオ専用のスレッドで 10ミリ秒ごとに はかる（手の認識で メインが いそがしくても とりこぼさない）
+        const code = "class P extends AudioWorkletProcessor{constructor(){super();this.n=0;this.s=0;this.h=Math.round(sampleRate/100)}" +
+          "process(i){const x=i[0]&&i[0][0];if(x){for(let k=0;k<x.length;k++){this.s+=x[k]*x[k];if(++this.n>=this.h){" +
+          "this.port.postMessage({t:currentTime+(k+1)/sampleRate,r:Math.sqrt(this.s/this.n)});this.n=0;this.s=0}}}return true}}" +
+          "registerProcessor('mic-level',P)";
+        const url = URL.createObjectURL(new Blob([code], { type: "application/javascript" }));
+        await this.ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+        this.node = new AudioWorkletNode(this.ctx, "mic-level");
+        this.node.port.onmessage = (e) => {
+          const nowP = performance.now(), ct = e.data.t * 1000;
+          this.offset = Math.min(this.offset, nowP - ct);   // 音の時計 → performance.now の時計（いちばん おそくない ものを つかう）
+          this.feed(20 * Math.log10(e.data.r + 1e-9), ct + this.offset);
+        };
+        const mute = new GainNode(this.ctx, { gain: 0 });
+        src.connect(this.node); this.node.connect(mute); mute.connect(this.ctx.destination);
+      } else {                                           // ふるい ブラウザ：メインスレッドで 10ミリ秒ごとに はかる
+        this.an = this.ctx.createAnalyser(); this.an.fftSize = 1024; src.connect(this.an);
+        this.buf = new Float32Array(this.an.fftSize);
+        this.timer = setInterval(() => this.tick(), 10);
+      }
+      this.ready = true; return true;
+    } catch (e) { console.warn("mic unavailable", e); this.stop(); return false; }
+  },
+  stop(){
+    this.armed = false; this.ready = false; clearInterval(this.timer); this.timer = null;
+    if (this.node) { try { this.node.port.onmessage = null; this.node.disconnect(); } catch (e) {} this.node = null; }
+    if (this.stream) { this.stream.getTracks().forEach(t => t.stop()); this.stream = null; }
+    $("micBox").style.display = "none";
+  },
+  arm(expect){ this.expect = expect; this.armed = true; this.run = []; this.pending = null; this.lastPeakT = performance.now(); },
+  disarm(){ this.armed = false; this.pending = null; this.run = []; },
+  tick(){
+    this.an.getFloatTimeDomainData(this.buf);
+    let sum = 0; for (let i = 0; i < this.buf.length; i++) sum += this.buf[i] * this.buf[i];
+    this.feed(20 * Math.log10(Math.sqrt(sum / this.buf.length) + 1e-9), performance.now());
+  },
+  feed(db, now){
+    this.db = db;
+    this.env = this.env < -90 ? db : this.env * 0.5 + db * 0.5;
+    const env = this.env;
+    if (env < this.floor) this.floor = env; else this.floor = Math.min(this.floor + 0.01, -30);   // ざつおんの めやす（ゆっくり あがる）
+    this.thr = Math.max(this.floor + cfg.voiceSens, -55);
+    $("micBar").style.width = Math.round(clamp((env - this.floor) / (cfg.voiceSens * 2), 0, 1) * 100) + "%";
+    // 山（ピーク）さがし：4dB あがって、そこから 3dB さがったら 山とみなす
+    if (this.state === "low") {
+      this.valley = Math.min(this.valley, env);
+      if (env > this.valley + 4 && env > this.thr) { this.state = "rise"; this.candMax = env; this.candT = now; }
+      else if (env > this.valley + 10) this.valley = env - 10;
+    } else if (env > this.candMax) { this.candMax = env; this.candT = now; }
+    else if (env < this.candMax - 3) {
+      if (this.armed && this.candT - this.lastPeakT >= 110) this.peak(this.candT, now);
+      this.state = "low"; this.valley = env;
+    }
+    if (this.pending && now >= this.pending.due) {
+      const t = this.pending.t; this.pending = null; this.run = []; this.armed = false;
+      signal("pon", t);
+    }
+  },
+  peak(t, confirmT){
+    if (t - this.lastPeakT > 450) this.run = [];          // 間があいたら あたらしい ひとかたまり
+    this.lastPeakT = t; this.run.push(t);
+    if (this.onPeak) this.onPeak(this.run.length);
+    const now = confirmT;   // 山が はっきり した じかん（山のてっぺんより すこし あと）から はかる
+    if (this.expect === "pon3") {                         // じゃん・けん・ぽん：ちょうど3つ。そのあと 0.26秒 しずかなら ポン
+      this.pending = this.run.length === 3 ? { t, due: now + 260 } : null;
+    } else if (this.run.length >= 2) this.pending = { t, due: now + 300 };   // あいこでしょ：2つ以上 → さいごの山
+  }
+};
 const waitBeat = (id, ms) => new Promise((res, rej) => {
   beatWait = res;
   setTimeout(() => { if (beatWait === res) { beatWait = null; rej(id === roundId ? "timeout" : "abort"); } }, ms);
@@ -604,6 +699,12 @@ async function playGame(){
   playing = true; const id = ++roundId;
   $("goBtn").disabled = true; $("modeCall").disabled = $("modeSelf").disabled = true;
   cpuIdle();
+  let micOn = false;
+  if (mode === "self") {
+    // ボタンを おした そのばで マイクを つかえるように する（iPad の きまり）
+    micOn = await voice.start();
+    $("micBox").style.display = micOn ? "" : "none";
+  }
   const cpu = pickComputer();                       // コンピューターは さきに きめておく（ポンまで ひみつ）
   let fails = 0, first = true;
   try {
@@ -623,21 +724,27 @@ async function playGame(){
       } else {
         // じぶんで はじめる：じぶんが グーを ふりはじめたら、コンピューターも あわせて ふる。3回めの うごきが ポン
         const words = first ? ["じゃん", "けん", "ポン！"] : ["あいこで", "しょ！"];
-        say("", first ? "グーを ふって はじめてね！" : "もういちど ふってね！", "じゃんけん ぽん の リズムで てを うえ・したに ふろう");
-        let n = 0;
-        while (n < words.length) {
-          let t;
-          try { t = await waitBeat(id, n === 0 ? 25000 : 2000); }
-          catch (e) {
-            if (e === "abort") throw e;
-            if (n === 0) { say("", "？", "ふりはじめを まっているよ。もういちど ボタンを おしてね"); await sleep(2500, id); break outer; }
-            n = 0; say("", "もういちど！", "はじめから ふってね"); await sleep(1200, id); continue;
+        say("", first ? "グーを ふって はじめてね！" : "もういちど ふってね！",
+            micOn ? (first ? "「さいしょは グー じゃんけん ぽん」か「じゃんけん ぽん」と いってもいいよ" : "「あいこで しょ」と いってもいいよ")
+                  : "じゃんけん ぽん の リズムで てを うえ・したに ふろう（マイクは つかっていないよ）");
+        if (micOn) { voice.onPeak = (k) => { if (k <= 2 && beatWait) cpuBob(); }; voice.arm(first ? "pon3" : "aiko"); }
+        let n = 0, byVoice = false;
+        try {
+          while (n < words.length) {
+            let sig;
+            try { sig = await waitBeat(id, n === 0 ? 25000 : 2000); }
+            catch (e) {
+              if (e === "abort") throw e;
+              if (n === 0) { say("", "？", "ふりはじめを まっているよ。もういちど ボタンを おしてね"); await sleep(2500, id); break outer; }
+              n = 0; say("", "もういちど！", "はじめから ふってね"); await sleep(1200, id); continue;
+            }
+            if (sig.kind === "pon") { tPon = sig.t; byVoice = true; break; }   // こえで ポン
+            say("じゃんけん", words[n]);
+            if (n < words.length - 1) cpuBob();
+            tPon = sig.t; n++;
           }
-          say("じゃんけん", words[n]);
-          if (n < words.length - 1) cpuBob();
-          tPon = t; n++;
-        }
-        from = 80; to = 700;
+        } finally { voice.disarm(); }
+        from = byVoice ? -100 : 80; to = byVoice ? 550 : 700;
         say("じゃんけん", words[words.length - 1], "");
       }
       cpuReveal(cpu);                                // ポンで コンピューターの手が ひらく
@@ -668,11 +775,11 @@ async function playGame(){
   if (id === roundId) { playing = false; cpuIdle(); $("goBtn").textContent = "もういちど！"; $("goBtn").disabled = !running; $("modeCall").disabled = $("modeSelf").disabled = false; }
 }
 function abortGame(){
-  roundId++; playing = false; beatWait = null; say("", "", ""); cpuIdle();
+  roundId++; playing = false; beatWait = null; voice.disarm(); say("", "", ""); cpuIdle();
   $("goBtn").disabled = true; $("modeCall").disabled = $("modeSelf").disabled = false;
   try { speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
 }
-function setMode(m){ mode = m; $("modeCall").classList.toggle("on", m === "call"); $("modeSelf").classList.toggle("on", m === "self"); }
+function setMode(m){ mode = m; if (m === "call") voice.stop(); $("modeCall").classList.toggle("on", m === "call"); $("modeSelf").classList.toggle("on", m === "self"); }
 $("modeCall").addEventListener("click", () => setMode("call"));
 $("modeSelf").addEventListener("click", () => setMode("self"));
 const corners = ["br", "bl", "tl", "tr"];
@@ -681,6 +788,7 @@ $("cornerBtn").addEventListener("click", () => {
 });
 $("goBtn").addEventListener("click", playGame);
 $("resetBtn").addEventListener("click", () => { streak = 0; best = 0; try { localStorage.removeItem("jankenBest"); } catch (e) {} updateScore(); });
+window.__janken.voice = voice;
 window.__janken.game = { get streak(){ return streak; }, get best(){ return best; }, setMode };
 
 window.addEventListener("pagehide", stopCamera);
