@@ -34,6 +34,8 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 #dbg{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(66px + env(safe-area-inset-bottom));width:min(380px,90vw);max-height:60vh;overflow:auto;background:#fff;color:#1d2b3a;border-radius:16px;padding:12px 14px;font-size:14px}
 #dbg button{min-height:44px;padding:0 14px;background:#eef3f8;color:#1d2b3a;font-size:14px;margin:0 6px 6px 0}
 #now{font-weight:900;margin:4px 0 8px}
+#glow{position:absolute;left:50%;top:52%;width:70vmin;height:70vmin;margin:-35vmin 0 0 -35vmin;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(255,244,190,.6) 35%,rgba(255,244,190,0) 70%)}
+#glow.gold{background:conic-gradient(from 0deg,rgba(255,216,77,.0),rgba(255,216,77,.75),rgba(255,216,77,.0),rgba(255,216,77,.75),rgba(255,216,77,.0),rgba(255,216,77,.75),rgba(255,216,77,.0),rgba(255,216,77,.75),rgba(255,216,77,0));-webkit-mask:radial-gradient(circle,#000 25%,transparent 70%);mask:radial-gradient(circle,#000 25%,transparent 70%)}
 #bar{position:absolute;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(70vw,420px);height:14px;border-radius:7px;background:rgba(255,255,255,.35);overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:#ffd84d;border-radius:7px}
 .btn:disabled{background:#9aa7b3;box-shadow:0 6px 0 #6b7782}
@@ -45,6 +47,7 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
   <video id="video" playsinline muted autoplay></video>
   <img id="photo" alt="" hidden>
   <div id="frame"></div>
+  <div id="glow" hidden></div>
   <img id="art" alt="" hidden>
   <div id="msg"></div>
   <button class="btn" id="scan" hidden disabled>スキャン開始</button>
@@ -54,7 +57,9 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
   <div id="dbg" hidden>
     <div>スキャン中の上位3つ（英語名）</div>
     <div id="now">-</div>
-    <button data-play="fire">消防車を動かす</button><button data-play="train">新幹線を動かす</button><button data-play="mystery">なぞの物質を出す</button>
+    <div>絵を出す</div><div id="dbgItems"></div>
+    <div>動きの型を試す</div><div id="dbgMotions"></div>
+    <label style="display:block;margin:4px 0 8px"><input type="checkbox" id="dbgSpecial"> 特別演出（60%超）にする</label>
     <div id="status" style="margin:4px 0"></div>
     <div style="margin:4px 0 8px"><a href="check.html">判定の確認画面（上位5つ・日本語つき）</a></div>
     <div>スキャンの記録（平均の上位5つ。新しい順）</div>
@@ -69,20 +74,19 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
 
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" integrity="sha384-vE8hbVJ4lezako5rlvE7bY0BVzWlFhZncPlckrqNwcUQpVtgbENTgZ8TBbnPjZre" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js" integrity="sha384-oBAqwJ0tv9zzKlbIZyBhhXlEvU/PMrSMqDyOHlEZVC8xWHx4yPySuS7vRikRcYFq" crossorigin="anonymous"></script>
+<script src="items.js"></script>
 <script>
 {
 // ===== 設定 =====
-// スキャン：SCAN_MS の間、判定（項目と確率）をためて平均し、平均の上位 TOPN に絵のある項目（names に先頭一致）があれば、その絵を出す。なければ「なぞの物質」
-const TARGETS = {
-  fire:    { names: ['fire engine'],  label: '消防車',     say: 'しょうぼうしゃ だ！' },
-  train:   { names: ['bullet train'], label: '新幹線',     say: 'しんかんせん だ！' },
-  mystery: { names: [],               label: 'なぞの物質', say: 'なぞの ぶっしつ…！' },
-};
-const SCAN_MS = 4000, SAMPLE_GAP = 120, TOPN = 5, COOLDOWN = 1200;
-// 絵：Colab で作った絵（背景を抜いた PNG）。差し替えるときはこのファイルを置き換える
+// スキャン：SCAN_MS の間、判定（項目と確率）をためて平均し、平均の上位 TOPN に絵のある項目（items.js の names に先頭一致）があれば、その絵を出す。なければ「なぞの物質」
+const SCAN_MS = 4000, SAMPLE_GAP = 120, TOPN = 5, COOLDOWN = 1200, SPECIAL_P = 0.6;
 // なぞの物質は、本番の絵ができるまでの仮の絵（「？」の影のかたまり）
 const MYSTERY = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 260"><path d="M60 200C20 180 10 120 50 80C70 40 120 20 160 30C210 20 260 60 270 110C290 150 270 200 230 215C190 240 110 240 60 200Z" fill="#3a2a5c"/><path d="M80 90C100 60 140 50 170 56" stroke="#7d63b8" stroke-width="10" stroke-linecap="round" fill="none" opacity=".7"/><path d="M118 100Q118 66 152 66Q186 66 186 98Q186 120 160 134Q148 142 148 158" stroke="#ffd84d" stroke-width="16" stroke-linecap="round" fill="none"/><circle cx="148" cy="190" r="10" fill="#ffd84d"/></svg>');
-const ART = { fire: 'art/fire.png', train: 'art/train.png', mystery: MYSTERY };
+const MYSTERY_ITEM = { key: 'mystery', names: [], label: 'なぞの物質', say: 'なぞの ぶっしつ…！', art: MYSTERY, motion: 'wobble', sound: 'bloop', face: 'right', w: 'min(56vw,420px)' };
+// 表の行を点検：key と art がない行は使わない。names がなければ空、動き・音の型が違えば初期値（コンソールに知らせる）
+const ITEMS = (window.ITEMS || []).filter(it => { const ok = it && it.key && it.art; if (!ok) console.warn('items.js: key と art が要ります', it); return ok; })
+  .map(it => Object.assign({ names: [], label: it.key, say: '', face: 'right' }, it)).concat([MYSTERY_ITEM]);
+const ITEM = Object.fromEntries(ITEMS.map(it => [it.key, it]));
 
 const $ = id => document.getElementById(id);
 const video = $('video'), photo = $('photo'), msg = $('msg'), art = $('art'), frameEl = $('frame');
@@ -112,7 +116,6 @@ async function startVideo(s) {
 window.addEventListener('error', e => { const el = document.getElementById('status') || document.getElementById('meta'); if (el) el.textContent = 'エラー：' + e.message; });
 window.addEventListener('unhandledrejection', e => { const el = document.getElementById('status') || document.getElementById('meta'); if (el) el.textContent = 'エラー：' + (e.reason && e.reason.message || e.reason); });
 let model = null, live = false, actx = null, busy = false;
-for (const k in ART) new Image().src = ART[k];   // 先に読み込んでおく
 
 // ===== 判定 =====
 function centerCrop(src, w, h) {
@@ -132,13 +135,15 @@ async function sample(src, w, h, sums) {
 }
 function summarize(sums, n) {
   const top = Object.entries(sums).map(([c, v]) => ({ className: c, probability: v / n })).sort((a, b) => b.probability - a.probability).slice(0, TOPN);
-  let pick = null, best = -1;
-  for (const k of Object.keys(TARGETS)) {
-    const names = TARGETS[k].names; if (!names.length) continue;
-    const p = top.filter(r => names.some(nm => r.className.startsWith(nm))).reduce((a, r) => a + r.probability, 0);
-    if (p > best && p > 0) { best = p; pick = k; }
+  let pick = null, best = 0;
+  for (const it of ITEMS) {
+    if (!it.names.length) continue;
+    const p = top.filter(r => it.names.some(nm => r.className.startsWith(nm))).reduce((a, r) => a + r.probability, 0);
+    if (p > best) { best = p; pick = it.key; }
   }
-  return { top, result: pick || 'mystery' };
+  // 平均の1位がこの項目で、60%以上なら特別演出
+  const special = !!pick && top[0] && ITEM[pick].names.some(nm => top[0].className.startsWith(nm)) && top[0].probability >= SPECIAL_P;
+  return { top, result: pick || 'mystery', special };
 }
 // 記録：平均の上位5つと確率。あとでカケラなどに使えるよう、端末の中に残す（最新 30 件）
 const LOG_KEY = 'scanMotion.scans';
@@ -152,13 +157,13 @@ function saveScan(top, result, n) {
 }
 function showLog() { try {
   $('log').innerHTML = scans.slice(0, 8).map(x => { const d = new Date(x.t);
-    return `<tr><td>${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}</td><td>${x.top.map(r => `${esc(r.c.split(',')[0])} ${Math.round(r.p * 100)}%`).join('<br>')}</td><td>${esc(TARGETS[x.result] ? TARGETS[x.result].label : x.result)}</td></tr>`; }).join('');
+    return `<tr><td>${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}</td><td>${x.top.map(r => `${esc(r.c.split(',')[0])} ${Math.round(r.p * 100)}%`).join('<br>')}</td><td>${esc(ITEM[x.result] ? ITEM[x.result].label : x.result)}</td></tr>`; }).join('');
 } catch (e) { $('log').textContent = ''; } }
 showLog();
 async function finishScan(sums, n, held) {
-  const { top, result } = summarize(sums, n);
+  const { top, result, special } = summarize(sums, n);
   try { saveScan(top, result, n); } catch (e) {}
-  await play(result, held);
+  await play(result, held, special);
 }
 // ライブ：「スキャン開始」を押したら SCAN_MS の間ためて、平均で決める
 async function liveScan() {
@@ -193,7 +198,6 @@ $('file').addEventListener('change', async e => {
   } catch (err) { msg.textContent = 'よめなかった。もういちど！'; $('status').textContent = 'エラー：' + err.message; }
   finally { photo.hidden = true; URL.revokeObjectURL(url); busy = false; }
 });
-document.querySelectorAll('[data-play]').forEach(b => b.addEventListener('click', () => { unlockAudio(); play(b.dataset.play); }));
 $('dbgBtn').addEventListener('click', () => { $('dbg').hidden = !$('dbg').hidden; });
 
 // ===== 音（ブラウザで作る音） =====
@@ -220,6 +224,41 @@ function bloop(dur) {
   pg.gain.setValueAtTime(0, t0); pg.gain.setValueAtTime(0.2, t0 + dur - 0.35); pg.gain.exponentialRampToValueAtTime(0.001, t0 + dur - 0.1);
   p.connect(pg).connect(actx.destination); p.start(t0 + dur - 0.35); p.stop(t0 + dur);
 }
+function propeller(dur) {   // ぶるるる：低い音を細かく揺らす
+  if (!actx) return; const t0 = actx.currentTime;
+  const o = actx.createOscillator(), g = actx.createGain(), am = actx.createOscillator(), ag = actx.createGain(), f = actx.createBiquadFilter();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(70, t0); o.frequency.linearRampToValueAtTime(110, t0 + dur * 0.5); o.frequency.linearRampToValueAtTime(75, t0 + dur);
+  f.type = 'lowpass'; f.frequency.value = 600; am.frequency.value = 22; ag.gain.value = 0.08; am.connect(ag).connect(g.gain);
+  ag.gain.setValueAtTime(0.08, t0); ag.gain.setValueAtTime(0.08, t0 + dur - 0.6); ag.gain.linearRampToValueAtTime(0, t0 + dur - 0.05);
+  g.gain.setValueAtTime(0.1, t0); g.gain.linearRampToValueAtTime(0.18, t0 + 0.4); g.gain.setValueAtTime(0.18, t0 + dur - 0.6); g.gain.linearRampToValueAtTime(0, t0 + dur);
+  o.connect(f).connect(g).connect(actx.destination); o.start(t0); am.start(t0); o.stop(t0 + dur); am.stop(t0 + dur);
+}
+function engine(dur) {   // ドッドッドッ：重いエンジン
+  if (!actx) return; const t0 = actx.currentTime;
+  for (let t = 0.1; t < dur - 0.3; t += 0.28) {
+    const o = actx.createOscillator(), g = actx.createGain(); o.type = 'square'; o.frequency.setValueAtTime(70, t0 + t); o.frequency.exponentialRampToValueAtTime(40, t0 + t + 0.2);
+    g.gain.setValueAtTime(0.16, t0 + t); g.gain.exponentialRampToValueAtTime(0.001, t0 + t + 0.22);
+    o.connect(g).connect(actx.destination); o.start(t0 + t); o.stop(t0 + t + 0.25);
+  }
+}
+function wave(dur) {   // ざざーん：ゆっくり寄せるノイズ
+  if (!actx) return; const t0 = actx.currentTime;
+  const buf = actx.createBuffer(1, actx.sampleRate * dur, actx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const n = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  n.buffer = buf; f.type = 'lowpass'; f.frequency.value = 700;
+  g.gain.setValueAtTime(0, t0); for (let t = 0; t < dur; t += 1.4) { g.gain.linearRampToValueAtTime(0.5, t0 + t + 0.7); g.gain.linearRampToValueAtTime(0.08, t0 + t + 1.4); }
+  g.gain.linearRampToValueAtTime(0, t0 + dur);
+  n.connect(f).connect(g).connect(actx.destination); n.start(t0);
+}
+function fanfare() {   // パッパラパーン
+  if (!actx) return; const t0 = actx.currentTime;
+  [[523, 0], [659, 0.14], [784, 0.28], [1047, 0.46]].forEach(([fr, t], i) => {
+    const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.value = fr;
+    const len = i === 3 ? 0.8 : 0.14; g.gain.setValueAtTime(0, t0 + t); g.gain.linearRampToValueAtTime(0.22, t0 + t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + t + len);
+    o.connect(g).connect(actx.destination); o.start(t0 + t); o.stop(t0 + t + len + 0.05);
+  });
+}
 function wind(dur) {
   if (!actx) return; const t0 = actx.currentTime;
   const buf = actx.createBuffer(1, actx.sampleRate * dur, actx.sampleRate), d = buf.getChannelData(0);
@@ -231,13 +270,69 @@ function wind(dur) {
   n.connect(f).connect(g).connect(actx.destination); n.start(t0);
 }
 
+const SOUNDS = { siren: d => siren(d), wind: d => wind(d), propeller: d => propeller(d), engine: d => engine(d), wave: d => wave(d), bloop: d => bloop(d) };
+
 // ===== 絵そのものを動かす =====
-// 消防車の絵は左向き：右から走ってきて、止まって2回はずみ、左へ走り去る
-// 新幹線の絵は右手前向き：奥から大きくなって近づき、ゴトゴト揺れて、右へ駆け抜ける
+// 動きの型：s は「絵が向いている向き」（左向きなら -1、右向きなら +1）。絵は向いている向きに進みます
 const C = 'translate(-50%,-50%) ';
-const MOTION = {
-  // なぞの物質：下からぷるんと出てきて、ぷるぷる揺れて、ぽんと消える
-  mystery: { dur: 4200, w: 'min(56vw,420px)', sound: () => bloop(4.2), frames: [
+const MOTIONS = {
+  drive: { name: '走る', dur: 4800, sound: 'siren', frames: s => [   // 走ってきて止まり、2回はずんで、走り去る
+    { offset: 0,    transform: C + `translateX(${-s * 110}vw) rotate(0deg)` },
+    { offset: 0.08, transform: C + `translateX(${-s * 65}vw) rotate(${-s * -1.5}deg)` },
+    { offset: 0.16, transform: C + `translateX(${-s * 25}vw) rotate(${-s * 1.5}deg)` },
+    { offset: 0.24, transform: C + `translateX(0) rotate(${s * 2}deg)`, easing: 'ease-out' },
+    { offset: 0.30, transform: C + 'translateX(0) scale(1.06,.9)' },
+    { offset: 0.38, transform: C + 'translateY(-9%) scale(.97,1.05)' },
+    { offset: 0.46, transform: C + 'translateY(0) scale(1.05,.92)' },
+    { offset: 0.54, transform: C + 'translateY(-6%) scale(.98,1.03)' },
+    { offset: 0.62, transform: C + 'translateY(0) scale(1)' },
+    { offset: 0.72, transform: C + `translateX(${-s * 4}vw) rotate(${-s * 2}deg)`, easing: 'ease-in' },
+    { offset: 1,    transform: C + `translateX(${s * 110}vw) rotate(${s * 2}deg)` },
+  ] },
+  rush: { name: '駆け抜ける', dur: 4200, sound: 'wind', frames: s => [   // 奥から大きくなって近づき、ゴトゴト揺れて、駆け抜ける
+    { offset: 0,    transform: C + `translate(${-s * 38}vw,-12vh) scale(.2)`, opacity: 0 },
+    { offset: 0.08, transform: C + `translate(${-s * 30}vw,-9vh) scale(.32)`, opacity: 1, easing: 'ease-out' },
+    { offset: 0.34, transform: C + 'translate(0,0) scale(1)', opacity: 1 },
+    { offset: 0.40, transform: C + 'translate(0,-1.2%) scale(1)' },
+    { offset: 0.46, transform: C + 'translate(0,0.6%) scale(1)' },
+    { offset: 0.52, transform: C + 'translate(0,-1.2%) scale(1)' },
+    { offset: 0.58, transform: C + 'translate(0,0.6%) scale(1)' },
+    { offset: 0.66, transform: C + `translate(${-s * 4}vw,0) scale(.98)`, easing: 'ease-in' },
+    { offset: 1,    transform: C + `translate(${s * 120}vw,6vh) scale(1.35)` },
+  ] },
+  fly: { name: '飛ぶ', dur: 4600, sound: 'propeller', frames: s => [   // ふわっと入って、くるっと回って、上へ飛んでいく
+    { offset: 0,    transform: C + `translate(${-s * 60}vw,35vh) scale(.5) rotate(${-s * 12}deg)`, opacity: 0 },
+    { offset: 0.14, transform: C + `translate(${-s * 25}vw,10vh) scale(.85) rotate(${-s * 8}deg)`, opacity: 1, easing: 'ease-out' },
+    { offset: 0.30, transform: C + 'translate(0,-2vh) scale(1) rotate(0deg)', opacity: 1 },
+    { offset: 0.40, transform: C + 'translate(0,1vh) scale(1) rotate(0deg)' },
+    { offset: 0.50, transform: C + 'translate(0,-2vh) scale(1) rotate(0deg)' },
+    { offset: 0.72, transform: C + `translate(0,-3vh) scale(1.05) rotate(${s * 360}deg)`, easing: 'ease-in-out' },
+    { offset: 0.80, transform: C + `translate(0,-2vh) scale(1) rotate(${s * 360}deg)` },
+    { offset: 1,    transform: C + `translate(${s * 60}vw,-70vh) scale(.4) rotate(${s * 374}deg)`, opacity: 0 },
+  ] },
+  dig: { name: '掘る・はたらく', dur: 4800, sound: 'engine', frames: s => [   // ゆっくり来て、ガタガタ揺れながら上下して、去る
+    { offset: 0,    transform: C + `translateX(${-s * 110}vw)` },
+    { offset: 0.2,  transform: C + `translateX(${-s * 6}vw)`, easing: 'ease-out' },
+    { offset: 0.26, transform: C + 'translate(0,0) rotate(0deg)' },
+    { offset: 0.32, transform: C + `translate(${s * 1.5}vw,2%) rotate(${s * 2}deg)` },
+    { offset: 0.38, transform: C + `translate(${-s * 1.5}vw,-3%) rotate(${-s * 2}deg)` },
+    { offset: 0.44, transform: C + `translate(${s * 1.5}vw,3%) rotate(${s * 3}deg)` },
+    { offset: 0.50, transform: C + `translate(${-s * 1.5}vw,-4%) rotate(${-s * 3}deg)` },
+    { offset: 0.56, transform: C + `translate(${s * 1.5}vw,3%) rotate(${s * 2}deg)` },
+    { offset: 0.62, transform: C + `translate(${-s * 1}vw,-2%) rotate(${-s * 1}deg)` },
+    { offset: 0.70, transform: C + 'translate(0,0) rotate(0deg)', easing: 'ease-in' },
+    { offset: 1,    transform: C + `translateX(${s * 110}vw)` },
+  ] },
+  float: { name: 'ゆらゆら浮かぶ', dur: 5200, sound: 'wave', frames: s => [   // ゆらゆら揺れながら、ゆっくり横切る
+    { offset: 0,    transform: C + `translate(${-s * 110}vw,2vh) rotate(${-s * 3}deg)` },
+    { offset: 0.16, transform: C + `translate(${-s * 70}vw,-2vh) rotate(${s * 3}deg)` },
+    { offset: 0.32, transform: C + `translate(${-s * 35}vw,2vh) rotate(${-s * 3}deg)` },
+    { offset: 0.48, transform: C + `translate(0,-2vh) rotate(${s * 3}deg)` },
+    { offset: 0.64, transform: C + `translate(${s * 35}vw,2vh) rotate(${-s * 3}deg)` },
+    { offset: 0.80, transform: C + `translate(${s * 70}vw,-2vh) rotate(${s * 3}deg)` },
+    { offset: 1,    transform: C + `translate(${s * 110}vw,2vh) rotate(${-s * 3}deg)` },
+  ] },
+  wobble: { name: 'ぷるぷる', dur: 4200, sound: 'bloop', frames: s => [   // 下からぷるんと出てきて、ぷるぷる揺れて、ぽんと消える
     { offset: 0,    transform: C + 'translateY(30vh) scale(.1)', opacity: 0 },
     { offset: 0.12, transform: C + 'translateY(0) scale(1.15,.85)', opacity: 1, easing: 'ease-out' },
     { offset: 0.20, transform: C + 'scale(.92,1.1)', opacity: 1 },
@@ -245,50 +340,50 @@ const MOTION = {
     { offset: 0.42, transform: C + 'scale(.95,1.06) rotate(3deg)', opacity: 1 },
     { offset: 0.54, transform: C + 'scale(1.06,.95) rotate(-3deg)', opacity: 1 },
     { offset: 0.66, transform: C + 'scale(1) rotate(0deg)', opacity: 1 },
-    { offset: 0.82, transform: C + 'scale(1.12,.88)', opacity: 1 },
-    { offset: 1,    transform: C + 'translateY(-10vh) scale(0)', opacity: 0 },
-  ] },
-  fire: { dur: 4800, sound: () => siren(4.8), frames: [
-    { offset: 0,    transform: C + 'translateX(90vw) rotate(0deg)' },
-    { offset: 0.08, transform: C + 'translateX(55vw) rotate(-1.5deg)' },
-    { offset: 0.16, transform: C + 'translateX(22vw) rotate(1.5deg)' },
-    { offset: 0.24, transform: C + 'translateX(0) rotate(-2deg)', easing: 'ease-out' },
-    { offset: 0.30, transform: C + 'translateX(0) scale(1.06,.9)' },
-    { offset: 0.38, transform: C + 'translateY(-9%) scale(.97,1.05)' },
-    { offset: 0.46, transform: C + 'translateY(0) scale(1.05,.92)' },
-    { offset: 0.54, transform: C + 'translateY(-6%) scale(.98,1.03)' },
-    { offset: 0.62, transform: C + 'translateY(0) scale(1)' },
-    { offset: 0.72, transform: C + 'translateX(4vw) rotate(2deg)', easing: 'ease-in' },
-    { offset: 1,    transform: C + 'translateX(-110vw) rotate(-2deg)' },
-  ] },
-  train: { dur: 4200, sound: () => wind(4.2), frames: [
-    { offset: 0,    transform: C + 'translate(-38vw,-12vh) scale(.2)', opacity: 0 },
-    { offset: 0.08, transform: C + 'translate(-30vw,-9vh) scale(.32)', opacity: 1, easing: 'ease-out' },
-    { offset: 0.34, transform: C + 'translate(0,0) scale(1)' },
-    { offset: 0.40, transform: C + 'translate(0,-1.2%) scale(1)' },
-    { offset: 0.46, transform: C + 'translate(0,0.6%) scale(1)' },
-    { offset: 0.52, transform: C + 'translate(0,-1.2%) scale(1)' },
-    { offset: 0.58, transform: C + 'translate(0,0.6%) scale(1)' },
-    { offset: 0.66, transform: C + 'translate(-4vw,0) scale(.98)', easing: 'ease-in' },
-    { offset: 1,    transform: C + 'translate(120vw,6vh) scale(1.35)' },
+    { offset: 0.82, transform: C + 'translateY(0) scale(1.12,.88)', opacity: 1 },
+    { offset: 1,    transform: C + 'translateY(-10vh) scale(.01,.01)', opacity: 0 },
   ] },
 };
-async function play(kind, held) {   // held：呼ぶ側がすでに busy にしている
+// 出てくる瞬間の光（絵のうしろに広がる）。special のときは金色の光がまわり、ファンファーレが鳴る
+function flash(special) {
+  const g = $('glow'); g.className = special ? 'gold' : ''; g.hidden = false;
+  const a = g.animate(special
+    ? [{ transform: 'scale(.2) rotate(0deg)', opacity: 0 }, { transform: 'scale(1.1) rotate(60deg)', opacity: 1, offset: .25 }, { transform: 'scale(1.5) rotate(200deg)', opacity: 0 }]
+    : [{ transform: 'scale(.2)', opacity: 0.9 }, { transform: 'scale(1.5)', opacity: 0 }],
+    { duration: special ? 1800 : 700, easing: 'ease-out', fill: 'forwards' });
+  a.finished.catch(() => {}).then(() => { g.hidden = true; });
+}
+async function play(kind, held, special, custom) {   // held：呼ぶ側がすでに busy にしている
   if (busy && !held) return;
-  busy = true; const m = MOTION[kind]; $('scan').disabled = true;
+  const it = custom || ITEM[kind]; if (!it) return;
+  busy = true; const m = MOTIONS[it.motion] || MOTIONS.drive; $('scan').disabled = true;
   try {
-    msg.textContent = TARGETS[kind].say; frameEl.style.opacity = 0;
-    art.style.width = m.w || ''; art.src = ART[kind]; art.hidden = false; await art.decode().catch(() => {});
-    try { m.sound(); } catch (e) {}
+    msg.textContent = special ? 'すごい！ ' + it.say : it.say; frameEl.style.opacity = 0;
+    art.style.width = special ? 'min(92vw,1000px)' : (it.w || ''); art.style.filter = special ? 'drop-shadow(0 0 28px #ffd84d) drop-shadow(0 0 10px #fff) drop-shadow(0 18px 14px rgba(0,0,0,.35))' : '';
+    art.src = it.art;
+    if (await art.decode().then(() => false, () => true)) { $('status').textContent = '絵が読み込めません：' + it.art; art.src = MYSTERY; await art.decode().catch(() => {}); }
+    const s = it.face === 'left' ? -1 : 1;
     // 注意：iPhone の「視差効果を減らす」がオンでも動かす（この遊びは絵が動くこと自体が中身。ふつうの画面の飾りではない）
-    await art.animate(m.frames, { duration: m.dur, easing: 'linear', fill: 'forwards' }).finished.catch(() => {});
+    const anim = art.animate(m.frames(s), { duration: m.dur, easing: 'linear', fill: 'forwards' });   // 先に動きを仕込んでから見せる
+    art.hidden = false; flash(special);
+    try { (SOUNDS[it.sound] || SOUNDS[m.sound])(m.dur / 1000); if (special) fanfare(); } catch (e) {}
+    await anim.finished.catch(() => {}); anim.cancel();
   } finally {
-    art.hidden = true; frameEl.style.opacity = 1;
+    art.hidden = true; frameEl.style.opacity = 1; art.style.width = ''; art.style.filter = '';
     msg.textContent = live ? 'まんなかに うつして「スキャン開始」' : 'しゃしんで うつしてね';
     await new Promise(r => setTimeout(r, COOLDOWN));
     if (!held) { busy = false; $('scan').disabled = !live; }
   }
 }
+
+// おとな用：絵ごとの再生と、動きの型ごとの試し（絵は消防車の絵を使う）
+$('dbgItems').innerHTML = ITEMS.map(it => `<button data-play="${esc(it.key)}">${esc(it.label)}</button>`).join('');
+$('dbgMotions').innerHTML = Object.keys(MOTIONS).map(k => `<button data-motion="${k}">${esc(MOTIONS[k].name)}</button>`).join('');
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('button'); if (!b) return;
+  if (b.dataset.play) { unlockAudio(); play(b.dataset.play, false, $('dbgSpecial').checked); }
+  if (b.dataset.motion) { unlockAudio(); const m = MOTIONS[b.dataset.motion]; play('test', false, $('dbgSpecial').checked, { key: 'test', label: m.name, say: m.name + '！', art: 'art/fire.png', motion: b.dataset.motion, sound: m.sound, face: 'left' }); }
+});
 
 // ===== モデル：MobileNet v2（model/ に同梱） =====
 function modelHandler() {
