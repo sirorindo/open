@@ -45,6 +45,13 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .w.t3{color:#ff3b3b;font-family:"Dela Gothic One","Zen Maru Gothic","Hiragino Sans",sans-serif;letter-spacing:.06em;text-shadow:0 0 10px #ff9a9a,0 0 24px #ff2a2a,0 3px 0 #7a0000}
 #glow{position:absolute;left:50%;top:52%;width:70vmin;height:70vmin;margin:-35vmin 0 0 -35vmin;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(255,244,190,.6) 35%,rgba(255,244,190,0) 70%)}
 #glow.gold{background:conic-gradient(from 0deg,rgba(255,216,77,.0),rgba(255,216,77,.75),rgba(255,216,77,.0),rgba(255,216,77,.75),rgba(255,216,77,.0),rgba(255,216,77,.75),rgba(255,216,77,.0),rgba(255,216,77,.75),rgba(255,216,77,0));-webkit-mask:radial-gradient(circle,#000 25%,transparent 70%);mask:radial-gradient(circle,#000 25%,transparent 70%)}
+#edge{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s;box-shadow:inset 0 0 70px 14px rgba(255,236,150,.55)}
+#edge.e1{opacity:.45}
+#edge.e2{opacity:.8;box-shadow:inset 0 0 90px 22px rgba(255,214,90,.75)}
+#edge.e3{opacity:1;box-shadow:inset 0 0 110px 30px rgba(255,170,40,.85)}
+#msg.hint1{font-size:clamp(18px,3vw,26px);opacity:.8}
+#scan.hint2{animation:shk2 1.2s ease-in-out infinite}
+@keyframes shk2{0%,100%{transform:translateX(-50%) rotate(0)}50%{transform:translateX(-50%) rotate(-2deg) scale(1.03)}}
 #scan.alert{animation:shk .5s ease-in-out infinite;background:#ffb300;color:#3a2a00;box-shadow:0 6px 0 #b27d00}
 #scan.alert.sp{animation-duration:.3s;background:#ffd84d;box-shadow:0 0 28px 8px rgba(255,216,77,.9),0 6px 0 #b27d00;font-size:30px}
 #msg.alert{animation:pls .6s ease-in-out infinite alternate;color:#ffe680}
@@ -65,6 +72,7 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
   <div id="words"></div>
   <div id="glow" hidden></div>
   <img id="art" alt="" hidden>
+  <div id="edge"></div>
   <div id="msg"></div>
   <button class="btn" id="scan" hidden disabled>スキャン開始</button>
   <div id="bar" hidden><i></i></div>
@@ -251,7 +259,7 @@ async function finishScan(sums, n, held) {
 async function liveScan() {
   if (busy) { msg.textContent = 'ちょっとまってね'; return; }
   if (!model || !video.videoWidth) return;
-  unlockAudio(); stopAlert(); busy = true; $('scan').disabled = true; $('bar').hidden = false; clearWords(false);
+  unlockAudio(); stage = 0; stopAlert(); busy = true; $('scan').disabled = true; $('bar').hidden = false; clearWords(false);
   const sums = {}; let n = 0; const t0 = performance.now();
   try {
     while (performance.now() - t0 < SCAN_MS) {
@@ -271,6 +279,7 @@ $('scan').addEventListener('click', () => { stopAlert(); liveScan(); });
 // ===== スキャン前の見はり：判定を常に回して、3秒の移動平均が50%以上で、絵のある項目なら「アラート」 =====
 // 通常アラート：それだけ。特殊アラート：それに加えて、その絵をまだ一度も出したことがない（初めて）
 // 重くしない工夫：判定にかかった時間の2倍は間をあける（遅い端末ほど回数が減る）。スキャン中・絵が出ている間・タブが裏のときは回さない
+const WATCH_STAGES = [0.15, 0.30], WATCH_BACK = 0.05;   // 気配（15%）・なにかいるかも（30%）。上の段階（50%）は下の WATCH_P のアラート
 const WATCH_MS = 3000, WATCH_P = 0.5, WATCH_OFF = 0.3, WATCH_GAP = 300, WATCH_GAP_MAX = 700, ALERT_SHOW = 4000, WATCH_MIN = 2;
 const IDLE_MSG = 'まんなかに うつして「スキャン開始」';
 let buf = [], alertKey = null, alertTimer = 0, armed = true, watchOn = false, lastCost = 0;
@@ -282,13 +291,32 @@ function pingSound(special) {   // ピコン（特殊はファンファーレ）
     g.gain.setValueAtTime(0, t0 + i * 0.13); g.gain.linearRampToValueAtTime(0.18, t0 + i * 0.13 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + i * 0.13 + 0.3);
     o.connect(g).connect(actx.destination); o.start(t0 + i * 0.13); o.stop(t0 + i * 0.13 + 0.35); });
 }
+let stage = 0;   // 0:なし 1:気配 2:なにかいるかも
+function setStage(n) {   // 段階が上がった瞬間だけ音。アラート中は見た目を触らない
+  if (n === stage) return;
+  const up = n > stage; stage = n;
+  if (alertKey || busy) return;
+  applyStage();
+  if (up && n === 2) tick();
+}
+function applyStage() {
+  const e = $('edge'), b = $('scan');
+  e.className = stage ? 'e' + stage : ''; b.classList.toggle('hint2', stage === 2);
+  msg.classList.toggle('hint1', stage === 1);
+  if (busy) return;
+  if (stage === 1) msg.textContent = '…？'; else if (stage === 2) msg.textContent = 'なにか いるかも…'; else if (live) msg.textContent = IDLE_MSG;
+}
+function tick() {   // ぽっ：小さな音を1回
+  if (!actx) return; const t0 = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(660, t0); o.frequency.exponentialRampToValueAtTime(520, t0 + 0.18);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.1, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.25); o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + 0.3);
+}
 function stopAlert() {
   clearTimeout(alertTimer); alertKey = null;
   $('scan').classList.remove('alert', 'sp'); msg.classList.remove('alert', 'sp');
-  if (live && !busy) msg.textContent = IDLE_MSG;
+  applyStage();
 }
 function startAlert(key, special) {
-  alertKey = key; armed = false; clearTimeout(alertTimer);
+  alertKey = key; armed = false; clearTimeout(alertTimer); $('edge').className = 'e3'; $('scan').classList.remove('hint2'); msg.classList.remove('hint1');
   const b = $('scan'), cls = special ? ['alert', 'sp'] : ['alert'];
   b.classList.remove('alert', 'sp'); msg.classList.remove('alert', 'sp'); b.classList.add(...cls); msg.classList.add(...cls);
   msg.textContent = special ? 'はじめての なにかが いるぞ！！' : 'なにか いるぞ！';
@@ -321,9 +349,13 @@ async function watchStep() {
         $('watchNow').textContent = key ? `${ITEM[key].label} ${Math.round(p * 100)}%（判定 ${Math.round(lastCost)}ms）` : '-';
         if (p >= WATCH_P && armed && !alertKey) startAlert(key, !seen.has(key));
         else if (p < WATCH_OFF) { armed = true; if (alertKey) stopAlert(); }
+        // 低い段階：上がるときは境目で、下がるときは境目より5%下がってから（ちらつき防止）
+        let want = stage; const hi = p >= WATCH_STAGES[1] ? 2 : p >= WATCH_STAGES[0] ? 1 : 0;
+        if (hi > stage) want = hi; else { while (want > 0 && p < WATCH_STAGES[want - 1] - WATCH_BACK) want--; }
+        setStage(alertKey ? Math.max(want, 2) : want);
       }
     } catch (e) { $('status').textContent = '見はりでエラー：' + e.message; next = 3000; }
-  } else if (busy) { buf = []; lastCost = 0; if (alertKey) stopAlert(); }
+  } else if (busy || document.hidden) { buf = []; lastCost = 0; stage = 0; if (alertKey) stopAlert(); else applyStage(); }
   setTimeout(watchStep, next);
 }
 function startWatch() { if (watchOn) return; watchOn = true; setTimeout(watchStep, 800); }
@@ -335,7 +367,7 @@ $('file').addEventListener('change', async e => {
   unlockAudio(); const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
   if (!model || busy) { msg.textContent = 'ちょっとまってね。もういちど！'; return; }
-  stopAlert(); busy = true; const url = URL.createObjectURL(f);
+  stage = 0; stopAlert(); $('edge').className = ''; busy = true; const url = URL.createObjectURL(f);
   try {
     photo.src = url; photo.hidden = false; await photo.decode();
     clearWords(false); const sums = {}; await sample(photo, photo.naturalWidth, photo.naturalHeight, sums); updateWords(sums, 1);
