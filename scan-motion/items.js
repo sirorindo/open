@@ -1,6 +1,6 @@
 // ===== 飛び出す絵の表（ここに1行足すだけで、スキャンでその絵が出ます）=====
 // art    ：絵のファイル（背景を抜いた PNG）。飛び出すときに、その絵だけ読み込みます
-// names  ：MobileNet の英語名（先頭一致）。判定結果の確認画面（check.html）で名前を確かめられます
+// names  ：MobileNet の英語名（その名前そのもの、または「名前,」で始まるもの）。判定結果の確認画面（check.html）で名前を確かめられます
 // label  ：日本語名　say：出るときの一言
 // motion ：動きの型  drive（走って来て、はずんで、走り去る）／rush（駆け抜ける）／fly（飛ぶ）／dig（掘る・はたらく）／float（ゆらゆら浮かぶ）／hop（ぴょんぴょん跳ねる：動物）／bounce（上から落ちて、はずむ：食べ物・身の回り）
 // sound  ：音の型    siren／wind／propeller／engine／wave／boing／chime
@@ -27,8 +27,8 @@ window.ITEMS = [
   { key: 'space_shuttle', names: ['space shuttle'], label: 'スペースシャトル', say: 'スペースシャトル だ！', art: 'art/space_shuttle.webp', motion: 'fly', sound: 'propeller', face: 'right' },
   { key: 'tabby', names: ['tabby'], label: 'ねこ', say: 'ねこ だ！', art: 'art/tabby.webp', motion: 'hop', sound: 'boing', face: 'right' },
   { key: 'golden_retriever', names: ['golden retriever'], label: 'いぬ', say: 'いぬ だ！', art: 'art/golden_retriever.webp', motion: 'hop', sound: 'boing', face: 'right' },
-  { key: 'tiger', names: ['tiger,'], label: 'とら', say: 'とら だ！', art: 'art/tiger.webp', motion: 'hop', sound: 'boing', face: 'right' },
-  { key: 'lion', names: ['lion,'], label: 'ライオン', say: 'ライオン だ！', art: 'art/lion.webp', motion: 'hop', sound: 'boing', face: 'right' },
+  { key: 'tiger', names: ['tiger'], label: 'とら', say: 'とら だ！', art: 'art/tiger.webp', motion: 'hop', sound: 'boing', face: 'right' },
+  { key: 'lion', names: ['lion'], label: 'ライオン', say: 'ライオン だ！', art: 'art/lion.webp', motion: 'hop', sound: 'boing', face: 'right' },
   { key: 'zebra', names: ['zebra'], label: 'しまうま', say: 'しまうま だ！', art: 'art/zebra.webp', motion: 'hop', sound: 'boing', face: 'right' },
   { key: 'koala', names: ['koala'], label: 'コアラ', say: 'コアラ だ！', art: 'art/koala.webp', motion: 'hop', sound: 'boing', face: 'right' },
   { key: 'king_penguin', names: ['king penguin'], label: 'ペンギン', say: 'ペンギン だ！', art: 'art/king_penguin.webp', motion: 'hop', sound: 'boing', face: 'right' },
@@ -40,4 +40,40 @@ window.ITEMS = [
   { key: 'teapot', names: ['teapot'], label: 'ティーポット', say: 'ティーポット だ！', art: 'art/teapot.webp', motion: 'bounce', sound: 'chime', face: 'right' },
   { key: 'acoustic_guitar', names: ['acoustic guitar'], label: 'ギター', say: 'ギター だ！', art: 'art/acoustic_guitar.webp', motion: 'bounce', sound: 'chime', face: 'right' },
   { key: 'piggy_bank', names: ['piggy bank'], label: 'ぶたの貯金箱', say: 'ぶたの貯金箱 だ！', art: 'art/piggy_bank.webp', motion: 'bounce', sound: 'boing', face: 'right' },
+  // --- いらすとや（仮の絵。生成した絵ができたら差し替える）---
+  { key: 'apple', names: ['Granny Smith'], label: 'りんご', say: 'りんご だ！', art: 'art/apple.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'bagel', names: ['bagel'], label: 'ベーグル', say: 'ベーグル だ！', art: 'art/bagel.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'bell_pepper', names: ['bell pepper'], label: 'ピーマン', say: 'ピーマン だ！', art: 'art/bell_pepper.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'bookcase', names: ['bookcase'], label: '本だな', say: '本だな だ！', art: 'art/bookcase.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'cabbage', names: ['head cabbage'], label: 'キャベツ', say: 'キャベツ だ！', art: 'art/cabbage.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'candle', names: ['candle'], label: 'ろうそく', say: 'ろうそく だ！', art: 'art/candle.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'cauliflower', names: ['cauliflower'], label: 'カリフラワー', say: 'カリフラワー だ！', art: 'art/cauliflower.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'coffee_mug', names: ['coffee mug'], label: 'マグカップ', say: 'マグカップ だ！', art: 'art/coffee_mug.webp', motion: 'bounce', sound: 'boing', face: 'right' },
+  { key: 'computer_mouse', names: ['mouse'], label: 'パソコンのマウス', say: 'パソコンのマウス だ！', art: 'art/computer_mouse.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'desk', names: ['desk'], label: 'つくえ', say: 'つくえ だ！', art: 'art/desk.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'dial_phone', names: ['dial telephone'], label: 'ダイヤル電話', say: 'ダイヤル電話 だ！', art: 'art/dial_phone.webp', motion: 'wobble', sound: 'chime', face: 'right' },
+  { key: 'digital_clock', names: ['digital clock'], label: 'デジタル時計', say: 'デジタル時計 だ！', art: 'art/digital_clock.webp', motion: 'wobble', sound: 'chime', face: 'right' },
+  { key: 'electric_fan', names: ['electric fan'], label: 'せんぷうき', say: 'せんぷうき だ！', art: 'art/electric_fan.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'fig', names: ['fig'], label: 'いちじく', say: 'いちじく だ！', art: 'art/fig.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'french_loaf', names: ['French loaf'], label: 'フランスパン', say: 'フランスパン だ！', art: 'art/french_loaf.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'grand_piano', names: ['grand piano'], label: 'ピアノ', say: 'ピアノ だ！', art: 'art/grand_piano.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'hotdog', names: ['hotdog'], label: 'ホットドッグ', say: 'ホットドッグ だ！', art: 'art/hotdog.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'iron', names: ['iron'], label: 'アイロン', say: 'アイロン だ！', art: 'art/iron.webp', motion: 'bounce', sound: 'boing', face: 'right' },
+  { key: 'laptop', names: ['laptop'], label: 'ノートパソコン', say: 'ノートパソコン だ！', art: 'art/laptop.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'loudspeaker', names: ['loudspeaker'], label: 'スピーカー', say: 'スピーカー だ！', art: 'art/loudspeaker.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'microwave', names: ['microwave'], label: '電子レンジ', say: '電子レンジ だ！', art: 'art/microwave.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'pillow', names: ['pillow'], label: 'まくら', say: 'まくら だ！', art: 'art/pillow.webp', motion: 'bounce', sound: 'boing', face: 'right' },
+  { key: 'pretzel', names: ['pretzel'], label: 'プレッツェル', say: 'プレッツェル だ！', art: 'art/pretzel.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'printer', names: ['printer'], label: 'プリンター', say: 'プリンター だ！', art: 'art/printer.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'refrigerator', names: ['refrigerator'], label: '冷蔵庫', say: '冷蔵庫 だ！', art: 'art/refrigerator.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'remote_control', names: ['remote control'], label: 'リモコン', say: 'リモコン だ！', art: 'art/remote_control.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'sofa', names: ['studio couch'], label: 'ソファ', say: 'ソファ だ！', art: 'art/sofa.webp', motion: 'bounce', sound: 'boing', face: 'right' },
+  { key: 'table_lamp', names: ['table lamp'], label: 'テーブルライト', say: 'テーブルライト だ！', art: 'art/table_lamp.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'television', names: ['television'], label: 'テレビ', say: 'テレビ だ！', art: 'art/television.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'toaster', names: ['toaster'], label: 'トースター', say: 'トースター だ！', art: 'art/toaster.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'vase', names: ['vase'], label: 'かびん', say: 'かびん だ！', art: 'art/vase.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'wall_clock', names: ['wall clock'], label: 'かけ時計', say: 'かけ時計 だ！', art: 'art/wall_clock.webp', motion: 'wobble', sound: 'chime', face: 'right' },
+  { key: 'washer', names: ['washer'], label: 'せんたくき', say: 'せんたくき だ！', art: 'art/washer.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'water_bottle', names: ['water bottle'], label: 'すいとう', say: 'すいとう だ！', art: 'art/water_bottle.webp', motion: 'bounce', sound: 'chime', face: 'right' },
+  { key: 'zucchini', names: ['zucchini'], label: 'ズッキーニ', say: 'ズッキーニ だ！', art: 'art/zucchini.webp', motion: 'bounce', sound: 'chime', face: 'right' },
 ];
