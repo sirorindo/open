@@ -92,8 +92,8 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
 const SCAN_MS = 4000, SAMPLE_GAP = 120, TOPN = 5, COOLDOWN = 1200, SPECIAL_P = 0.6;
 // スキャン中に浮かぶ候補の文字：平均確率が WORD_TIERS の境目（15%・30%・50%）を越えるごとに、白→青→緑→赤。WORD_MIN 未満は出さない。最大 WORD_MAX 個
 const WORD_TIERS = [0.15, 0.30, 0.50], WORD_MIN = 0.01, WORD_MAX = 12;
-// なぞの物質は、本番の絵ができるまでの仮の絵（「？」の影のかたまり）
-const MYSTERY = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 260"><path d="M60 200C20 180 10 120 50 80C70 40 120 20 160 30C210 20 260 60 270 110C290 150 270 200 230 215C190 240 110 240 60 200Z" fill="#3a2a5c"/><path d="M80 90C100 60 140 50 170 56" stroke="#7d63b8" stroke-width="10" stroke-linecap="round" fill="none" opacity=".7"/><path d="M118 100Q118 66 152 66Q186 66 186 98Q186 120 160 134Q148 142 148 158" stroke="#ffd84d" stroke-width="16" stroke-linecap="round" fill="none"/><circle cx="148" cy="190" r="10" fill="#ffd84d"/></svg>');
+// なぞの物質の絵（紫の雲）
+const MYSTERY = 'art/mystery.webp';
 const MYSTERY_ITEM = { key: 'mystery', names: [], label: 'なぞの物質', say: 'なぞの ぶっしつ…！', art: MYSTERY, motion: 'wobble', sound: 'bloop', face: 'right', w: 'min(56vw,420px)' };
 // 表の行を点検：key と art がない行は使わない。names がなければ空、動き・音の型が違えば初期値（コンソールに知らせる）
 const ITEMS = (window.ITEMS || []).filter(it => { const ok = it && it.key && it.art; if (!ok) console.warn('items.js: key と art が要ります', it); return ok; })
@@ -155,6 +155,10 @@ function newSlots() {   // 画面を 6×5 に分けて、少しずらした場�
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
+// 絵が入っていない項目は、読めない「文字化け」で浮かぶ。絵（items.js の行）が増えると、自動で読める日本語名になる
+const GARBLE = '▓▒░#%&@§¶Ξ∑ΩЖжщ巛彡ｱｲﾑﾖｦﾝ≠∞◇◆※＊？！ﾘﾛ';
+const hasArt = c => ITEMS.some(it => it.key !== 'mystery' && it.names.some(nm => c.startsWith(nm)));
+function garble(t) { let o = ''; for (let i = 0; i < Math.max(2, [...t].length); i++) o += GARBLE[Math.floor(Math.random() * GARBLE.length)]; return o; }
 function tierOf(p) { return p >= WORD_TIERS[2] ? 3 : p >= WORD_TIERS[1] ? 2 : p >= WORD_TIERS[0] ? 1 : 0; }
 let clearTimer = 0;
 function updateWords(sums, n) {
@@ -170,10 +174,12 @@ function updateWords(sums, n) {
       if (!slots.length) slots = newSlots();
       const sl = slots.pop(); const el = document.createElement('div'); el.className = 'w';
       el.textContent = JA[c] || c.split(',')[0]; el.style.top = sl.y + '%';
-      box.appendChild(el); w = { el, x: sl.x, y: sl.y }; wordEls.set(c, w);
+      box.appendChild(el); w = { el, x: sl.x, y: sl.y, art: hasArt(c), name: JA[c] || c.split(',')[0], tg: 0 }; wordEls.set(c, w);
+      if (!w.art) el.textContent = garble(w.name);
       el.getBoundingClientRect();   // 最初の状態を確定させてから、じわっと浮かび上がらせる
     }
     seen.add(c); w.gone = false;
+    if (!w.art && Date.now() - w.tg > 500) { w.tg = Date.now(); w.el.textContent = garble(w.name); }   // 文字化けは、0.5秒ごとに崩れ方が変わる
     w.el.className = 'w t' + tierOf(p);
     w.el.style.fontSize = Math.round((15 + 70 * Math.pow(p, 0.8)) * scale) + 'px';
     w.el.style.opacity = String(Math.min(1, 0.4 + p * 3));
@@ -330,7 +336,24 @@ function wind(dur) {
   n.connect(f).connect(g).connect(actx.destination); n.start(t0);
 }
 
-const SOUNDS = { siren: d => siren(d), wind: d => wind(d), propeller: d => propeller(d), engine: d => engine(d), wave: d => wave(d), bloop: d => bloop(d) };
+function boing(dur) {   // ぼよーん：高くなって低くなる音を、はずむたびに
+  if (!actx) return; const t0 = actx.currentTime;
+  for (let t = 0.3; t < dur - 0.4; t += 0.75) {
+    const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(180, t0 + t); o.frequency.exponentialRampToValueAtTime(520, t0 + t + 0.12); o.frequency.exponentialRampToValueAtTime(240, t0 + t + 0.4);
+    g.gain.setValueAtTime(0, t0 + t); g.gain.linearRampToValueAtTime(0.25, t0 + t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t0 + t + 0.45);
+    o.connect(g).connect(actx.destination); o.start(t0 + t); o.stop(t0 + t + 0.5);
+  }
+}
+function chime(dur) {   // きらきら：高い音がのぼっていく
+  if (!actx) return; const t0 = actx.currentTime;
+  [784, 988, 1175, 1568, 1319, 1568].forEach((f, i) => {
+    const o = actx.createOscillator(), g = actx.createGain(), t = 0.25 + i * 0.28; o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t0 + t); g.gain.linearRampToValueAtTime(0.2, t0 + t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + t + 0.9);
+    o.connect(g).connect(actx.destination); o.start(t0 + t); o.stop(t0 + t + 1);
+  });
+}
+const SOUNDS = { boing: d => boing(d), chime: d => chime(d), siren: d => siren(d), wind: d => wind(d), propeller: d => propeller(d), engine: d => engine(d), wave: d => wave(d), bloop: d => bloop(d) };
 
 // ===== 絵そのものを動かす =====
 // 動きの型：s は「絵が向いている向き」（左向きなら -1、右向きなら +1）。絵は向いている向きに進みます
@@ -391,6 +414,35 @@ const MOTIONS = {
     { offset: 0.64, transform: C + `translate(${s * 35}vw,2vh) rotate(${-s * 3}deg)` },
     { offset: 0.80, transform: C + `translate(${s * 70}vw,-2vh) rotate(${s * 3}deg)` },
     { offset: 1,    transform: C + `translate(${s * 110}vw,2vh) rotate(${-s * 3}deg)` },
+  ] },
+  hop: { name: 'ぴょんぴょん', dur: 4800, sound: 'boing', frames: s => [   // ぴょんぴょん跳ねて来て、真ん中で2回大ジャンプして、跳ねて去る
+    { offset: 0,    transform: C + `translate(${-s * 100}vw,0)` },
+    { offset: 0.05, transform: C + `translate(${-s * 82}vw,-10vh) rotate(${s * -6}deg)`, easing: 'ease-in' },
+    { offset: 0.10, transform: C + `translate(${-s * 64}vw,0) scale(1.08,.92)`, easing: 'ease-out' },
+    { offset: 0.15, transform: C + `translate(${-s * 46}vw,-10vh) rotate(${s * -6}deg)`, easing: 'ease-in' },
+    { offset: 0.20, transform: C + `translate(${-s * 28}vw,0) scale(1.08,.92)`, easing: 'ease-out' },
+    { offset: 0.25, transform: C + `translate(${-s * 12}vw,-10vh) rotate(${s * -6}deg)`, easing: 'ease-in' },
+    { offset: 0.30, transform: C + 'translate(0,0) scale(1.12,.88) rotate(0deg)', easing: 'ease-out' },
+    { offset: 0.40, transform: C + 'translate(0,-22vh) scale(.95,1.08)', easing: 'ease-in' },
+    { offset: 0.50, transform: C + 'translate(0,0) scale(1.12,.88)', easing: 'ease-out' },
+    { offset: 0.60, transform: C + 'translate(0,-22vh) scale(.95,1.08) rotate(' + (s * 10) + 'deg)', easing: 'ease-in' },
+    { offset: 0.70, transform: C + 'translate(0,0) scale(1.1,.9) rotate(0deg)', easing: 'ease-out' },
+    { offset: 0.76, transform: C + `translate(${s * 14}vw,-10vh)`, easing: 'ease-in' },
+    { offset: 0.82, transform: C + `translate(${s * 32}vw,0) scale(1.08,.92)`, easing: 'ease-out' },
+    { offset: 0.88, transform: C + `translate(${s * 54}vw,-10vh)`, easing: 'ease-in' },
+    { offset: 0.94, transform: C + `translate(${s * 76}vw,0) scale(1.08,.92)`, easing: 'ease-out' },
+    { offset: 1,    transform: C + `translate(${s * 105}vw,-8vh)` },
+  ] },
+  bounce: { name: 'ぽよんとはずむ', dur: 4600, sound: 'chime', frames: s => [   // 上から落ちて、はずんで、くるっと回って、上へすっと消える
+    { offset: 0,    transform: C + 'translateY(-90vh) rotate(-20deg) scale(.8)', opacity: 1, easing: 'ease-in' },
+    { offset: 0.16, transform: C + 'translateY(0) rotate(0deg) scale(1.2,.8)', opacity: 1, easing: 'ease-out' },
+    { offset: 0.30, transform: C + 'translateY(-26vh) rotate(8deg) scale(.96,1.06)', opacity: 1, easing: 'ease-in' },
+    { offset: 0.42, transform: C + 'translateY(0) rotate(0deg) scale(1.12,.88)', opacity: 1, easing: 'ease-out' },
+    { offset: 0.54, transform: C + 'translateY(-12vh) rotate(-6deg) scale(.98,1.03)', opacity: 1, easing: 'ease-in' },
+    { offset: 0.64, transform: C + 'translateY(0) rotate(0deg) scale(1.06,.94)', opacity: 1, easing: 'ease-out' },
+    { offset: 0.78, transform: C + `translateY(-2vh) rotate(${s * 360}deg) scale(1.05)`, opacity: 1, easing: 'ease-in-out' },
+    { offset: 0.86, transform: C + `translateY(0) rotate(${s * 360}deg) scale(1)`, opacity: 1, easing: 'ease-in' },
+    { offset: 1,    transform: C + `translateY(-80vh) rotate(${s * 380}deg) scale(.5)`, opacity: 0 },
   ] },
   wobble: { name: 'ぷるぷる', dur: 4200, sound: 'bloop', frames: s => [   // 下からぷるんと出てきて、ぷるぷる揺れて、ぽんと消える
     { offset: 0,    transform: C + 'translateY(30vh) scale(.1)', opacity: 0 },
