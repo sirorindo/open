@@ -17,13 +17,13 @@ LAYOUT: 全画面のカメラ、上に一言、おとな用の確認は右下の
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{background:#1e2a36;color:#fff;font:17px/1.5 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
-#cam{position:fixed;inset:0}
-#cam video,#cam #photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#frame{position:absolute;left:50%;top:50%;width:min(70vw,70vh);aspect-ratio:1;transform:translate(-50%,-50%);border:6px dashed rgba(255,255,255,.9);border-radius:24px;box-shadow:0 0 0 3000px rgba(0,0,0,.22);pointer-events:none;transition:opacity .3s}
+#cam{position:fixed;top:0;left:0;right:0;bottom:0}
+#cam video,#cam #photo{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+#frame{position:absolute;left:50%;top:50%;width:min(70vw,70vh);height:min(70vw,70vh);transform:translate(-50%,-50%);border:6px dashed rgba(255,255,255,.9);border-radius:24px;pointer-events:none;transition:opacity .3s;outline:2px solid rgba(0,0,0,.25)}
 #msg{position:absolute;left:0;right:0;top:calc(16px + env(safe-area-inset-top));text-align:center;font-weight:900;font-size:clamp(24px,4vw,36px);text-shadow:0 2px 6px rgba(0,0,0,.6);padding:0 16px}
 #art{position:absolute;left:50%;top:52%;width:min(78vw,900px);max-height:70vh;object-fit:contain;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 18px 14px rgba(0,0,0,.35));will-change:transform}
 button,.btn{font:inherit;font-weight:900;border:0;border-radius:999px;cursor:pointer;touch-action:manipulation}
-#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;background:#dff1fb;color:#1d2b3a;z-index:3;text-align:center;padding:24px}
+#start{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;background:#dff1fb;color:#1d2b3a;z-index:3;text-align:center;padding:24px}
 #start h1{margin:0;font-size:clamp(32px,6vw,52px);line-height:1.1}
 #go{width:min(320px,80vw);height:96px;font-size:36px;background:#e33b2e;color:#fff;box-shadow:0 8px 0 #a3241a}
 #go:disabled{background:#9aa7b3;box-shadow:0 8px 0 #6b7782}
@@ -78,6 +78,31 @@ const ART = { fire: 'art/fire.png', train: 'art/train.png' };
 
 const $ = id => document.getElementById(id);
 const video = $('video'), photo = $('photo'), msg = $('msg'), art = $('art'), frameEl = $('frame');
+async function openCamera() {
+  // iPhone：まず背面カメラ。うまくいかなければ条件をゆるめて、どのカメラでもよいことにする
+  const tries = [{ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false }, { video: true, audio: false }];
+  let last = null;
+  for (const c of tries) { try { return await navigator.mediaDevices.getUserMedia(c); } catch (e) { last = e; if (e && e.name === 'NotAllowedError') break; } }
+  throw last;
+}
+function camHelp(e) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'このアプリの中ではカメラが使えません。Safari で開いてね（LINE や Instagram の中のブラウザだと使えません）';
+  if (e && e.name === 'NotAllowedError') return 'カメラが許可されていません。Safari の「aA」→「Web サイトの設定」→ カメラ を「許可」にしてね';
+  if (e && e.name === 'NotFoundError') return 'カメラが見つかりません';
+  return 'カメラが使えませんでした（' + (e && e.name ? e.name : 'エラー') + '）';
+}
+async function startVideo(s) {
+  video.setAttribute('playsinline', ''); video.setAttribute('webkit-playsinline', ''); video.muted = true;
+  try {
+    video.srcObject = s;
+    await new Promise((r, j) => { if (video.readyState >= 1) r(); else { video.onloadedmetadata = () => r(); setTimeout(() => j(new Error('video timeout')), 8000); } });
+    await video.play();
+    for (let i = 0; i < 50 && !video.videoWidth; i++) await new Promise(r => setTimeout(r, 100));
+    if (!video.videoWidth) throw new Error('no video size');
+  } catch (e) { s.getTracks().forEach(t => t.stop()); video.srcObject = null; throw e; }
+}
+window.addEventListener('error', e => { const el = document.getElementById('status') || document.getElementById('meta'); if (el) el.textContent = 'エラー：' + e.message; });
+window.addEventListener('unhandledrejection', e => { const el = document.getElementById('status') || document.getElementById('meta'); if (el) el.textContent = 'エラー：' + (e.reason && e.reason.message || e.reason); });
 let shown = null, away = 0; // 出したばかりのもの（映したままだと何度も出ないように）
 let model = null, live = false, actx = null, busy = false, streak = { k: null, n: 0 };
 for (const k in ART) new Image().src = ART[k];   // 先に読み込んでおく
@@ -198,9 +223,8 @@ async function play(kind, held) {   // held：呼ぶ側がすでに busy にし�
     msg.textContent = TARGETS[kind].say; frameEl.style.opacity = 0;
     art.src = ART[kind]; art.hidden = false; await art.decode().catch(() => {});
     try { m.sound(); } catch (e) {}
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) await new Promise(r => setTimeout(r, 2500));
-    else await art.animate(m.frames, { duration: m.dur, easing: 'linear', fill: 'forwards' }).finished.catch(() => {});
+    // 注意：iPhone の「視差効果を減らす」がオンでも動かす（この遊びは絵が動くこと自体が中身。ふつうの画面の飾りではない）
+    await art.animate(m.frames, { duration: m.dur, easing: 'linear', fill: 'forwards' }).finished.catch(() => {});
   } finally {
     art.hidden = true; frameEl.style.opacity = 1;
     msg.textContent = live ? 'まんなかに うつしてね' : 'しゃしんで うつしてね';
@@ -221,14 +245,13 @@ function modelHandler() {
   } catch (e) { $('load').textContent = 'よみこめなかった：' + e.message; }
 })();
 $('go').addEventListener('click', async () => {
-  unlockAudio(); $('start').hidden = true;
+  unlockAudio(); $('start').hidden = true; let why = '';
   try {
-    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false });
-    video.srcObject = s; await video.play(); live = true; msg.textContent = 'まんなかに うつしてね'; loop();
+    await startVideo(await openCamera()); live = true; msg.textContent = 'まんなかに うつしてね'; loop();
   } catch (e) {
-    video.hidden = true; $('photoBtn').hidden = false; msg.textContent = 'しゃしんで うつしてね';
+    why = camHelp(e); video.hidden = true; $('photoBtn').hidden = false; msg.textContent = why;
   }
-  $('status').textContent = `判定：${tf.getBackend()}／カメラ：${live ? 'ライブ（映すだけで自動）' : '写真（このページではカメラ映像が使えません）'}`;
+  $('status').textContent = `判定：${tf.getBackend()}／カメラ：${live ? 'ライブ（映すだけで自動）' : '写真（' + why + '）'}`;
 });
 }
 </script>

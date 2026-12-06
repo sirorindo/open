@@ -16,10 +16,10 @@ LAYOUT: 映像全面、下に結果の帯、右上に切り替えボタン
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{background:#111;color:#fff;font:16px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow:hidden}
-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
-#frame{position:fixed;left:50%;top:42%;width:min(70vw,70vh);aspect-ratio:1;transform:translate(-50%,-50%);border:4px dashed rgba(255,255,255,.9);border-radius:20px;box-shadow:0 0 0 3000px rgba(0,0,0,.25);pointer-events:none}
+video{position:fixed;top:0;left:0;width:100%;height:100%;object-fit:cover}
+#frame{position:fixed;left:50%;top:42%;width:min(70vw,70vh);height:min(70vw,70vh);transform:translate(-50%,-50%);border:4px dashed rgba(255,255,255,.9);border-radius:20px;pointer-events:none;outline:2px solid rgba(0,0,0,.25)}
 #frame.whole{display:none}
-#panel{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:rgba(10,14,20,.78);backdrop-filter:blur(6px)}
+#panel{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:rgba(10,14,20,.78);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .r{display:grid;grid-template-columns:minmax(0,1fr) 5.2em;gap:4px 12px;align-items:center;margin:6px 0}
 .nm{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nm small{color:#b8c3cf;font-size:14px;margin-left:8px}
@@ -30,7 +30,7 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 #meta{font-size:13px;color:#b8c3cf;margin-top:6px}
 #tools{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px}
 button{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:rgba(255,255,255,.9);color:#111;cursor:pointer}
-#start{position:fixed;inset:0;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;background:#1d2630;text-align:center;padding:24px;z-index:2}
+#start{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;background:#1d2630;text-align:center;padding:24px;z-index:2}
 #start h1{margin:0;font-size:32px}
 #start p{margin:0;color:#c7d0da;max-width:32em}
 #go:disabled{opacity:.5}
@@ -54,6 +54,31 @@ button{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border:0;bord
 {
 const $ = id => document.getElementById(id);
 const video = $('video'), rows = $('rows'), meta = $('meta');
+async function openCamera() {
+  // iPhone：まず背面カメラ。うまくいかなければ条件をゆるめて、どのカメラでもよいことにする
+  const tries = [{ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false }, { video: true, audio: false }];
+  let last = null;
+  for (const c of tries) { try { return await navigator.mediaDevices.getUserMedia(c); } catch (e) { last = e; if (e && e.name === 'NotAllowedError') break; } }
+  throw last;
+}
+function camHelp(e) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'このアプリの中ではカメラが使えません。Safari で開いてね（LINE や Instagram の中のブラウザだと使えません）';
+  if (e && e.name === 'NotAllowedError') return 'カメラが許可されていません。Safari の「aA」→「Web サイトの設定」→ カメラ を「許可」にしてね';
+  if (e && e.name === 'NotFoundError') return 'カメラが見つかりません';
+  return 'カメラが使えませんでした（' + (e && e.name ? e.name : 'エラー') + '）';
+}
+async function startVideo(s) {
+  video.setAttribute('playsinline', ''); video.setAttribute('webkit-playsinline', ''); video.muted = true;
+  try {
+    video.srcObject = s;
+    await new Promise((r, j) => { if (video.readyState >= 1) r(); else { video.onloadedmetadata = () => r(); setTimeout(() => j(new Error('video timeout')), 8000); } });
+    await video.play();
+    for (let i = 0; i < 50 && !video.videoWidth; i++) await new Promise(r => setTimeout(r, 100));
+    if (!video.videoWidth) throw new Error('no video size');
+  } catch (e) { s.getTracks().forEach(t => t.stop()); video.srcObject = null; throw e; }
+}
+window.addEventListener('error', e => { const el = document.getElementById('meta'); if (el) el.textContent = 'エラー：' + e.message; });
+window.addEventListener('unhandledrejection', e => { const el = document.getElementById('meta'); if (el) el.textContent = 'エラー：' + (e.reason && e.reason.message || e.reason); });
 let model = null, ja = {}, whole = false, paused = false;
 const TOPK = 5, INTERVAL = 250;
 
@@ -103,10 +128,8 @@ $('pause').addEventListener('click', () => { paused = !paused; $('pause').textCo
   } catch (e) { $('load').textContent = 'よみこめなかった：' + e.message; }
 })();
 $('go').addEventListener('click', async () => {
-  try {
-    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false });
-    video.srcObject = s; await video.play(); $('start').hidden = true; loop();
-  } catch (e) { $('load').textContent = 'カメラが使えませんでした：' + e.message; }
+  try { await startVideo(await openCamera()); $('start').hidden = true; loop(); }
+  catch (e) { $('load').textContent = camHelp(e); }
 });
 }
 </script>
