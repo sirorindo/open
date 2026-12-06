@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>うつして うごかそう</title>
-<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;900&family=Klee+One:wght@400;600&family=Zen+Antique&family=Kaisei+Decol:wght@700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
 <style>
 /*
 VOICE: こどもが iPad で遊ぶ、やさしくて元気なおもちゃ
@@ -34,6 +34,14 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 #dbg{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(66px + env(safe-area-inset-bottom));width:min(380px,90vw);max-height:60vh;overflow:auto;background:#fff;color:#1d2b3a;border-radius:16px;padding:12px 14px;font-size:14px}
 #dbg button{min-height:44px;padding:0 14px;background:#eef3f8;color:#1d2b3a;font-size:14px;margin:0 6px 6px 0}
 #now{font-weight:900;margin:4px 0 8px}
+#words{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;overflow:hidden;transition:opacity .6s,background-color 1s;background-color:rgba(0,0,0,0)}
+#words.on{background-color:rgba(0,0,0,.4)}
+#words.out{opacity:0}
+.w{position:absolute;white-space:nowrap;transform:translate(-50%,-50%);opacity:0;line-height:1.1;transition:opacity 1.4s ease,font-size .7s ease,color .5s ease;text-shadow:0 0 4px #000,0 0 9px rgba(0,0,0,.9),0 1px 2px #000}
+.w.t0{color:#fff;font-family:"Klee One","Zen Kurenaido","Hiragino Maru Gothic ProN",sans-serif;font-weight:400}
+.w.t1{color:#5aa9ff;font-family:"Zen Antique","Hiragino Mincho ProN",serif;font-weight:700}
+.w.t2{color:#4be07a;font-family:"Kaisei Decol","Hiragino Mincho ProN",serif;font-weight:700;text-shadow:0 0 8px rgba(40,160,80,.9),0 1px 3px rgba(0,0,0,.9)}
+.w.t3{color:#ff3b3b;font-family:"Dela Gothic One","Zen Maru Gothic","Hiragino Sans",sans-serif;letter-spacing:.06em;text-shadow:0 0 10px #ff9a9a,0 0 24px #ff2a2a,0 3px 0 #7a0000}
 #glow{position:absolute;left:50%;top:52%;width:70vmin;height:70vmin;margin:-35vmin 0 0 -35vmin;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(255,244,190,.6) 35%,rgba(255,244,190,0) 70%)}
 #glow.gold{background:conic-gradient(from 0deg,rgba(255,216,77,.0),rgba(255,216,77,.75),rgba(255,216,77,.0),rgba(255,216,77,.75),rgba(255,216,77,.0),rgba(255,216,77,.75),rgba(255,216,77,.0),rgba(255,216,77,.75),rgba(255,216,77,0));-webkit-mask:radial-gradient(circle,#000 25%,transparent 70%);mask:radial-gradient(circle,#000 25%,transparent 70%)}
 #bar{position:absolute;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(70vw,420px);height:14px;border-radius:7px;background:rgba(255,255,255,.35);overflow:hidden}
@@ -47,6 +55,7 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
   <video id="video" playsinline muted autoplay></video>
   <img id="photo" alt="" hidden>
   <div id="frame"></div>
+  <div id="words"></div>
   <div id="glow" hidden></div>
   <img id="art" alt="" hidden>
   <div id="msg"></div>
@@ -59,6 +68,7 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
     <div id="now">-</div>
     <div>絵を出す</div><div id="dbgItems"></div>
     <div>動きの型を試す</div><div id="dbgMotions"></div>
+    <div><button id="dbgWords">候補の文字を試す（4色）</button></div>
     <label style="display:block;margin:4px 0 8px"><input type="checkbox" id="dbgSpecial"> 特別演出（60%超）にする</label>
     <div id="status" style="margin:4px 0"></div>
     <div style="margin:4px 0 8px"><a href="check.html">判定の確認画面（上位5つ・日本語つき）</a></div>
@@ -80,6 +90,8 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
 // ===== 設定 =====
 // スキャン：SCAN_MS の間、判定（項目と確率）をためて平均し、平均の上位 TOPN に絵のある項目（items.js の names に先頭一致）があれば、その絵を出す。なければ「なぞの物質」
 const SCAN_MS = 4000, SAMPLE_GAP = 120, TOPN = 5, COOLDOWN = 1200, SPECIAL_P = 0.6;
+// スキャン中に浮かぶ候補の文字：平均確率が WORD_TIERS の境目（15%・30%・50%）を越えるごとに、白→青→緑→赤。WORD_MIN 未満は出さない。最大 WORD_MAX 個
+const WORD_TIERS = [0.15, 0.30, 0.50], WORD_MIN = 0.01, WORD_MAX = 12;
 // なぞの物質は、本番の絵ができるまでの仮の絵（「？」の影のかたまり）
 const MYSTERY = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 260"><path d="M60 200C20 180 10 120 50 80C70 40 120 20 160 30C210 20 260 60 270 110C290 150 270 200 230 215C190 240 110 240 60 200Z" fill="#3a2a5c"/><path d="M80 90C100 60 140 50 170 56" stroke="#7d63b8" stroke-width="10" stroke-linecap="round" fill="none" opacity=".7"/><path d="M118 100Q118 66 152 66Q186 66 186 98Q186 120 160 134Q148 142 148 158" stroke="#ffd84d" stroke-width="16" stroke-linecap="round" fill="none"/><circle cx="148" cy="190" r="10" fill="#ffd84d"/></svg>');
 const MYSTERY_ITEM = { key: 'mystery', names: [], label: 'なぞの物質', say: 'なぞの ぶっしつ…！', art: MYSTERY, motion: 'wobble', sound: 'bloop', face: 'right', w: 'min(56vw,420px)' };
@@ -133,6 +145,53 @@ async function sample(src, w, h, sums) {
   for (const r of all) sums[r.className] = (sums[r.className] || 0) + r.probability;
   $('now').textContent = all.slice(0, 3).map(r => `${r.className.split(',')[0]} ${Math.round(r.probability * 100)}%`).join(' / ');
 }
+// ----- スキャン中に浮かぶ候補の文字 -----
+let JA = {};
+fetch('labels-ja.json').then(r => r.ok ? r.json() : {}).then(j => { JA = j || {}; }).catch(() => {});
+const wordEls = new Map();   // className -> { el, x, y }
+let slots = [];
+function newSlots() {   // 画面を 6×5 に分けて、少しずらした場所を順番にばらして使う（上のメッセージと下のボタンの帯は避ける）
+  const a = []; for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) a.push({ x: (c + 0.5) / 6 * 100 + (Math.random() - .5) * 8, y: 14 + (r + 0.5) / 5 * 62 + (Math.random() - .5) * 6 });
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function tierOf(p) { return p >= WORD_TIERS[2] ? 3 : p >= WORD_TIERS[1] ? 2 : p >= WORD_TIERS[0] ? 1 : 0; }
+let clearTimer = 0;
+function updateWords(sums, n) {
+  clearTimeout(clearTimer);
+  const box = $('words'); box.classList.remove('out'); box.classList.add('on');
+  const scale = Math.max(0.8, Math.min(1.6, Math.min(innerWidth, innerHeight) / 420));
+  const all = Object.entries(sums).map(([c, v]) => [c, v / n]).sort((a, b) => b[1] - a[1]).slice(0, WORD_MAX);
+  const seen = new Set();
+  for (const [c, p] of all) {
+    if (p < WORD_MIN) continue;
+    let w = wordEls.get(c);
+    if (!w) {
+      if (!slots.length) slots = newSlots();
+      const sl = slots.pop(); const el = document.createElement('div'); el.className = 'w';
+      el.textContent = JA[c] || c.split(',')[0]; el.style.top = sl.y + '%';
+      box.appendChild(el); w = { el, x: sl.x, y: sl.y }; wordEls.set(c, w);
+      el.getBoundingClientRect();   // 最初の状態を確定させてから、じわっと浮かび上がらせる
+    }
+    seen.add(c); w.gone = false;
+    w.el.className = 'w t' + tierOf(p);
+    w.el.style.fontSize = Math.round((15 + 70 * Math.pow(p, 0.8)) * scale) + 'px';
+    w.el.style.opacity = String(Math.min(1, 0.4 + p * 3));
+    const half = w.el.offsetWidth / 2 + 8;   // 画面のはしで切れないように、文字の幅ぶんだけ内側に寄せる
+    w.el.style.left = Math.max(half, Math.min(innerWidth - half, w.x / 100 * innerWidth)) + 'px';
+  }
+  for (const [c, w] of wordEls) if (!seen.has(c) && !w.gone) {   // 確率が下がった候補は、すっと薄くなって、場所を空ける
+    w.gone = true; w.el.style.opacity = '0';
+    setTimeout(() => { if (w.gone && wordEls.get(c) === w) { w.el.remove(); wordEls.delete(c); slots.push({ x: w.x, y: w.y }); } }, 1500);
+  }
+}
+function clearWords(fade) {
+  const box = $('words');
+  if (fade) box.classList.add('out');
+  const done = () => { box.textContent = ''; wordEls.clear(); slots = []; box.classList.remove('out'); box.classList.remove('on'); };
+  clearTimeout(clearTimer);
+  if (fade) clearTimer = setTimeout(done, 700); else done();
+}
 function summarize(sums, n) {
   const top = Object.entries(sums).map(([c, v]) => ({ className: c, probability: v / n })).sort((a, b) => b.probability - a.probability).slice(0, TOPN);
   let pick = null, best = 0;
@@ -169,20 +228,20 @@ async function finishScan(sums, n, held) {
 async function liveScan() {
   if (busy) { msg.textContent = 'ちょっとまってね'; return; }
   if (!model || !video.videoWidth) return;
-  unlockAudio(); busy = true; $('scan').disabled = true; $('bar').hidden = false;
+  unlockAudio(); busy = true; $('scan').disabled = true; $('bar').hidden = false; clearWords(false);
   const sums = {}; let n = 0; const t0 = performance.now();
   try {
     while (performance.now() - t0 < SCAN_MS) {
-      await sample(video, video.videoWidth, video.videoHeight, sums); n++;
+      await sample(video, video.videoWidth, video.videoHeight, sums); n++; updateWords(sums, n);
       const el = performance.now() - t0;
       $('bar').firstElementChild.style.width = Math.min(100, el / SCAN_MS * 100) + '%';
       msg.textContent = `スキャンちゅう… ${Math.max(1, Math.ceil((SCAN_MS - el) / 1000))}`;
       await new Promise(r => setTimeout(r, SAMPLE_GAP));
     }
-    $('bar').hidden = true; $('bar').firstElementChild.style.width = '0';
+    $('bar').hidden = true; $('bar').firstElementChild.style.width = '0'; clearWords(true);
     await finishScan(sums, n, true);
   } catch (e) { msg.textContent = 'うまくいかなかった。もういちど！'; $('status').textContent = 'スキャンでエラー：' + e.message; }
-  finally { $('bar').hidden = true; $('bar').firstElementChild.style.width = '0'; busy = false; $('scan').disabled = !live; }
+  finally { $('bar').hidden = true; $('bar').firstElementChild.style.width = '0'; clearWords(false); busy = false; $('scan').disabled = !live; }
 }
 $('scan').addEventListener('click', liveScan);
 // 写真：カメラが使えないところ（claude.ai のページなど）。選んだ1枚を、1回だけ判定してスキャン扱いにする
@@ -193,10 +252,11 @@ $('file').addEventListener('change', async e => {
   busy = true; const url = URL.createObjectURL(f);
   try {
     photo.src = url; photo.hidden = false; await photo.decode();
-    const sums = {}; await sample(photo, photo.naturalWidth, photo.naturalHeight, sums);
+    clearWords(false); const sums = {}; await sample(photo, photo.naturalWidth, photo.naturalHeight, sums); updateWords(sums, 1);
+    await new Promise(r => setTimeout(r, 1600)); clearWords(true);
     await finishScan(sums, 1, true);
   } catch (err) { msg.textContent = 'よめなかった。もういちど！'; $('status').textContent = 'エラー：' + err.message; }
-  finally { photo.hidden = true; URL.revokeObjectURL(url); busy = false; }
+  finally { photo.hidden = true; clearWords(false); URL.revokeObjectURL(url); busy = false; }
 });
 $('dbgBtn').addEventListener('click', () => { $('dbg').hidden = !$('dbg').hidden; });
 
@@ -377,6 +437,14 @@ async function play(kind, held, special, custom) {   // held：呼ぶ側がす�
 }
 
 // おとな用：絵ごとの再生と、動きの型ごとの試し（絵は消防車の絵を使う）
+$('dbgWords').addEventListener('click', async () => {
+  if (busy) return; busy = true; clearWords(false);
+  const demo = { 'fire engine, fire truck': 0.62, 'minibus': 0.38, 'trolleybus, trolley coach, trackless trolley': 0.34, 'jeep, landrover': 0.2, 'tow truck, tow car, wrecker': 0.17, 'recreational vehicle, RV, R.V.': 0.09, 'balloon': 0.06, 'police van, police wagon, paddy wagon, patrol wagon, wagon, black Maria': 0.04, 'ambulance': 0.03, 'school bus': 0.02 };
+  try {
+    for (let i = 1; i <= 6; i++) { const k = i / 6, cur = {}; for (const c in demo) cur[c] = demo[c] * k; updateWords(cur, 1); await new Promise(r => setTimeout(r, 600)); }
+    await new Promise(r => setTimeout(r, 1200)); clearWords(true); await new Promise(r => setTimeout(r, 800));
+  } finally { clearWords(false); busy = false; }
+});
 $('dbgItems').innerHTML = ITEMS.map(it => `<button data-play="${esc(it.key)}">${esc(it.label)}</button>`).join('');
 $('dbgMotions').innerHTML = Object.keys(MOTIONS).map(k => `<button data-motion="${k}">${esc(MOTIONS[k].name)}</button>`).join('');
 document.addEventListener('click', e => {
