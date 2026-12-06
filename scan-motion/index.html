@@ -58,6 +58,19 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 #msg.alert.sp{font-size:clamp(28px,5vw,44px);color:#ffd84d;text-shadow:0 0 14px #ff9d00,0 2px 6px rgba(0,0,0,.7)}
 @keyframes shk{0%,100%{transform:translateX(-50%) rotate(0)}25%{transform:translateX(-50%) rotate(-4deg) scale(1.06)}75%{transform:translateX(-50%) rotate(4deg) scale(1.06)}}
 @keyframes pls{from{transform:scale(1)}to{transform:scale(1.07)}}
+#zkBtn{position:absolute;left:14px;bottom:calc(36px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;background:#fff;color:#1d2b3a;font-size:32px;box-shadow:0 4px 0 rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#zkBtn small{font-size:11px;font-weight:900}
+#zukan{position:fixed;inset:0;z-index:6;background:#fff8e6;color:#1d2b3a;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(12px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
+#zkHead{position:sticky;top:0;background:#fff8e6;padding:6px 0 10px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:1}
+#zkHead h2{margin:0;font-size:clamp(24px,4vw,34px)}
+#zkClose{width:64px;height:64px;border-radius:50%;background:#e33b2e;color:#fff;font-size:32px;box-shadow:0 4px 0 #a3241a}
+#zukan h3{margin:18px 0 8px;font-size:clamp(20px,3vw,26px);border-bottom:3px solid #ffd84d;padding-bottom:4px}
+.zg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.zc{background:#fff;border-radius:14px;padding:6px 4px 8px;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.12);font:inherit;border:0;color:inherit;font-weight:900;font-size:13px;line-height:1.2;cursor:pointer}
+.zc img{width:100%;aspect-ratio:1;object-fit:contain;display:block}
+.zc.no{cursor:default;background:#ece6d4}
+.zc.no img{filter:brightness(0);opacity:.22}
+#toast{position:absolute;left:50%;top:30%;transform:translateX(-50%);background:rgba(255,248,230,.95);color:#1d2b3a;font-weight:900;font-size:clamp(22px,4vw,34px);padding:14px 22px;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap}
 #bar{position:absolute;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(70vw,420px);height:14px;border-radius:7px;background:rgba(255,255,255,.35);overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:#ffd84d;border-radius:7px}
 .btn:disabled{background:#9aa7b3;box-shadow:0 6px 0 #6b7782}
@@ -73,6 +86,8 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
   <div id="glow" hidden></div>
   <img id="art" alt="" hidden>
   <div id="edge"></div>
+  <button id="zkBtn" hidden aria-label="ずかん">📖<small>ずかん</small></button>
+  <div id="toast" hidden></div>
   <div id="msg"></div>
   <button class="btn" id="scan" hidden disabled>スキャン開始</button>
   <div id="bar" hidden><i></i></div>
@@ -84,7 +99,7 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
     <div>絵を出す</div><div id="dbgItems"></div>
     <div>動きの型を試す</div><div id="dbgMotions"></div>
     <div>スキャン前の見はり（3秒の平均）：<span id="watchNow">-</span></div>
-    <div><button id="dbgAlert">アラートを試す（通常）</button> <button id="dbgAlertSp">アラートを試す（特殊）</button> <button id="dbgSeen">「はじめて」の記録を消す</button></div>
+    <div><button id="dbgAlert">アラートを試す（通常）</button> <button id="dbgAlertSp">アラートを試す（特殊）</button> <button id="dbgSeen">「はじめて」の記録を消す</button> <button id="dbgSeenAll">ずかんを全部あける</button></div>
     <div><button id="dbgWords">候補の文字を試す（4色）</button></div>
     <label style="display:block;margin:4px 0 8px"><input type="checkbox" id="dbgSpecial"> 特別演出（60%超）にする</label>
     <div id="status" style="margin:4px 0"></div>
@@ -92,6 +107,10 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
     <div>スキャンの記録（平均の上位5つ。新しい順）</div>
     <table><tbody id="log"></tbody></table>
   </div>
+</div>
+<div id="zukan" hidden>
+  <div id="zkHead"><h2 id="zkTitle">ずかん</h2><button id="zkClose" aria-label="とじる">✕</button></div>
+  <div id="zkBody"></div>
 </div>
 <div id="start">
   <h1>のりものを うつして<br>うごかそう</h1>
@@ -248,12 +267,12 @@ showLog();
 const SEEN_KEY = 'scanMotion.seen';
 let seen = new Set();
 try { const v = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); if (Array.isArray(v)) seen = new Set(v.filter(k => typeof k === 'string')); } catch (e) {}
-function markSeen(key) { if (key === 'mystery' || seen.has(key)) return; seen.add(key); try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); } catch (e) {} }
+function markSeen(key) { if (key === 'mystery' || seen.has(key)) return false; seen.add(key); try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); } catch (e) {} return true; }
 async function finishScan(sums, n, held) {
   const { top, result, special, p } = summarize(sums, n);
   try { saveScan(top, result, n); } catch (e) {}
-  if (p >= WATCH_P) markSeen(result);   // 50%以上でちゃんと出たときだけ「出したことがある」に数える
-  await play(result, held, special);
+  const isNew = p >= WATCH_P && markSeen(result);   // 50%以上でちゃんと出たときだけ「出したことがある」に数える
+  try { await play(result, held, special); } finally { if (isNew) showToast(`ずかんに のったよ！（${artItems().filter(it => seen.has(it.key)).length}こ め）`); }
 }
 // ライブ：「スキャン開始」を押したら SCAN_MS の間ためて、平均で決める
 async function liveScan() {
@@ -337,12 +356,12 @@ function watchEval() {
 async function watchStep() {
   if (!watchOn) return;
   let next = Math.max(WATCH_GAP, Math.min(WATCH_GAP_MAX, lastCost * 1.5));   // 遅い端末でも、3秒に2回以上は判定できるように、間は最大0.7秒
-  if (live && model && !busy && !document.hidden && video.videoWidth) {
+  if (live && model && !busy && !document.hidden && $('zukan').hidden && video.videoWidth) {
     try {
       const t = performance.now();
       const all = await model.classify(centerCrop(video, video.videoWidth, video.videoHeight), 1000);
       lastCost = performance.now() - t;
-      if (!busy) {   // 判定中にスキャンが始まったら、この結果は捨てる
+      if (!busy && $('zukan').hidden) {   // 判定中にスキャンが始まったり、ずかんが開いたら、この結果は捨てる
         const m = {}; for (const r of all) if (r.probability >= 0.002) m[r.className] = r.probability;
         buf.push({ t: performance.now(), m });
         const { key, p } = watchEval();
@@ -361,7 +380,7 @@ async function watchStep() {
 function startWatch() { if (watchOn) return; watchOn = true; setTimeout(watchStep, 800); }
 $('dbgAlert').addEventListener('click', () => { if (!busy) { unlockAudio(); startAlert('test', false); } });
 $('dbgAlertSp').addEventListener('click', () => { if (!busy) { unlockAudio(); startAlert('test', true); } });
-$('dbgSeen').addEventListener('click', () => { seen = new Set(); try { localStorage.removeItem(SEEN_KEY); } catch (e) {} $('status').textContent = '「はじめて」の記録を消しました'; });
+$('dbgSeen').addEventListener('click', () => { seen = new Set(); try { localStorage.removeItem(SEEN_KEY); } catch (e) {} $('status').textContent = '「はじめて」の記録を消しました'; if (!$('zukan').hidden) renderZukan(); });
 // 写真：カメラが使えないところ（claude.ai のページなど）。選んだ1枚を、1回だけ判定してスキャン扱いにする
 $('file').addEventListener('change', async e => {
   unlockAudio(); const f = e.target.files[0]; e.target.value = '';
@@ -600,6 +619,32 @@ async function play(kind, held, special, custom) {   // held：呼ぶ側がす�
   }
 }
 
+// ===== ずかん：出したことのある絵を集める（出していない物は「？」の影絵）=====
+let toastTimer = 0;
+function showToast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2800); }
+const thumbOf = it => it.art.replace(/^art\//, 'art/thumb/').replace(/\.\w+$/, '.webp');
+function renderZukan() {
+  const list = artItems(), got = list.filter(it => seen.has(it.key)).length;
+  $('zkTitle').textContent = `ずかん　${got}こ / ${list.length}こ`;
+  const cats = [...new Set(list.map(it => it.cat || 'みのまわり'))];
+  const order = ['のりもの', 'どうぶつ', 'たべもの', 'みのまわり']; cats.sort((a, b) => (order.indexOf(a) + 1 || 9) - (order.indexOf(b) + 1 || 9));
+  $('zkBody').innerHTML = cats.map(c => {
+    const its = list.filter(it => (it.cat || 'みのまわり') === c), n = its.filter(it => seen.has(it.key)).length;
+    return `<h3>${esc(c)}　${n} / ${its.length}</h3><div class="zg">` + its.map(it => seen.has(it.key)
+      ? `<button class="zc" data-zk="${esc(it.key)}"><img src="${esc(thumbOf(it))}" alt="" loading="lazy" decoding="async">${esc(it.label)}</button>`
+      : `<div class="zc no"><img src="${esc(thumbOf(it))}" alt="" loading="lazy" decoding="async">？</div>`).join('') + '</div>';
+  }).join('');
+}
+function openZukan() { if (busy) { showToast('いまは ひらけないよ'); return; } stopAlert(); renderZukan(); $('zukan').hidden = false; $('zukan').scrollTop = 0; }
+function closeZukan() { $('zukan').hidden = true; }
+$('zkBtn').addEventListener('click', openZukan);
+$('zkClose').addEventListener('click', closeZukan);
+$('zkBody').addEventListener('click', e => {   // 出した絵をタップすると、もういちど動く
+  const b = e.target.closest && e.target.closest('[data-zk]'); if (!b || busy) return;
+  unlockAudio(); closeZukan(); play(b.dataset.zk, false, false);
+});
+$('dbgSeenAll').addEventListener('click', () => { artItems().forEach(it => seen.add(it.key)); try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); } catch (e) {} if (!$('zukan').hidden) renderZukan(); $('status').textContent = 'ずかんを ぜんぶ ひらきました'; });
+
 // おとな用：絵ごとの再生と、動きの型ごとの試し（絵は消防車の絵を使う）
 $('dbgWords').addEventListener('click', async () => {
   if (busy) return; busy = true; clearWords(false);
@@ -635,6 +680,7 @@ $('go').addEventListener('click', async () => {
   } catch (e) {
     why = camHelp(e); video.hidden = true; $('photoBtn').hidden = false; msg.textContent = why;
   }
+  $('zkBtn').hidden = false;
   $('status').textContent = `判定：${tf.getBackend()}／カメラ：${live ? 'ライブ（スキャン開始で4秒ためて判定）' : '写真（' + why + '）'}`;
 });
 }
