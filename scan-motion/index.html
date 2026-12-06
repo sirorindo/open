@@ -28,12 +28,15 @@ button,.btn{font:inherit;font-weight:900;border:0;border-radius:999px;cursor:poi
 #go{width:min(320px,80vw);height:96px;font-size:36px;background:#e33b2e;color:#fff;box-shadow:0 8px 0 #a3241a}
 #go:disabled{background:#9aa7b3;box-shadow:0 8px 0 #6b7782}
 #load{font-size:18px}
-.btn{position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);display:inline-flex;align-items:center;justify-content:center;min-height:72px;padding:0 34px;font-size:28px;background:#e33b2e;color:#fff;box-shadow:0 6px 0 #a3241a}
+.btn{position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);display:inline-flex;align-items:center;justify-content:center;min-height:72px;padding:0 30px;font-size:26px;white-space:nowrap;background:#e33b2e;color:#fff;box-shadow:0 6px 0 #a3241a}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 #dbgBtn{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));min-height:44px;padding:0 16px;font-size:14px;background:rgba(255,255,255,.85);color:#1d2b3a}
 #dbg{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(66px + env(safe-area-inset-bottom));width:min(380px,90vw);max-height:60vh;overflow:auto;background:#fff;color:#1d2b3a;border-radius:16px;padding:12px 14px;font-size:14px}
 #dbg button{min-height:44px;padding:0 14px;background:#eef3f8;color:#1d2b3a;font-size:14px;margin:0 6px 6px 0}
 #now{font-weight:900;margin:4px 0 8px}
+#bar{position:absolute;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(70vw,420px);height:14px;border-radius:7px;background:rgba(255,255,255,.35);overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#ffd84d;border-radius:7px}
+.btn:disabled{background:#9aa7b3;box-shadow:0 6px 0 #6b7782}
 table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px solid #eef;vertical-align:top}
 </style>
 </head>
@@ -44,15 +47,17 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
   <div id="frame"></div>
   <img id="art" alt="" hidden>
   <div id="msg"></div>
+  <button class="btn" id="scan" hidden disabled>スキャン開始</button>
+  <div id="bar" hidden><i></i></div>
   <label class="btn" id="photoBtn" hidden>しゃしんで うつす<input id="file" type="file" accept="image/*" capture="environment"></label>
   <button id="dbgBtn">おとな用</button>
   <div id="dbg" hidden>
-    <div>判定中の上位3つ（英語名）</div>
+    <div>スキャン中の上位3つ（英語名）</div>
     <div id="now">-</div>
-    <button data-play="fire">消防車を動かす</button><button data-play="train">新幹線を動かす</button>
+    <button data-play="fire">消防車を動かす</button><button data-play="train">新幹線を動かす</button><button data-play="mystery">なぞの物質を出す</button>
     <div id="status" style="margin:4px 0"></div>
     <div style="margin:4px 0 8px"><a href="check.html">判定の確認画面（上位5つ・日本語つき）</a></div>
-    <div>当たった・写真の記録（新しい順）</div>
+    <div>スキャンの記録（平均の上位5つ。新しい順）</div>
     <table><tbody id="log"></tbody></table>
   </div>
 </div>
@@ -67,14 +72,17 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
 <script>
 {
 // ===== 設定 =====
-// 判定：上位3つの中の英語名（先頭一致）の確率の合計が min 以上で、HITS 回続けて当たったら出す
+// スキャン：SCAN_MS の間、判定（項目と確率）をためて平均し、平均の上位 TOPN に絵のある項目（names に先頭一致）があれば、その絵を出す。なければ「なぞの物質」
 const TARGETS = {
-  fire:  { names: ['fire engine'],  min: 0.25, label: '消防車', say: 'しょうぼうしゃ だ！' },
-  train: { names: ['bullet train'], min: 0.25, label: '新幹線', say: 'しんかんせん だ！' },
+  fire:    { names: ['fire engine'],  label: '消防車',     say: 'しょうぼうしゃ だ！' },
+  train:   { names: ['bullet train'], label: '新幹線',     say: 'しんかんせん だ！' },
+  mystery: { names: [],               label: 'なぞの物質', say: 'なぞの ぶっしつ…！' },
 };
-const HITS = 2, AWAY = 5, INTERVAL = 350, COOLDOWN = 1500;
+const SCAN_MS = 4000, SAMPLE_GAP = 120, TOPN = 5, COOLDOWN = 1200;
 // 絵：Colab で作った絵（背景を抜いた PNG）。差し替えるときはこのファイルを置き換える
-const ART = { fire: 'art/fire.png', train: 'art/train.png' };
+// なぞの物質は、本番の絵ができるまでの仮の絵（「？」の影のかたまり）
+const MYSTERY = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 260"><path d="M60 200C20 180 10 120 50 80C70 40 120 20 160 30C210 20 260 60 270 110C290 150 270 200 230 215C190 240 110 240 60 200Z" fill="#3a2a5c"/><path d="M80 90C100 60 140 50 170 56" stroke="#7d63b8" stroke-width="10" stroke-linecap="round" fill="none" opacity=".7"/><path d="M118 100Q118 66 152 66Q186 66 186 98Q186 120 160 134Q148 142 148 158" stroke="#ffd84d" stroke-width="16" stroke-linecap="round" fill="none"/><circle cx="148" cy="190" r="10" fill="#ffd84d"/></svg>');
+const ART = { fire: 'art/fire.png', train: 'art/train.png', mystery: MYSTERY };
 
 const $ = id => document.getElementById(id);
 const video = $('video'), photo = $('photo'), msg = $('msg'), art = $('art'), frameEl = $('frame');
@@ -103,8 +111,7 @@ async function startVideo(s) {
 }
 window.addEventListener('error', e => { const el = document.getElementById('status') || document.getElementById('meta'); if (el) el.textContent = 'エラー：' + e.message; });
 window.addEventListener('unhandledrejection', e => { const el = document.getElementById('status') || document.getElementById('meta'); if (el) el.textContent = 'エラー：' + (e.reason && e.reason.message || e.reason); });
-let shown = null, away = 0; // 出したばかりのもの（映したままだと何度も出ないように）
-let model = null, live = false, actx = null, busy = false, streak = { k: null, n: 0 };
+let model = null, live = false, actx = null, busy = false;
 for (const k in ART) new Image().src = ART[k];   // 先に読み込んでおく
 
 // ===== 判定 =====
@@ -116,36 +123,64 @@ function centerCrop(src, w, h) {
   c.getContext('2d').drawImage(src, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 224, 224);
   return c;
 }
-async function judge(canvas) {
-  const top = await model.classify(canvas, 3);
-  let hit = null, best = 0;
-  for (const [k, t] of Object.entries(TARGETS)) {
-    const p = top.filter(r => t.names.some(n => r.className.startsWith(n))).reduce((a, r) => a + r.probability, 0);
-    if (p >= t.min && p > best) { hit = k; best = p; }
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// スキャン：frames 枚（ライブは SCAN_MS の間くり返し）の判定を足して平均する。1000項目ぜんぶの確率を使う
+async function sample(src, w, h, sums) {
+  const all = await model.classify(centerCrop(src, w, h), 1000);
+  for (const r of all) sums[r.className] = (sums[r.className] || 0) + r.probability;
+  $('now').textContent = all.slice(0, 3).map(r => `${r.className.split(',')[0]} ${Math.round(r.probability * 100)}%`).join(' / ');
+}
+function summarize(sums, n) {
+  const top = Object.entries(sums).map(([c, v]) => ({ className: c, probability: v / n })).sort((a, b) => b.probability - a.probability).slice(0, TOPN);
+  let pick = null, best = -1;
+  for (const k of Object.keys(TARGETS)) {
+    const names = TARGETS[k].names; if (!names.length) continue;
+    const p = top.filter(r => names.some(nm => r.className.startsWith(nm))).reduce((a, r) => a + r.probability, 0);
+    if (p > best && p > 0) { best = p; pick = k; }
   }
-  $('now').textContent = top.map(r => `${r.className.split(',')[0]} ${Math.round(r.probability * 100)}%`).join(' / ');
-  return { top, hit };
+  return { top, result: pick || 'mystery' };
 }
-const history = [];
-function addLog(top, hit) {
-  const t = new Date(), esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  history.unshift(`<tr><td>${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}</td><td>${top.map(r => `${esc(r.className.split(',')[0])} ${Math.round(r.probability * 100)}%`).join('<br>')}</td><td>${hit ? TARGETS[hit].label : 'はずれ'}</td></tr>`);
-  history.length = Math.min(history.length, 12); $('log').innerHTML = history.join('');
+// 記録：平均の上位5つと確率。あとでカケラなどに使えるよう、端末の中に残す（最新 30 件）
+const LOG_KEY = 'scanMotion.scans';
+let scans = [];
+try { const v = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); scans = Array.isArray(v) ? v.filter(x => x && Array.isArray(x.top)) : []; } catch (e) { scans = []; }
+function saveScan(top, result, n) {
+  scans.unshift({ t: Date.now(), n, result, top: top.map(r => ({ c: r.className, p: Math.round(r.probability * 1000) / 1000 })) });
+  scans.length = Math.min(scans.length, 30);
+  try { localStorage.setItem(LOG_KEY, JSON.stringify(scans)); } catch (e) {}
+  showLog();
 }
-// ライブ：映像を見続けて、当たりが続いたら自動で出す
-async function loop() {
+function showLog() { try {
+  $('log').innerHTML = scans.slice(0, 8).map(x => { const d = new Date(x.t);
+    return `<tr><td>${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}</td><td>${x.top.map(r => `${esc(r.c.split(',')[0])} ${Math.round(r.p * 100)}%`).join('<br>')}</td><td>${esc(TARGETS[x.result] ? TARGETS[x.result].label : x.result)}</td></tr>`; }).join('');
+} catch (e) { $('log').textContent = ''; } }
+showLog();
+async function finishScan(sums, n, held) {
+  const { top, result } = summarize(sums, n);
+  try { saveScan(top, result, n); } catch (e) {}
+  await play(result, held);
+}
+// ライブ：「スキャン開始」を押したら SCAN_MS の間ためて、平均で決める
+async function liveScan() {
+  if (busy) { msg.textContent = 'ちょっとまってね'; return; }
+  if (!model || !video.videoWidth) return;
+  unlockAudio(); busy = true; $('scan').disabled = true; $('bar').hidden = false;
+  const sums = {}; let n = 0; const t0 = performance.now();
   try {
-    if (!busy && model && video.videoWidth) {
-      const { top, hit } = await judge(centerCrop(video, video.videoWidth, video.videoHeight));
-      // 一度どけたら（AWAY 回続けて見えなくなったら）、同じものでもまた出せる
-      away = hit === shown ? 0 : away + 1; if (away >= AWAY) shown = null;
-      streak = hit && hit === streak.k ? { k: hit, n: streak.n + 1 } : { k: hit, n: hit ? 1 : 0 };
-      if (!busy && hit && hit !== shown && streak.n >= HITS) { addLog(top, hit); streak = { k: null, n: 0 }; shown = hit; away = 0; await play(hit); }
+    while (performance.now() - t0 < SCAN_MS) {
+      await sample(video, video.videoWidth, video.videoHeight, sums); n++;
+      const el = performance.now() - t0;
+      $('bar').firstElementChild.style.width = Math.min(100, el / SCAN_MS * 100) + '%';
+      msg.textContent = `スキャンちゅう… ${Math.max(1, Math.ceil((SCAN_MS - el) / 1000))}`;
+      await new Promise(r => setTimeout(r, SAMPLE_GAP));
     }
-  } catch (e) { $('status').textContent = '判定でエラー：' + e.message; }
-  finally { setTimeout(loop, INTERVAL); }
+    $('bar').hidden = true; $('bar').firstElementChild.style.width = '0';
+    await finishScan(sums, n, true);
+  } catch (e) { msg.textContent = 'うまくいかなかった。もういちど！'; $('status').textContent = 'スキャンでエラー：' + e.message; }
+  finally { $('bar').hidden = true; $('bar').firstElementChild.style.width = '0'; busy = false; $('scan').disabled = !live; }
 }
-// 写真：カメラが使えないところ（claude.ai のページなど）。選んだら自動で判定して出す
+$('scan').addEventListener('click', liveScan);
+// 写真：カメラが使えないところ（claude.ai のページなど）。選んだ1枚を、1回だけ判定してスキャン扱いにする
 $('file').addEventListener('change', async e => {
   unlockAudio(); const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
@@ -153,10 +188,9 @@ $('file').addEventListener('change', async e => {
   busy = true; const url = URL.createObjectURL(f);
   try {
     photo.src = url; photo.hidden = false; await photo.decode();
-    const { top, hit } = await judge(centerCrop(photo, photo.naturalWidth, photo.naturalHeight));
-    addLog(top, hit);
-    if (hit) await play(hit, true); else msg.textContent = 'うーん、わからなかった。もういちど！';
-  } catch (err) { msg.textContent = 'よめなかった。もういちど！'; }
+    const sums = {}; await sample(photo, photo.naturalWidth, photo.naturalHeight, sums);
+    await finishScan(sums, 1, true);
+  } catch (err) { msg.textContent = 'よめなかった。もういちど！'; $('status').textContent = 'エラー：' + err.message; }
   finally { photo.hidden = true; URL.revokeObjectURL(url); busy = false; }
 });
 document.querySelectorAll('[data-play]').forEach(b => b.addEventListener('click', () => { unlockAudio(); play(b.dataset.play); }));
@@ -175,6 +209,17 @@ function siren(dur) {
   g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.14, t0 + 0.3); g.gain.setValueAtTime(0.14, t0 + dur - 0.5); g.gain.linearRampToValueAtTime(0, t0 + dur);
   o.connect(f).connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + dur);
 }
+function bloop(dur) {
+  if (!actx) return; const t0 = actx.currentTime;
+  const o = actx.createOscillator(), g = actx.createGain(), l = actx.createOscillator(), lg = actx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(140, t0); o.frequency.linearRampToValueAtTime(260, t0 + dur * 0.5); o.frequency.linearRampToValueAtTime(110, t0 + dur);
+  l.frequency.value = 6; lg.gain.value = 30; l.connect(lg).connect(o.frequency);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.25, t0 + 0.4); g.gain.setValueAtTime(0.25, t0 + dur - 0.6); g.gain.linearRampToValueAtTime(0, t0 + dur);
+  o.connect(g).connect(actx.destination); o.start(t0); l.start(t0); o.stop(t0 + dur); l.stop(t0 + dur);
+  const p = actx.createOscillator(), pg = actx.createGain(); p.type = 'triangle'; p.frequency.setValueAtTime(900, t0 + dur - 0.35); p.frequency.exponentialRampToValueAtTime(200, t0 + dur - 0.1);
+  pg.gain.setValueAtTime(0, t0); pg.gain.setValueAtTime(0.2, t0 + dur - 0.35); pg.gain.exponentialRampToValueAtTime(0.001, t0 + dur - 0.1);
+  p.connect(pg).connect(actx.destination); p.start(t0 + dur - 0.35); p.stop(t0 + dur);
+}
 function wind(dur) {
   if (!actx) return; const t0 = actx.currentTime;
   const buf = actx.createBuffer(1, actx.sampleRate * dur, actx.sampleRate), d = buf.getChannelData(0);
@@ -191,6 +236,18 @@ function wind(dur) {
 // 新幹線の絵は右手前向き：奥から大きくなって近づき、ゴトゴト揺れて、右へ駆け抜ける
 const C = 'translate(-50%,-50%) ';
 const MOTION = {
+  // なぞの物質：下からぷるんと出てきて、ぷるぷる揺れて、ぽんと消える
+  mystery: { dur: 4200, w: 'min(56vw,420px)', sound: () => bloop(4.2), frames: [
+    { offset: 0,    transform: C + 'translateY(30vh) scale(.1)', opacity: 0 },
+    { offset: 0.12, transform: C + 'translateY(0) scale(1.15,.85)', opacity: 1, easing: 'ease-out' },
+    { offset: 0.20, transform: C + 'scale(.92,1.1)', opacity: 1 },
+    { offset: 0.30, transform: C + 'scale(1.08,.94) rotate(-3deg)', opacity: 1 },
+    { offset: 0.42, transform: C + 'scale(.95,1.06) rotate(3deg)', opacity: 1 },
+    { offset: 0.54, transform: C + 'scale(1.06,.95) rotate(-3deg)', opacity: 1 },
+    { offset: 0.66, transform: C + 'scale(1) rotate(0deg)', opacity: 1 },
+    { offset: 0.82, transform: C + 'scale(1.12,.88)', opacity: 1 },
+    { offset: 1,    transform: C + 'translateY(-10vh) scale(0)', opacity: 0 },
+  ] },
   fire: { dur: 4800, sound: () => siren(4.8), frames: [
     { offset: 0,    transform: C + 'translateX(90vw) rotate(0deg)' },
     { offset: 0.08, transform: C + 'translateX(55vw) rotate(-1.5deg)' },
@@ -218,18 +275,18 @@ const MOTION = {
 };
 async function play(kind, held) {   // held：呼ぶ側がすでに busy にしている
   if (busy && !held) return;
-  busy = true; const m = MOTION[kind];
+  busy = true; const m = MOTION[kind]; $('scan').disabled = true;
   try {
     msg.textContent = TARGETS[kind].say; frameEl.style.opacity = 0;
-    art.src = ART[kind]; art.hidden = false; await art.decode().catch(() => {});
+    art.style.width = m.w || ''; art.src = ART[kind]; art.hidden = false; await art.decode().catch(() => {});
     try { m.sound(); } catch (e) {}
     // 注意：iPhone の「視差効果を減らす」がオンでも動かす（この遊びは絵が動くこと自体が中身。ふつうの画面の飾りではない）
     await art.animate(m.frames, { duration: m.dur, easing: 'linear', fill: 'forwards' }).finished.catch(() => {});
   } finally {
     art.hidden = true; frameEl.style.opacity = 1;
-    msg.textContent = live ? 'まんなかに うつしてね' : 'しゃしんで うつしてね';
+    msg.textContent = live ? 'まんなかに うつして「スキャン開始」' : 'しゃしんで うつしてね';
     await new Promise(r => setTimeout(r, COOLDOWN));
-    if (!held) busy = false;
+    if (!held) { busy = false; $('scan').disabled = !live; }
   }
 }
 
@@ -247,11 +304,11 @@ function modelHandler() {
 $('go').addEventListener('click', async () => {
   unlockAudio(); $('start').hidden = true; let why = '';
   try {
-    await startVideo(await openCamera()); live = true; msg.textContent = 'まんなかに うつしてね'; loop();
+    await startVideo(await openCamera()); live = true; msg.textContent = 'まんなかに うつして「スキャン開始」'; $('scan').hidden = false; $('scan').disabled = false;
   } catch (e) {
     why = camHelp(e); video.hidden = true; $('photoBtn').hidden = false; msg.textContent = why;
   }
-  $('status').textContent = `判定：${tf.getBackend()}／カメラ：${live ? 'ライブ（映すだけで自動）' : '写真（' + why + '）'}`;
+  $('status').textContent = `判定：${tf.getBackend()}／カメラ：${live ? 'ライブ（スキャン開始で4秒ためて判定）' : '写真（' + why + '）'}`;
 });
 }
 </script>
