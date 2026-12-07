@@ -45,10 +45,23 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .w.t3{color:#ff3b3b;font-family:"Dela Gothic One","Zen Maru Gothic","Hiragino Sans",sans-serif;letter-spacing:.06em;text-shadow:0 0 10px #ff9a9a,0 0 24px #ff2a2a,0 3px 0 #7a0000}
 #glow{position:absolute;left:50%;top:52%;width:70vmin;height:70vmin;margin:-35vmin 0 0 -35vmin;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(255,244,190,.6) 35%,rgba(255,244,190,0) 70%)}
 #glow.gold{background:conic-gradient(from 0deg,rgba(255,216,77,.0),rgba(255,216,77,.75),rgba(255,216,77,.0),rgba(255,216,77,.75),rgba(255,216,77,.0),rgba(255,216,77,.75),rgba(255,216,77,.0),rgba(255,216,77,.75),rgba(255,216,77,0));-webkit-mask:radial-gradient(circle,#000 25%,transparent 70%);mask:radial-gradient(circle,#000 25%,transparent 70%)}
-#edge{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s;box-shadow:inset 0 0 70px 14px rgba(255,236,150,.55)}
-#edge.e1{opacity:.45}
-#edge.e2{opacity:.8;box-shadow:inset 0 0 90px 22px rgba(255,214,90,.75)}
-#edge.e3{opacity:1;box-shadow:inset 0 0 110px 30px rgba(255,170,40,.85)}
+#edge{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s,box-shadow .6s;box-shadow:inset 0 0 80px 16px rgba(255,255,255,.6)}
+#edge.e1{opacity:.55}
+#edge.e2{opacity:.85;box-shadow:inset 0 0 100px 26px rgba(80,160,255,.85)}
+#edge.e3{opacity:1;box-shadow:inset 0 0 120px 34px rgba(60,220,120,.9)}
+#edge.e4{opacity:1;box-shadow:inset 0 0 140px 44px rgba(255,70,40,.95),inset 0 0 40px 10px rgba(255,210,70,.9)}
+#edge.beat,#big.beat{animation:beat .28s ease-out}
+@keyframes beat{0%{filter:brightness(1.8)}100%{filter:brightness(1)}}
+#spot{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 20%,rgba(0,0,0,.9) 74%)}
+#cam video{transition:scale .6s ease-out}
+#video.shk{animation:vshake .17s linear infinite}
+@keyframes vshake{0%,100%{translate:0 0}25%{translate:var(--a) calc(var(--a)*-.6)}50%{translate:calc(var(--a)*-1) var(--a)}75%{translate:calc(var(--a)*.6) calc(var(--a)*-1)}}
+#big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;font-weight:900;line-height:1;white-space:nowrap;text-shadow:0 0 24px currentColor,0 4px 10px rgba(0,0,0,.6);opacity:0;transition:opacity .4s,font-size .4s}
+#big.b1{opacity:.4;color:#fff;font-size:min(18vw,18vh)}
+#big.b2{opacity:.8;color:#7fb8ff;font-size:min(24vw,24vh)}
+#big.b3{opacity:.95;color:#6dffa0;font-size:min(30vw,30vh)}
+#big.b4{opacity:1;color:#ff5a3a;font-size:min(40vw,40vh);animation:burst .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes burst{0%{transform:translate(-50%,-50%) scale(.2)}100%{transform:translate(-50%,-50%) scale(1)}}
 #msg.hint1{font-size:clamp(18px,3vw,26px);opacity:.8}
 #scan.hint2{animation:shk2 1.2s ease-in-out infinite}
 @keyframes shk2{0%,100%{transform:translateX(-50%) rotate(0)}50%{transform:translateX(-50%) rotate(-2deg) scale(1.03)}}
@@ -85,7 +98,9 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
   <div id="words"></div>
   <div id="glow" hidden></div>
   <img id="art" alt="" hidden>
+  <div id="spot"></div>
   <div id="edge"></div>
+  <div id="big"></div>
   <button id="zkBtn" hidden aria-label="ずかん">📖<small>ずかん</small></button>
   <div id="toast" hidden></div>
   <div id="msg"></div>
@@ -99,7 +114,7 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
     <div>絵を出す</div><div id="dbgItems"></div>
     <div>動きの型を試す</div><div id="dbgMotions"></div>
     <div>スキャン前の見はり（3秒の平均）：<span id="watchNow">-</span></div>
-    <div><button id="dbgAlert">アラートを試す（通常）</button> <button id="dbgAlertSp">アラートを試す（特殊）</button> <button id="dbgSeen">「はじめて」の記録を消す</button> <button id="dbgSeenAll">ずかんを全部あける</button></div>
+    <div><button id="dbgAlert">アラートを試す（通常）</button> <button id="dbgAlertSp">アラートを試す（特殊）</button> <label><input type="checkbox" id="dbgMild"> 予兆を控えめにする</label> <button id="dbgSeen">「はじめて」の記録を消す</button> <button id="dbgSeenAll">ずかんを全部あける</button></div>
     <div><button id="dbgWords">候補の文字を試す（4色）</button></div>
     <label style="display:block;margin:4px 0 8px"><input type="checkbox" id="dbgSpecial"> 特別演出（60%超）にする</label>
     <div id="status" style="margin:4px 0"></div>
@@ -278,7 +293,7 @@ async function finishScan(sums, n, held) {
 async function liveScan() {
   if (busy) { msg.textContent = 'ちょっとまってね'; return; }
   if (!model || !video.videoWidth) return;
-  unlockAudio(); stage = 0; stopAlert(); busy = true; $('scan').disabled = true; $('bar').hidden = false; clearWords(false);
+  unlockAudio(); stage = 0; hypeP = 0; stopAlert(); busy = true; $('scan').disabled = true; $('bar').hidden = false; clearWords(false);
   const sums = {}; let n = 0; const t0 = performance.now();
   try {
     while (performance.now() - t0 < SCAN_MS) {
@@ -298,7 +313,7 @@ $('scan').addEventListener('click', () => { stopAlert(); liveScan(); });
 // ===== スキャン前の見はり：判定を常に回して、3秒の移動平均が50%以上で、絵のある項目なら「アラート」 =====
 // 通常アラート：それだけ。特殊アラート：それに加えて、その絵をまだ一度も出したことがない（初めて）
 // 重くしない工夫：判定にかかった時間の2倍は間をあける（遅い端末ほど回数が減る）。スキャン中・絵が出ている間・タブが裏のときは回さない
-const WATCH_STAGES = [0.15, 0.30], WATCH_BACK = 0.05;   // 気配（15%）・なにかいるかも（30%）。上の段階（50%）は下の WATCH_P のアラート
+const WATCH_STAGES = [0.15, 0.30, 0.40], WATCH_BACK = 0.05;   // 段階：白（15%）・青（30%）・緑（40%）。上の段階（50%）は下の WATCH_P のアラート（赤と金）
 const WATCH_MS = 3000, WATCH_P = 0.5, WATCH_OFF = 0.3, WATCH_GAP = 300, WATCH_GAP_MAX = 700, ALERT_SHOW = 4000, WATCH_MIN = 2;
 const IDLE_MSG = 'まんなかに うつして「スキャン開始」';
 let buf = [], alertKey = null, alertTimer = 0, armed = true, watchOn = false, lastCost = 0;
@@ -310,24 +325,54 @@ function pingSound(special) {   // ピコン（特殊はファンファーレ）
     g.gain.setValueAtTime(0, t0 + i * 0.13); g.gain.linearRampToValueAtTime(0.18, t0 + i * 0.13 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + i * 0.13 + 0.3);
     o.connect(g).connect(actx.destination); o.start(t0 + i * 0.13); o.stop(t0 + i * 0.13 + 0.35); });
 }
-let stage = 0;   // 0:なし 1:気配 2:なにかいるかも
-function setStage(n) {   // 段階が上がった瞬間だけ音。アラート中は見た目を触らない
+let stage = 0, hypeP = 0, beatTimer = 0, mild = false;   // stage 0:なし 1〜3:段階 （アラート中は表示だけ4）
+try { mild = localStorage.getItem('scanMotion.mild') === '1'; } catch (e) {}
+const BIG = ['', '？', '？？', '！？', '！！！'];
+const clamp01 = x => Math.max(0, Math.min(1, x));
+let stageForced = false;
+function setStage(n, forced) {   // 上がった瞬間だけ小さな音。下がって期待がしぼんだら「しゅん…」
   if (n === stage) return;
-  const up = n > stage; stage = n;
-  if (alertKey || busy) return;
+  const up = n > stage, was = stage, wasForced = stageForced; stage = n; stageForced = !!forced;
+  if (alertKey || busy) { applyStage(); return; }
   applyStage();
-  if (up && n === 2) tick();
+  if (up && n === 2 && mild) tick();
+  if (!up && was >= 2 && n <= 1 && !mild && !wasForced) { sigh(); showToast('あれ…？'); }
 }
 function applyStage() {
-  const e = $('edge'), b = $('scan');
-  e.className = stage ? 'e' + stage : ''; b.classList.toggle('hint2', stage === 2);
-  msg.classList.toggle('hint1', stage === 1);
-  if (busy) return;
-  if (stage === 1) msg.textContent = '…？'; else if (stage === 2) msg.textContent = 'なにか いるかも…'; else if (live) msg.textContent = IDLE_MSG;
+  const lvl = alertKey ? 4 : stage, e = $('edge'), b = $('scan'), big = $('big'), k = clamp01((hypeP - 0.15) / 0.35);
+  e.className = lvl ? 'e' + lvl : '';
+  if (big.className !== (lvl ? 'b' + lvl : '')) { big.className = lvl ? 'b' + lvl : ''; big.textContent = BIG[lvl]; }
+  $('spot').style.opacity = lvl && !mild ? String(lvl === 4 ? 0.85 : 0.12 + 0.7 * k) : '0';
+  video.style.scale = lvl && !mild ? String(lvl === 4 ? 1.12 : 1 + 0.1 * k) : '1';
+  const sh = lvl >= 3 && !mild; video.classList.toggle('shk', sh); video.style.setProperty('--a', sh ? (1 + 5 * k).toFixed(1) + 'px' : '0px');
+  b.classList.toggle('hint2', lvl === 2 || lvl === 3);
+  msg.classList.toggle('hint1', lvl === 1);
+  if (alertKey || busy) return;
+  if (lvl === 1) msg.textContent = '…？'; else if (lvl === 2) msg.textContent = 'なにか いるかも…'; else if (lvl === 3) msg.textContent = 'なにか くる…！'; else if (live) msg.textContent = IDLE_MSG;
 }
 function tick() {   // ぽっ：小さな音を1回
   if (!actx) return; const t0 = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(660, t0); o.frequency.exponentialRampToValueAtTime(520, t0 + 0.18);
   g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.1, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.25); o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + 0.3);
+}
+function dokun() {   // ドクン、ドクン：低い心音（スマホのスピーカーでも聞こえるよう、少し高い音も重ねる）
+  if (!actx) return; const t0 = actx.currentTime;
+  [0, 0.17].forEach((d, i) => ['sine', 'triangle'].forEach((ty, j) => {
+    const o = actx.createOscillator(), g = actx.createGain(); o.type = ty; o.frequency.setValueAtTime(j ? 130 : 70, t0 + d); o.frequency.exponentialRampToValueAtTime(j ? 70 : 42, t0 + d + 0.14);
+    g.gain.setValueAtTime(0, t0 + d); g.gain.linearRampToValueAtTime((j ? 0.07 : 0.3) * (i ? 0.7 : 1), t0 + d + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t0 + d + 0.16);
+    o.connect(g).connect(actx.destination); o.start(t0 + d); o.stop(t0 + d + 0.2);
+  }));
+}
+function sigh() {   // しゅん…：下がっていく音
+  if (!actx) return; const t0 = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(420, t0); o.frequency.exponentialRampToValueAtTime(130, t0 + 0.6);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.12, t0 + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.65); o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + 0.7);
+}
+function pulse() { for (const el of [$('edge'), $('big')]) { el.classList.remove('beat'); void el.offsetWidth; el.classList.add('beat'); } }
+function beat() {   // 心音と光の脈動：確率が高いほど間隔が短い（15%で約1.2秒、49%で約0.4秒）
+  beatTimer = 0;
+  if (mild || !watchOn || busy || alertKey || document.hidden || !$('zukan').hidden || hypeP < WATCH_STAGES[0] || !stage) return;
+  const k = clamp01((hypeP - 0.15) / 0.35);
+  dokun(); pulse(); if (stage >= 3 && navigator.vibrate) { try { navigator.vibrate(25); } catch (e) {} }
+  beatTimer = setTimeout(beat, 1200 - 800 * k);
 }
 function stopAlert() {
   clearTimeout(alertTimer); alertKey = null;
@@ -335,11 +380,12 @@ function stopAlert() {
   applyStage();
 }
 function startAlert(key, special) {
-  alertKey = key; armed = false; clearTimeout(alertTimer); $('edge').className = 'e3'; $('scan').classList.remove('hint2'); msg.classList.remove('hint1');
+  alertKey = key; armed = false; clearTimeout(alertTimer); clearTimeout(beatTimer); beatTimer = 0;
   const b = $('scan'), cls = special ? ['alert', 'sp'] : ['alert'];
-  b.classList.remove('alert', 'sp'); msg.classList.remove('alert', 'sp'); b.classList.add(...cls); msg.classList.add(...cls);
+  b.classList.remove('alert', 'sp', 'hint2'); msg.classList.remove('alert', 'sp', 'hint1'); b.classList.add(...cls); msg.classList.add(...cls);
+  applyStage();
   msg.textContent = special ? 'はじめての なにかが いるぞ！！' : 'なにか いるぞ！';
-  try { flash(special); pingSound(special); } catch (e) {}
+  try { flash(special); pingSound(special); if (navigator.vibrate && !mild) navigator.vibrate([60, 40, 60, 40, 140]); } catch (e) {}
   alertTimer = setTimeout(stopAlert, ALERT_SHOW);   // 光と音は1回だけ。ゆれは4秒で止まる
 }
 function watchEval() {
@@ -369,15 +415,18 @@ async function watchStep() {
         if (p >= WATCH_P && armed && !alertKey) startAlert(key, !seen.has(key));
         else if (p < WATCH_OFF) { armed = true; if (alertKey) stopAlert(); }
         // 低い段階：上がるときは境目で、下がるときは境目より5%下がってから（ちらつき防止）
-        let want = stage; const hi = p >= WATCH_STAGES[1] ? 2 : p >= WATCH_STAGES[0] ? 1 : 0;
+        let want = stage; const hi = p >= WATCH_STAGES[2] ? 3 : p >= WATCH_STAGES[1] ? 2 : p >= WATCH_STAGES[0] ? 1 : 0;
         if (hi > stage) want = hi; else { while (want > 0 && p < WATCH_STAGES[want - 1] - WATCH_BACK) want--; }
-        setStage(alertKey ? Math.max(want, 2) : want);
+        if (!armed && !alertKey) want = Math.min(want, 2);   // アラートが終わったあと、同じ物が映ったままなら、落ち着いた段階にとどめる（震えと振動を続けない）
+        hypeP = p; setStage(alertKey ? Math.max(want, 2) : want, !!alertKey); applyStage();
+        if (!beatTimer && stage && !alertKey) beatTimer = setTimeout(beat, 200);
       }
     } catch (e) { $('status').textContent = '見はりでエラー：' + e.message; next = 3000; }
-  } else if (busy || document.hidden) { buf = []; lastCost = 0; stage = 0; if (alertKey) stopAlert(); else applyStage(); }
+  } else if (busy || document.hidden) { buf = []; lastCost = 0; stage = 0; hypeP = 0; if (alertKey) stopAlert(); else applyStage(); }
   setTimeout(watchStep, next);
 }
 function startWatch() { if (watchOn) return; watchOn = true; setTimeout(watchStep, 800); }
+$('dbgMild').checked = mild; $('dbgMild').addEventListener('change', e => { mild = e.target.checked; try { localStorage.setItem('scanMotion.mild', mild ? '1' : '0'); } catch (x) {} applyStage(); });
 $('dbgAlert').addEventListener('click', () => { if (!busy) { unlockAudio(); startAlert('test', false); } });
 $('dbgAlertSp').addEventListener('click', () => { if (!busy) { unlockAudio(); startAlert('test', true); } });
 $('dbgSeen').addEventListener('click', () => { seen = new Set(); try { localStorage.removeItem(SEEN_KEY); } catch (e) {} $('status').textContent = '「はじめて」の記録を消しました'; if (!$('zukan').hidden) renderZukan(); });
@@ -386,7 +435,7 @@ $('file').addEventListener('change', async e => {
   unlockAudio(); const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
   if (!model || busy) { msg.textContent = 'ちょっとまってね。もういちど！'; return; }
-  stage = 0; stopAlert(); $('edge').className = ''; busy = true; const url = URL.createObjectURL(f);
+  stage = 0; hypeP = 0; stopAlert(); busy = true; const url = URL.createObjectURL(f);
   try {
     photo.src = url; photo.hidden = false; await photo.decode();
     clearWords(false); const sums = {}; await sample(photo, photo.naturalWidth, photo.naturalHeight, sums); updateWords(sums, 1);
@@ -635,7 +684,7 @@ function renderZukan() {
       : `<div class="zc no"><img src="${esc(thumbOf(it))}" alt="" loading="lazy" decoding="async">？</div>`).join('') + '</div>';
   }).join('');
 }
-function openZukan() { if (busy) { showToast('いまは ひらけないよ'); return; } stopAlert(); renderZukan(); $('zukan').hidden = false; $('zukan').scrollTop = 0; }
+function openZukan() { if (busy) { showToast('いまは ひらけないよ'); return; } stage = 0; hypeP = 0; stopAlert(); renderZukan(); $('zukan').hidden = false; $('zukan').scrollTop = 0; }
 function closeZukan() { $('zukan').hidden = true; }
 $('zkBtn').addEventListener('click', openZukan);
 $('zkClose').addEventListener('click', closeZukan);
