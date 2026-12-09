@@ -142,6 +142,7 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
 // ===== 設定 =====
 // スキャン：SCAN_MS の間、判定（項目と確率）をためて平均し、平均の上位 TOPN に絵のある項目（items.js の names に先頭一致）があれば、その絵を出す。なければ「なぞの物質」
 const SCAN_MS = 4000, SAMPLE_GAP = 120, TOPN = 5, COOLDOWN = 1200, SPECIAL_P = 0.6;
+const SCAN_MIN = 0.15;   // スキャンで絵を出す最低の確率（4秒平均）。予兆の最初の段階（「？」が出る15%）と同じ。足りなければ「なぞの物質」
 // スキャン中に浮かぶ候補の文字：平均確率が WORD_TIERS の境目（15%・30%・50%）を越えるごとに、白→青→緑→赤。WORD_MIN 未満は出さない。最大 WORD_MAX 個
 const WORD_TIERS = [0.15, 0.30, 0.50], WORD_MIN = 0.01, WORD_MAX = 12;
 // なぞの物質の絵（紫の雲）
@@ -256,9 +257,10 @@ function summarize(sums, n) {
   let pick = null, best = 0;
   for (const it of ITEMS) {
     if (!it.names.length) continue;
-    const p = top.filter(r => it.names.some(nm => nameMatch(r.className, nm))).reduce((a, r) => a + r.probability, 0);
+    let p = 0; for (const c in sums) if (it.names.some(nm => nameMatch(c, nm))) p += sums[c] / n;   // 予兆と同じ数え方（1000項目ぜんぶの平均）
     if (p > best) { best = p; pick = it.key; }
   }
+  if (best < SCAN_MIN) { pick = null; }
   // 平均の1位がこの項目で、60%以上なら特別演出
   const special = !!pick && top[0] && ITEM[pick].names.some(nm => nameMatch(top[0].className, nm)) && top[0].probability >= SPECIAL_P;
   return { top, result: pick || 'mystery', special, p: best };
@@ -284,9 +286,9 @@ let seen = new Set();
 try { const v = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); if (Array.isArray(v)) seen = new Set(v.filter(k => typeof k === 'string')); } catch (e) {}
 function markSeen(key) { if (key === 'mystery' || seen.has(key)) return false; seen.add(key); try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); } catch (e) {} return true; }
 async function finishScan(sums, n, held) {
-  const { top, result, special, p } = summarize(sums, n);
+  const { top, result, special } = summarize(sums, n);
   try { saveScan(top, result, n); } catch (e) {}
-  const isNew = p >= WATCH_P && markSeen(result);   // 50%以上でちゃんと出たときだけ「出したことがある」に数える
+  const isNew = result !== 'mystery' && markSeen(result);   // 絵が出たら、ずかんに入る（出す条件は15%以上）
   try { await play(result, held, special); } finally { if (isNew) showToast(`ずかんに のったよ！（${artItems().filter(it => seen.has(it.key)).length}こ め）`); }
 }
 // ライブ：「スキャン開始」を押したら SCAN_MS の間ためて、平均で決める
@@ -314,7 +316,7 @@ $('scan').addEventListener('click', () => { stopAlert(); liveScan(); });
 // 通常アラート：それだけ。特殊アラート：それに加えて、その絵をまだ一度も出したことがない（初めて）
 // 重くしない工夫：判定にかかった時間の2倍は間をあける（遅い端末ほど回数が減る）。スキャン中・絵が出ている間・タブが裏のときは回さない
 const WATCH_STAGES = [0.15, 0.30, 0.40], WATCH_BACK = 0.05;   // 段階：白（15%）・青（30%）・緑（40%）。上の段階（50%）は下の WATCH_P のアラート（赤と金）
-const WATCH_MS = 3000, WATCH_P = 0.5, WATCH_OFF = 0.3, WATCH_GAP = 300, WATCH_GAP_MAX = 700, ALERT_SHOW = 4000, WATCH_MIN = 2;
+const WATCH_MS = 2000, WATCH_P = 0.5, WATCH_OFF = 0.3, WATCH_GAP = 300, WATCH_GAP_MAX = 700, ALERT_SHOW = 4000, WATCH_MIN = 2;
 const IDLE_MSG = 'まんなかに うつして「スキャン開始」';
 let buf = [], alertKey = null, alertTimer = 0, armed = true, watchOn = false, lastCost = 0;
 function artItems() { return ITEMS.filter(it => it.key !== 'mystery' && it.names.length); }
