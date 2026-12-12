@@ -82,7 +82,7 @@ const sel=document.getElementById('sel');let live=[];
 async function runLive(){for(const h of live)try{(await h).stop()}catch(e){}const s=SC[sel.value];live=[s.fn.three(s.live,document.getElementById('a')),s.fn.babylon(s.live,document.getElementById('b'))]}
 sel.onchange=runLive;if(location.search.includes('scene=')){sel.value=new URLSearchParams(location.search).get('scene')}runLive();
 const stage=document.createElement('div');stage.className='box';stage.style.display='none';document.body.append(stage);
-document.getElementById('go').onclick=async()=>{document.getElementById('go').disabled=true;for(const h of live)try{(await h).stop()}catch(e){}
+document.getElementById('go').onclick=async()=>{document.getElementById('go').disabled=true;document.querySelectorAll('.row').forEach(r=>r.style.display='none');for(const h of live)try{(await h).stop()}catch(e){}
  const runs=[];const only=new URLSearchParams(location.search).get('only');for(const [k,s] of Object.entries(SC)){if(only&&only!==k)continue;for(const e of['three','babylon'])for(const n of s.levels)runs.push({label:s.name+' '+(e==='three'?'Three.js':'Babylon.js')+' '+s.unit(n),start:async()=>{stage.style.display='block';return s.fn[e](n,stage)}})}
  await BENCH.ladder(runs,document.getElementById('out'));stage.remove()};
 if(location.search.includes('auto=1'))setTimeout(()=>document.getElementById('go').click(),3500);

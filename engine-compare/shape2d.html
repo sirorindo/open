@@ -22,7 +22,7 @@ function startPhaser(L,box){return new Promise(res=>{const o=new Float32Array((P
    for(let l=0;l<L;l++){pts(l,L,t,o);const col=Phaser.Display.Color.HSLToColor(((l/L*300+t*20)%360)/360,.9,.55).color;g.lineStyle(1.2,col,.5);g.beginPath();g.moveTo(o[0],o[1]);for(let i=1;i<=P;i++)g.lineTo(o[i*2],o[i*2+1]);g.strokePath()}}}})})}
 let live=[];(async()=>{live=[startCanvas(40,document.getElementById('a')),await startPhaser(40,document.getElementById('b'))]})();
 const stage=document.createElement('div');stage.className='box';stage.style.display='none';document.body.append(stage);
-document.getElementById('go').onclick=async()=>{document.getElementById('go').disabled=true;for(const h of live)(await h).stop();
+document.getElementById('go').onclick=async()=>{document.getElementById('go').disabled=true;document.querySelectorAll('.row').forEach(r=>r.style.display='none');for(const h of live)(await h).stop();
  const runs=[];for(const [name,fn] of [['手書きCanvas',startCanvas],['Phaser',startPhaser]])for(const L of [10,40,120,300])runs.push({label:name+' 線'+L+'本×'+P+'点',start:async()=>{stage.style.display='block';return fn(L,stage)}});
  await BENCH.ladder(runs,document.getElementById('out'));stage.remove()};
 if(location.search.includes('auto=1'))setTimeout(()=>document.getElementById('go').click(),1500);

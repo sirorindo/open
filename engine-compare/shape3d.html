@@ -41,7 +41,7 @@ let live=[];const wireEl=document.getElementById('wire');
 async function runLive(){for(const h of live)(await h).stop();const w=wireEl.checked;live=[startThree(100,document.getElementById('a'),w),startBabylon(100,document.getElementById('b'),w)]}
 wireEl.onchange=runLive;runLive();
 const stage=document.createElement('div');stage.className='box';stage.style.display='none';document.body.append(stage);
-document.getElementById('go').onclick=async()=>{document.getElementById('go').disabled=true;for(const h of live)(await h).stop();
+document.getElementById('go').onclick=async()=>{document.getElementById('go').disabled=true;document.querySelectorAll('.row').forEach(r=>r.style.display='none');for(const h of live)(await h).stop();
  const runs=[];for(const [wn,w] of [['面',false],['線',true]])for(const [name,fn] of [['Three.js',startThree],['Babylon.js',startBabylon]])for(const R of [50,150,350,700])runs.push({label:wn+' '+name+' '+(R*R*2/1000).toFixed(0)+'千ポリゴン',start:async()=>{stage.style.display='block';return fn(R,stage,w)}});
  await BENCH.ladder(runs,document.getElementById('out'));stage.remove()};
 if(location.search.includes('auto=1'))setTimeout(()=>document.getElementById('go').click(),2500);
