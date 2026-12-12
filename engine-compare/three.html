@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>コインあつめ（Three.js 3D版）</title>
+<style>html,body{margin:0;height:100%;background:#123;overflow:hidden;touch-action:none}canvas{display:block;touch-action:none}
+#hud{position:fixed;left:12px;top:8px;color:#fff;font:bold 24px sans-serif;text-shadow:0 0 4px #000;pointer-events:none;white-space:pre}</style></head><body>
+<div id="hud"></div>
+<script type="module">
+import * as THREE from './lib/three.module.js';
+const auto=location.search.includes('auto=1');
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(devicePixelRatio);document.body.appendChild(ren.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x1a3a5c);
+const cam=new THREE.PerspectiveCamera(52,1,.1,100);cam.position.set(0,9,-9);cam.lookAt(0,0,1.5);
+// Babylon版と同じ配置（横x、奥z、上から斜めに見下ろし）。向きの都合でzを反転して見る
+cam.position.set(0,9,-9);cam.up.set(0,1,0);cam.lookAt(0,0,1.5);
+scene.add(new THREE.HemisphereLight(0xffffff,0x445566,2.2));
+const mat=c=>new THREE.MeshLambertMaterial({color:c});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(8,14),mat(0x264d80));floor.rotation.x=-Math.PI/2;scene.add(floor);
+const player=new THREE.Mesh(new THREE.SphereGeometry(.5,24,16),mat(0x44aaff));player.position.set(0,.5,-4);scene.add(player);
+const gCoin=new THREE.CylinderGeometry(.35,.35,.12,20),gBomb=new THREE.BoxGeometry(.7,.7,.7),mC=mat(0xffcc33),mB=mat(0xee3333);
+let px=0,score=0,time=30,items=[],spawn=0,over=false;
+const hud=document.getElementById('hud');
+function resize(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}resize();addEventListener('resize',resize);
+function pick(e){px=Math.max(-3.4,Math.min(3.4,-((e.clientX/innerWidth)-.5)*8))}
+addEventListener('pointermove',pick);
+addEventListener('pointerdown',e=>{pick(e);if(over){items.forEach(i=>scene.remove(i.m));items=[];score=0;time=30;over=false}});
+let last=performance.now();
+ren.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000);last=t;
+ if(!over){time-=dt;spawn-=dt;
+  if(spawn<=0){spawn=.55;const bomb=Math.random()<.25;
+   const m=new THREE.Mesh(bomb?gBomb:gCoin,bomb?mB:mC);if(!bomb)m.rotation.x=Math.PI/2;
+   m.position.set((Math.random()-.5)*7,.5,6);scene.add(m);items.push({m,bomb})}
+  if(auto){const k=items.filter(i=>!i.bomb).sort((a,b)=>a.m.position.z-b.m.position.z)[0];if(k)px+=(k.m.position.x-px)*.3}
+  player.position.x=px;
+  for(const i of items){i.m.position.z-=7*dt;i.m.rotation.y+=3*dt;
+   if(!i.dead&&Math.abs(i.m.position.x-px)<.8&&Math.abs(i.m.position.z+4)<.8){i.dead=true;score+=i.bomb?-2:1}
+   if(i.m.position.z<-6)i.dead=true}
+  items=items.filter(i=>{if(i.dead)scene.remove(i.m);return !i.dead});
+  if(time<=0)over=true}
+ hud.textContent=over?'おしまい！ '+score+'てん\nタップでもういっかい':'スコア '+score+'    のこり '+Math.ceil(Math.max(0,time));
+ window.__state={score,over,engine:'three'};
+ ren.render(scene,cam)});
+</script></body></html>
