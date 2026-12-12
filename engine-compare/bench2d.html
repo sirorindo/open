@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2D ベンチ（手書きCanvas と Phaser）</title>
+<style>body{font-family:sans-serif;background:#123;color:#fff;margin:0;padding:12px}button{font-size:20px;padding:10px 24px}pre{font-size:14px;line-height:1.5;white-space:pre-wrap}#stage{width:360px;height:640px;background:#1b3a5c;margin:8px 0;overflow:hidden}#stage canvas{display:block;width:360px!important;height:640px!important}</style></head><body>
+<h2>2D ベンチ：丸をふやしていく</h2>
+<p>丸が跳ね返りながら動きます。数を段階で増やして、1秒あたりの画面更新数（fps）をはかります。<br>画面を開いたまま待ってください（約1分）。</p>
+<button id="go">はかる</button>
+<pre id="out"></pre><div id="stage"></div>
+<script src="bench-common.js"></script><script src="lib/phaser.min.js"></script>
+<script>
+const W=360,H=640,stage=document.getElementById('stage');
+const mk=n=>Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*200,vy:(Math.random()-.5)*200}));
+const step=(a,dt)=>{for(const o of a){o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.x<0||o.x>W)o.vx=-o.vx;if(o.y<0||o.y>H)o.vy=-o.vy}};
+// --- 手書きCanvas ---
+function startCanvas(n){const c=document.createElement('canvas');c.width=W;c.height=H;stage.append(c);const g=c.getContext('2d'),a=mk(n);let on=true,last=performance.now();
+ (function f(t){if(!on)return;const dt=Math.min(.05,(t-last)/1000);last=t;step(a,dt);g.fillStyle='#1b3a5c';g.fillRect(0,0,W,H);g.fillStyle='#fc3';
+  for(const o of a){g.beginPath();g.arc(o.x,o.y,6,0,7);g.fill()}requestAnimationFrame(f)})(last);
+ return{stop(){on=false;c.remove()}}}
+// --- Phaser ---
+function startPhaser(n){return new Promise(res=>{const a=mk(n);let sprites;
+ const game=new Phaser.Game({type:Phaser.AUTO,width:W,height:H,parent:'stage',backgroundColor:'#1b3a5c',audio:{noAudio:true},scene:{
+  create(){const gr=this.add.graphics();gr.fillStyle(0xffcc33).fillCircle(6,6,6).generateTexture('dot',12,12);gr.destroy();
+   sprites=a.map(o=>this.add.image(o.x,o.y,'dot'));res({stop(){game.destroy(true)}})},
+  update(t,dt){step(a,Math.min(.05,dt/1000));for(let i=0;i<a.length;i++)sprites[i].setPosition(a[i].x,a[i].y)}}})})}
+const LEVELS=[500,2000,5000,10000,20000];
+document.getElementById('go').onclick=()=>{document.getElementById('go').disabled=true;
+ const runs=[];for(const [name,fn] of [['手書きCanvas',startCanvas],['Phaser',startPhaser]])for(const n of LEVELS)runs.push({label:name+' '+n+'こ',start:async()=>fn(n)});
+ BENCH.ladder(runs,document.getElementById('out'))};
+if(location.search.includes('auto=1'))document.getElementById('go').click();
+</script></body></html>
