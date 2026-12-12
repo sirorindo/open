@@ -23,6 +23,7 @@
 | [gun-survive/](gun-survive/) | ガンサヴァイヴ（つくり中） | — | https://sirorindo.github.io/open/gun-survive/ |
 | [scan-motion/](scan-motion/) | うつして うごかそう（試作） | — | https://sirorindo.github.io/open/scan-motion/ |
 | [oshigoto-taiken/](oshigoto-taiken/) | おしごと たいけん ゲーム（試作） | — | https://sirorindo.github.io/open/oshigoto-taiken/ |
+| [engine-compare/](engine-compare/) | コインあつめ くらべ（エンジンのちがい試作） | — | https://sirorindo.github.io/open/engine-compare/ |
 | [trash/](trash/) | 試作品、ごみ箱（あそびばに載せていないページのリンク集） | — | https://sirorindo.github.io/open/trash/ |
 
 `shots/` はあそびばのカードに使っている画面写真です。

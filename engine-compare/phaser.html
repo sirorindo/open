@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>コインあつめ（Phaser版）</title>
+<style>html,body{margin:0;height:100%;background:#123;touch-action:none}</style></head><body>
+<script src="lib/phaser.min.js"></script>
+<script>
+const auto=location.search.includes('auto=1');
+class Main extends Phaser.Scene{
+ create(){
+  this.score=0;this.time_=30;this.over=false;
+  this.add.rectangle(180,320,360,640,0x1b3a5c);
+  this.player=this.add.circle(180,590,26,0x44aaff);this.physics.add.existing(this.player);
+  this.items=this.physics.add.group();
+  this.txt=this.add.text(12,12,'',{fontSize:'24px',fontStyle:'bold',color:'#fff'});
+  this.end=this.add.text(180,320,'',{fontSize:'30px',fontStyle:'bold',color:'#fff',align:'center'}).setOrigin(.5);
+  this.input.on('pointermove',p=>{this.player.x=Phaser.Math.Clamp(p.x,24,336)});
+  this.input.on('pointerdown',p=>{this.player.x=Phaser.Math.Clamp(p.x,24,336);if(this.over)this.scene.restart()});
+  this.time.addEvent({delay:550,loop:true,callback:()=>{if(this.over)return;
+   const bomb=Math.random()<.25,o=this.add.circle(Phaser.Math.Between(20,340),-20,16,bomb?0xee3333:0xffcc33);
+   o.bomb=bomb;this.items.add(o);o.body.setVelocityY(200)}});
+  this.physics.add.overlap(this.player,this.items,(p,o)=>{this.score+=o.bomb?-2:1;o.destroy()});
+ }
+ update(t,dt){
+  if(!this.over){this.time_-=dt/1000;
+   if(auto){const k=this.items.getChildren().filter(i=>!i.bomb).sort((a,b)=>b.y-a.y)[0];if(k)this.player.x+=(k.x-this.player.x)*.3}
+   this.items.getChildren().forEach(i=>{if(i.y>670)i.destroy()});
+   if(this.time_<=0){this.over=true;this.end.setText('おしまい！ '+this.score+'てん\nタップでもういっかい')}}
+  this.txt.setText('スコア '+this.score+'    のこり '+Math.ceil(Math.max(0,this.time_)));
+  window.__state={score:this.score,over:this.over,engine:'phaser'};
+ }}
+new Phaser.Game({type:Phaser.AUTO,width:360,height:640,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},physics:{default:'arcade'},scene:Main});
+</script></body></html>

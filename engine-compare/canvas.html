@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>コインあつめ（手書きCanvas版）</title>
+<style>html,body{margin:0;height:100%;background:#123;touch-action:none}canvas{display:block;margin:0 auto;height:100vh;max-width:100vw;touch-action:none}</style></head><body>
+<canvas id="c" width="360" height="640"></canvas>
+<script>
+const W=360,H=640,c=document.getElementById('c'),g=c.getContext('2d');
+let px=W/2,score=0,time=30,items=[],spawn=0,over=false,last=performance.now();
+const auto=location.search.includes('auto=1');
+function move(e){const r=c.getBoundingClientRect();px=Math.max(24,Math.min(W-24,(e.clientX-r.left)/r.width*W))}
+c.addEventListener('pointermove',move);c.addEventListener('pointerdown',e=>{move(e);if(over)reset()});
+function reset(){score=0;time=30;items=[];over=false}
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;
+ if(!over){time-=dt;spawn-=dt;
+  if(spawn<=0){spawn=.55;items.push({x:20+Math.random()*(W-40),y:-20,bomb:Math.random()<.25})}
+  if(auto){const k=items.filter(i=>!i.bomb).sort((a,b)=>b.y-a.y)[0];if(k)px+=(k.x-px)*.3}
+  for(const i of items){i.y+=200*dt;if(Math.abs(i.x-px)<34&&Math.abs(i.y-590)<30&&!i.dead){i.dead=true;score+=i.bomb?-2:1}}
+  items=items.filter(i=>!i.dead&&i.y<H+30);if(time<=0){over=true}}
+ g.fillStyle='#1b3a5c';g.fillRect(0,0,W,H);
+ for(const i of items){g.beginPath();g.arc(i.x,i.y,16,0,7);g.fillStyle=i.bomb?'#e33':'#fc3';g.fill()}
+ g.beginPath();g.arc(px,590,26,0,7);g.fillStyle='#4af';g.fill();
+ g.fillStyle='#fff';g.font='bold 24px sans-serif';g.fillText('スコア '+score,12,34);g.fillText('のこり '+Math.ceil(Math.max(0,time)),W-130,34);
+ if(over){g.font='bold 32px sans-serif';g.fillText('おしまい！ '+score+'てん',60,300);g.font='20px sans-serif';g.fillText('タップでもういっかい',90,340)}
+ window.__state={score,over,engine:'canvas'};requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>
