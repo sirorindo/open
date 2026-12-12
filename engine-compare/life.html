@@ -1,0 +1,89 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+<title>形の表現：木・動物（Three.js と Babylon.js）</title>
+<style>body{font-family:sans-serif;background:#123;color:#fff;margin:0;padding:12px}button,select{font-size:18px;padding:8px 14px}pre{font-size:14px;line-height:1.5;white-space:pre-wrap}.row{display:flex;gap:8px;flex-wrap:wrap}.box{width:300px;height:340px;background:#000;overflow:hidden}.box canvas{display:block;width:300px!important;height:340px!important}small{opacity:.8}</style></head><body>
+<h2>図形じゃないもの：木と動物</h2>
+<p>①木＝コードだけで枝と葉を作って風でゆらす　②動物（コード）＝丸と四角を組み合わせて歩かせる　③動物（モデル）＝作ってあるキツネの3Dモデルファイル(glTF)を読み込む。左＝Three.js、右＝Babylon.js。</p>
+<p><select id="sel"><option value="tree">① 木（コードだけ）</option><option value="animal">② 動物（コードだけ）</option><option value="fox">③ キツネ（モデル読み込み）</option></select></p>
+<div class="row"><div><div>Three.js</div><div class="box" id="a"></div></div><div><div>Babylon.js</div><div class="box" id="b"></div></div></div>
+<p><button id="go">はかる（数をふやす）</button></p><pre id="out"></pre>
+<p><small>キツネのモデル：© PixelMannen（CC0）／ リグとアニメーション © tomkranis（CC BY 4.0）／ glTF変換 © @AsoboStudio・@scurest（CC BY 4.0）。出典：KhronosGroup/glTF-Sample-Assets「Fox」</small></p>
+<script src="bench-common.js"></script>
+<script>
+const W=300,H=340;
+const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+// ===== ① 木：枝と葉の位置を、式（くりかえし）で作る（両エンジン共通） =====
+function makeTree(depth){const r=rng(7),br=[],lv=[];
+ (function grow(a,dir,len,rad,d){const b=[a[0]+dir[0]*len,a[1]+dir[1]*len,a[2]+dir[2]*len];br.push([a,b,rad]);
+  if(d===0){for(let k=0;k<12;k++)lv.push([b[0]+(r()-.5)*.9,b[1]+(r()-.5)*.9,b[2]+(r()-.5)*.9,r()*6.28]);return}
+  for(let k=0;k<3;k++){let n=[dir[0]+(r()-.5)*1.1,dir[1]*.8+.3+r()*.3,dir[2]+(r()-.5)*1.1];const l=Math.hypot(...n);grow(b,n.map(v=>v/l),len*.72,rad*.68,d-1)}})([0,-1.6,0],[0,1,0],1.1,.14,depth);
+ const bm=new Float32Array(br.length*16);br.forEach(([a,b,rad],i)=>{const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d),u=d.map(v=>v/L),h=Math.abs(u[0])<.9?[1,0,0]:[0,1,0];
+  let x=[h[1]*u[2]-h[2]*u[1],h[2]*u[0]-h[0]*u[2],h[0]*u[1]-h[1]*u[0]];const lx=Math.hypot(...x);x=x.map(v=>v/lx);const z=[u[1]*x[2]-u[2]*x[1],u[2]*x[0]-u[0]*x[2],u[0]*x[1]-u[1]*x[0]],k=i*16,s=rad*2;
+  bm.set([x[0]*s,x[1]*s,x[2]*s,0,d[0],d[1],d[2],0,z[0]*s,z[1]*s,z[2]*s,0,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,1],k)});
+ return{bm,nb:br.length,lv,nl:lv.length}}
+function writeLeaves(buf,lv,t){for(let i=0;i<lv.length;i++){const l=lv[i],k=i*16,w=Math.sin(t*2+l[3])*.07*(l[1]+2.2);buf[k]=buf[k+5]=buf[k+10]=.13;buf[k+15]=1;buf[k+12]=l[0]+w;buf[k+13]=l[1];buf[k+14]=l[2]+w*.6}}
+async function treeThree(depth,box){const T=await import('./lib/three.module.js'),ren=new T.WebGLRenderer({antialias:false});ren.setPixelRatio(1);ren.setSize(W,H);box.append(ren.domElement);
+ const sc=new T.Scene();sc.background=new T.Color(0x9fd3ff);const cam=new T.PerspectiveCamera(50,W/H,.1,60);cam.position.set(0,1,8);cam.lookAt(0,.8,0);
+ sc.add(new T.HemisphereLight(0xffffff,0x556644,2.2));const dl=new T.DirectionalLight(0xffffff,1.2);dl.position.set(3,6,5);sc.add(dl);
+ const tr=makeTree(depth),bi=new T.InstancedMesh(new T.CylinderGeometry(.5,.35,1,6),new T.MeshLambertMaterial({color:0x7a4a22}),tr.nb);bi.instanceMatrix.array.set(tr.bm);
+ const li=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshLambertMaterial({color:0x3fae3f}),tr.nl);sc.add(bi,li);
+ ren.setAnimationLoop(ms=>{writeLeaves(li.instanceMatrix.array,tr.lv,ms/1000);li.instanceMatrix.needsUpdate=true;bi.rotation.y=li.rotation.y=ms/6000;ren.render(sc,cam)});
+ return{stop(){ren.setAnimationLoop(null);ren.dispose();ren.domElement.remove()}}}
+async function treeBabylon(depth,box){await BENCH.load('lib/babylon.js');const V=BABYLON.Vector3,cv=document.createElement('canvas');cv.width=W;cv.height=H;box.append(cv);
+ const eng=new BABYLON.Engine(cv,false),sc=new BABYLON.Scene(eng);sc.clearColor=new BABYLON.Color4(.62,.83,1,1);
+ const cam=new BABYLON.FreeCamera('c',new V(0,1,-8),sc);cam.setTarget(new V(0,.8,0));cam.fov=.87;new BABYLON.HemisphericLight('h',new V(0,1,-.4),sc);
+ const tr=makeTree(depth),mat=(r,g,b)=>{const m=new BABYLON.StandardMaterial('m',sc);m.diffuseColor=new BABYLON.Color3(r,g,b);m.specularColor=BABYLON.Color3.Black();return m};
+ const bm=BABYLON.MeshBuilder.CreateCylinder('b',{diameterTop:1,diameterBottom:.7,height:1,tessellation:6},sc);bm.material=mat(.48,.29,.13);bm.thinInstanceSetBuffer('matrix',tr.bm,16,true);
+ const lb=new Float32Array(tr.nl*16),lm=BABYLON.MeshBuilder.CreateSphere('l',{diameter:2,segments:4},sc);lm.material=mat(.25,.68,.25);writeLeaves(lb,tr.lv,0);lm.thinInstanceSetBuffer('matrix',lb,16,false);
+ eng.runRenderLoop(()=>{const ms=performance.now();writeLeaves(lb,tr.lv,ms/1000);lm.thinInstanceBufferUpdated('matrix');bm.rotation.y=lm.rotation.y=-ms/6000;sc.render()});
+ return{stop(){eng.stopRenderLoop();sc.dispose();eng.dispose();cv.remove()}}}
+// ===== ② 動物（コードだけ）：丸と四角を親子にして組み立て、足をふる（組み立て方は共通、道具だけエンジンごと） =====
+function buildAnimal(A,phase){const root=A.group(),body=A.sphere(1,'body');A.scl(body,1.5,.8,.8);A.add(root,body);
+ const head=A.sphere(.5,'body');A.pos(head,.9,.35,0);A.add(root,head);
+ for(const z of[-.15,.15]){const e=A.sphere(.1,'dark');A.pos(e,1.12,.45,z);A.add(root,e);const ear=A.box(.1,.25,.08,'body');A.pos(ear,.85,.7,z*1.6);A.add(root,ear)}
+ const tail=A.box(.7,.12,.12,'body');A.pos(tail,-.95,.3,0);A.rotZ(tail,.5);A.add(root,tail);
+ const legs=[];for(const [x,z] of[[.5,.25],[.5,-.25],[-.5,.25],[-.5,-.25]]){const pv=A.group();A.pos(pv,x,-.25,z);A.add(root,pv);const lg=A.box(.15,.55,.15,'body');A.pos(lg,0,-.27,0);A.add(pv,lg);legs.push(pv)}
+ return{root,tick(t){for(let i=0;i<4;i++)A.rotZ(legs[i],Math.sin(t*5+phase+(i%2||i===3?Math.PI:0))*.7);A.pos(root,root.__x,root.__y+Math.abs(Math.sin(t*5+phase))*.08,root.__z)}}}
+function layout(n){const c=Math.ceil(Math.sqrt(n)),s=2.6;return i=>[(i%c-(c-1)/2)*s,-1,((i/c|0)-(Math.ceil(n/c)-1)/2)*s]}
+async function animalThree(n,box){const T=await import('./lib/three.module.js'),ren=new T.WebGLRenderer({antialias:false});ren.setPixelRatio(1);ren.setSize(W,H);box.append(ren.domElement);
+ const sc=new T.Scene();sc.background=new T.Color(0x9fd3ff);const c=Math.ceil(Math.sqrt(n)),cam=new T.PerspectiveCamera(50,W/H,.1,200);cam.position.set(0,2+c*1.3,5+c*3);cam.lookAt(0,-.5,0);
+ sc.add(new T.HemisphereLight(0xffffff,0x556644,2.2));const dl=new T.DirectionalLight(0xffffff,1.2);dl.position.set(3,6,5);sc.add(dl);
+ const mats={body:new T.MeshLambertMaterial({color:0xd98a3d}),dark:new T.MeshLambertMaterial({color:0x222222})},gs=new T.SphereGeometry(.5,12,8);
+ const A={group:()=>new T.Group(),sphere:(d,m)=>{const o=new T.Mesh(gs,mats[m]);o.scale.setScalar(d);return o},box:(x,y,z,m)=>new T.Mesh(new T.BoxGeometry(x,y,z),mats[m]),add:(p,c)=>p.add(c),pos:(o,x,y,z)=>o.position.set(x,y,z),scl:(o,x,y,z)=>o.scale.set(x,y,z),rotZ:(o,a)=>o.rotation.z=a};
+ const lay=layout(n),as=[];for(let i=0;i<n;i++){const a=buildAnimal(A,i*.7),p=lay(i);a.root.__x=p[0];a.root.__y=p[1];a.root.__z=p[2];sc.add(a.root);as.push(a)}
+ const fl=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshLambertMaterial({color:0x5a8f4a}));fl.rotation.x=-Math.PI/2;fl.position.y=-1.55;sc.add(fl);
+ ren.setAnimationLoop(ms=>{for(const a of as)a.tick(ms/1000);ren.render(sc,cam)});return{stop(){ren.setAnimationLoop(null);ren.dispose();ren.domElement.remove()}}}
+async function animalBabylon(n,box){await BENCH.load('lib/babylon.js');const V=BABYLON.Vector3,cv=document.createElement('canvas');cv.width=W;cv.height=H;box.append(cv);
+ const eng=new BABYLON.Engine(cv,false),sc=new BABYLON.Scene(eng);sc.clearColor=new BABYLON.Color4(.62,.83,1,1);const c=Math.ceil(Math.sqrt(n));
+ const cam=new BABYLON.FreeCamera('c',new V(0,2+c*1.3,-(5+c*3)),sc);cam.setTarget(new V(0,-.5,0));cam.fov=.87;new BABYLON.HemisphericLight('h',new V(0,1,-.4),sc);
+ const mk=(r,g,b)=>{const m=new BABYLON.StandardMaterial('m',sc);m.diffuseColor=new BABYLON.Color3(r,g,b);m.specularColor=BABYLON.Color3.Black();return m},mats={body:mk(.85,.54,.24),dark:mk(.13,.13,.13)};
+ const A={group:()=>new BABYLON.TransformNode('g',sc),sphere:(d,m)=>{const o=BABYLON.MeshBuilder.CreateSphere('s',{diameter:d,segments:8},sc);o.material=mats[m];return o},box:(x,y,z,m)=>{const o=BABYLON.MeshBuilder.CreateBox('b',{width:x,height:y,depth:z},sc);o.material=mats[m];return o},add:(p,c)=>{c.parent=p},pos:(o,x,y,z)=>o.position.set(x,y,z),scl:(o,x,y,z)=>o.scaling.set(x,y,z),rotZ:(o,a)=>o.rotation.z=a};
+ const lay=layout(n),as=[];for(let i=0;i<n;i++){const a=buildAnimal(A,i*.7),p=lay(i);a.root.__x=p[0];a.root.__y=p[1];a.root.__z=p[2];as.push(a)}
+ const fl=BABYLON.MeshBuilder.CreateGround('f',{width:200,height:200},sc);fl.position.y=-1.55;fl.material=mk(.35,.56,.29);
+ eng.runRenderLoop(()=>{const t=performance.now()/1000;for(const a of as)a.tick(t);sc.render()});return{stop(){eng.stopRenderLoop();sc.dispose();eng.dispose();cv.remove()}}}
+// ===== ③ 動物（モデル読み込み）：キツネ（glTF）。歩くアニメーション付き =====
+async function foxThree(n,box){const T=await import('./lib/three.module.js'),{GLTFLoader}=await import('./lib/jsm/loaders/GLTFLoader.js'),SU=await import('./lib/jsm/utils/SkeletonUtils.js');
+ const ren=new T.WebGLRenderer({antialias:false});ren.setPixelRatio(1);ren.setSize(W,H);box.append(ren.domElement);
+ const sc=new T.Scene();sc.background=new T.Color(0x9fd3ff);const c=Math.ceil(Math.sqrt(n)),cam=new T.PerspectiveCamera(50,W/H,.1,300);cam.position.set(0,2+c*1.3,5+c*3.2);cam.lookAt(0,.3,0);
+ sc.add(new T.HemisphereLight(0xffffff,0x556644,2.2));const dl=new T.DirectionalLight(0xffffff,1.5);dl.position.set(3,6,5);sc.add(dl);
+ const g=await new GLTFLoader().loadAsync('assets/Fox.glb'),lay=layout(n),mx=[];
+ for(let i=0;i<n;i++){const o=i?SU.clone(g.scene):g.scene,p=lay(i);o.scale.setScalar(.022);o.position.set(p[0],-1,p[2]);o.rotation.y=Math.PI/2;sc.add(o);const m=new T.AnimationMixer(o);m.clipAction(g.animations[1]).play();m.setTime(i*.13);mx.push(m)}
+ let last=performance.now();ren.setAnimationLoop(t=>{const dt=(t-last)/1000;last=t;for(const m of mx)m.update(dt);ren.render(sc,cam)});return{stop(){ren.setAnimationLoop(null);ren.dispose();ren.domElement.remove()}}}
+async function foxBabylon(n,box){await BENCH.load('lib/babylon.js');await BENCH.load('lib/babylonjs.loaders.min.js');const V=BABYLON.Vector3,cv=document.createElement('canvas');cv.width=W;cv.height=H;box.append(cv);
+ const eng=new BABYLON.Engine(cv,false),sc=new BABYLON.Scene(eng);sc.clearColor=new BABYLON.Color4(.62,.83,1,1);const c=Math.ceil(Math.sqrt(n));
+ const cam=new BABYLON.FreeCamera('c',new V(0,2+c*1.3,-(5+c*3.2)),sc);cam.setTarget(new V(0,.3,0));cam.fov=.87;new BABYLON.HemisphericLight('h',new V(0,1,-.4),sc);
+ const ct=await BABYLON.LoadAssetContainerAsync('assets/Fox.glb',sc),lay=layout(n);
+ for(let i=0;i<n;i++){const e=ct.instantiateModelsToScene(nm=>nm+'_'+i,false),r=e.rootNodes[0],p=lay(i);r.scaling.scaleInPlace(.022);r.position.set(p[0],-1,p[2]);r.rotation=new V(0,Math.PI/2,0);e.animationGroups[1].start(true,1,e.animationGroups[1].from,e.animationGroups[1].to,false);e.animationGroups.forEach((a,k)=>{if(k!==1)a.stop()})}
+ eng.runRenderLoop(()=>sc.render());return{stop(){eng.stopRenderLoop();sc.dispose();eng.dispose();cv.remove()}}}
+const SC={tree:{name:'木',live:5,levels:[4,6,7],unit:n=>'葉'+(Math.pow(3,n)*12).toLocaleString()+'まい',fn:{three:treeThree,babylon:treeBabylon}},
+ animal:{name:'動物(コード)',live:12,levels:[1,30,150],unit:n=>n+'ひき',fn:{three:animalThree,babylon:animalBabylon}},
+ fox:{name:'キツネ(モデル)',live:1,levels:[1,8,30],unit:n=>n+'ひき',fn:{three:foxThree,babylon:foxBabylon}}};
+const sel=document.getElementById('sel');let live=[];
+async function runLive(){for(const h of live)try{(await h).stop()}catch(e){}const s=SC[sel.value];live=[s.fn.three(s.live,document.getElementById('a')),s.fn.babylon(s.live,document.getElementById('b'))]}
+sel.onchange=runLive;if(location.search.includes('scene=')){sel.value=new URLSearchParams(location.search).get('scene')}runLive();
+const stage=document.createElement('div');stage.className='box';stage.style.display='none';document.body.append(stage);
+document.getElementById('go').onclick=async()=>{document.getElementById('go').disabled=true;for(const h of live)try{(await h).stop()}catch(e){}
+ const runs=[];const only=new URLSearchParams(location.search).get('only');for(const [k,s] of Object.entries(SC)){if(only&&only!==k)continue;for(const e of['three','babylon'])for(const n of s.levels)runs.push({label:s.name+' '+(e==='three'?'Three.js':'Babylon.js')+' '+s.unit(n),start:async()=>{stage.style.display='block';return s.fn[e](n,stage)}})}
+ await BENCH.ladder(runs,document.getElementById('out'));stage.remove()};
+if(location.search.includes('auto=1'))setTimeout(()=>document.getElementById('go').click(),3500);
+</script></body></html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>形の表現 3D（Three.js と Babylon.js）</title>
+<style>body{font-family:sans-serif;background:#123;color:#fff;margin:0;padding:12px}button{font-size:20px;padding:10px 24px}pre{font-size:14px;line-height:1.5;white-space:pre-wrap}.row{display:flex;gap:8px;flex-wrap:wrap}.box{width:300px;height:300px;background:#000;overflow:hidden}.box canvas{display:block;width:300px!important;height:300px!important}label{margin-right:12px}</style></head><body>
+<h2>形の表現 3D：式で作る曲面＋シェーダー</h2>
+<p>同じ式（スーパーシェイプ）で作った曲面に、シェーダー（GPUのプログラム）で「ゆらぎ」と「しま模様」を付けています。同じシェーダーのコードを両エンジンで使っています。左＝Three.js、右＝Babylon.js。</p>
+<div class="row"><div><div>Three.js</div><div class="box" id="a"></div></div><div><div>Babylon.js</div><div class="box" id="b"></div></div></div>
+<p><label><input type="checkbox" id="wire"> 線だけ（ワイヤー）</label></p>
+<p><button id="go">はかる（ポリゴンをふやす）</button></p><pre id="out"></pre>
+<script src="bench-common.js"></script>
+<script>
+const S=300;
+// --- 式で曲面を作る（両エンジン共通）：スーパーシェイプ。R×R の格子 ---
+function sup(a,m,n1,n2,n3){return Math.pow(Math.pow(Math.abs(Math.cos(m*a/4)),n2)+Math.pow(Math.abs(Math.sin(m*a/4)),n3),-1/n1)}
+function build(R){const pos=new Float32Array((R+1)*(R+1)*3),uv=new Float32Array((R+1)*(R+1)*2),idx=new Uint32Array(R*R*6);let p=0,q=0;
+ for(let j=0;j<=R;j++){const phi=-Math.PI/2+j/R*Math.PI,r2=sup(phi,5,.3,1.7,1.7);
+  for(let i=0;i<=R;i++){const th=-Math.PI+i/R*Math.PI*2,r1=sup(th,7,.2,1.7,1.7);
+   pos[p++]=r1*Math.cos(th)*r2*Math.cos(phi);pos[p++]=r2*Math.sin(phi);pos[p++]=r1*Math.sin(th)*r2*Math.cos(phi);uv[q++]=i/R;uv[q++]=j/R}}
+ let k=0;for(let j=0;j<R;j++)for(let i=0;i<R;i++){const a=j*(R+1)+i,b=a+1,c=a+R+1,d=c+1;idx[k++]=a;idx[k++]=c;idx[k++]=b;idx[k++]=b;idx[k++]=c;idx[k++]=d}
+ for(let i=0;i<pos.length;i++)pos[i]*=1.6;return{pos,uv,idx}}
+const FRAG='precision highp float;varying vec2 vUv;varying vec3 vN;void main(){float s=step(.5,fract(vUv.x*24.+vUv.y*8.));vec3 base=mix(vec3(.2,.6,1.),vec3(1.,.8,.2),s);float l=.35+.65*max(dot(normalize(vN),normalize(vec3(.3,1.,-.5))),0.);gl_FragColor=vec4(base*l,1.);}';
+const WOB='vec3 p=position*(1.+.06*sin(8.*position.y+t*2.));';
+async function startThree(R,box,wire){const T=await import('./lib/three.module.js');
+ const ren=new T.WebGLRenderer({antialias:false});ren.setPixelRatio(1);ren.setSize(S,S);box.append(ren.domElement);
+ const sc=new T.Scene();sc.background=new T.Color(0x102030);const cam=new T.PerspectiveCamera(45,1,.1,50);cam.position.set(0,1.5,6);cam.lookAt(0,0,0);
+ const d=build(R),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(d.pos,3));g.setAttribute('uv',new T.BufferAttribute(d.uv,2));g.setIndex(new T.BufferAttribute(d.idx,1));g.computeVertexNormals();
+ const m=new T.ShaderMaterial({uniforms:{t:{value:0}},wireframe:wire,vertexShader:'uniform float t;varying vec2 vUv;varying vec3 vN;void main(){vUv=uv;vN=normalMatrix*normal;'+WOB+'gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',fragmentShader:FRAG});
+ const mesh=new T.Mesh(g,m);sc.add(mesh);
+ ren.setAnimationLoop(ms=>{m.uniforms.t.value=ms/1000;mesh.rotation.y=ms/2000;ren.render(sc,cam)});
+ return{stop(){ren.setAnimationLoop(null);ren.dispose();g.dispose();m.dispose();ren.domElement.remove()}}}
+async function startBabylon(R,box,wire){await BENCH.load('lib/babylon.js');
+ const cv=document.createElement('canvas');cv.width=cv.height=S;box.append(cv);const eng=new BABYLON.Engine(cv,false),sc=new BABYLON.Scene(eng);sc.clearColor=new BABYLON.Color4(.06,.12,.19,1);
+ const cam=new BABYLON.FreeCamera('c',new BABYLON.Vector3(0,1.5,-6),sc);cam.setTarget(BABYLON.Vector3.Zero());cam.fov=.8;
+ const d=build(R),vd=new BABYLON.VertexData();vd.positions=d.pos;vd.uvs=d.uv;vd.indices=d.idx;const nor=[];BABYLON.VertexData.ComputeNormals(d.pos,d.idx,nor);vd.normals=nor;
+ const mesh=new BABYLON.Mesh('m',sc);vd.applyToMesh(mesh);
+ BABYLON.Effect.ShadersStore.supVertexShader='precision highp float;attribute vec3 position;attribute vec3 normal;attribute vec2 uv;uniform mat4 worldViewProjection;uniform mat4 world;uniform float t;varying vec2 vUv;varying vec3 vN;void main(){vUv=uv;vN=mat3(world)*normal;'+WOB+'gl_Position=worldViewProjection*vec4(p,1.);}';
+ BABYLON.Effect.ShadersStore.supFragmentShader=FRAG;
+ const m=new BABYLON.ShaderMaterial('sup',sc,'sup',{attributes:['position','normal','uv'],uniforms:['worldViewProjection','world','t']});m.wireframe=wire;mesh.material=m;
+ eng.runRenderLoop(()=>{const ms=performance.now();m.setFloat('t',ms/1000);mesh.rotation.y=-ms/2000;sc.render()});
+ return{stop(){eng.stopRenderLoop();sc.dispose();eng.dispose();cv.remove()}}}
+let live=[];const wireEl=document.getElementById('wire');
+async function runLive(){for(const h of live)(await h).stop();const w=wireEl.checked;live=[startThree(100,document.getElementById('a'),w),startBabylon(100,document.getElementById('b'),w)]}
+wireEl.onchange=runLive;runLive();
+const stage=document.createElement('div');stage.className='box';stage.style.display='none';document.body.append(stage);
+document.getElementById('go').onclick=async()=>{document.getElementById('go').disabled=true;for(const h of live)(await h).stop();
+ const runs=[];for(const [wn,w] of [['面',false],['線',true]])for(const [name,fn] of [['Three.js',startThree],['Babylon.js',startBabylon]])for(const R of [50,150,350,700])runs.push({label:wn+' '+name+' '+(R*R*2/1000).toFixed(0)+'千ポリゴン',start:async()=>{stage.style.display='block';return fn(R,stage,w)}});
+ await BENCH.ladder(runs,document.getElementById('out'));stage.remove()};
+if(location.search.includes('auto=1'))setTimeout(()=>document.getElementById('go').click(),2500);
+</script></body></html>

@@ -2,7 +2,7 @@
 <title>2D ベンチ（手書きCanvas と Phaser）</title>
 <style>body{font-family:sans-serif;background:#123;color:#fff;margin:0;padding:12px}button{font-size:20px;padding:10px 24px}pre{font-size:14px;line-height:1.5;white-space:pre-wrap}#stage{width:360px;height:640px;background:#1b3a5c;margin:8px 0;overflow:hidden}#stage canvas{display:block;width:360px!important;height:640px!important}</style></head><body>
 <h2>2D ベンチ：丸をふやしていく</h2>
-<p>丸が跳ね返りながら動きます。数を段階で増やして、1秒あたりの画面更新数（fps）をはかります。<br>画面を開いたまま待ってください（約1分）。</p>
+<p>丸が跳ね返りながら動きます。数を段階で増やして、1秒あたりの画面更新数（fps）をはかります。<br>画面を開いたまま待ってください（約1分半）。</p>
 <button id="go">はかる</button>
 <pre id="out"></pre><div id="stage"></div>
 <script src="bench-common.js"></script><script src="lib/phaser.min.js"></script>
@@ -21,7 +21,7 @@ function startPhaser(n){return new Promise(res=>{const a=mk(n);let sprites;
   create(){const gr=this.add.graphics();gr.fillStyle(0xffcc33).fillCircle(6,6,6).generateTexture('dot',12,12);gr.destroy();
    sprites=a.map(o=>this.add.image(o.x,o.y,'dot'));res({stop(){game.destroy(true)}})},
   update(t,dt){step(a,Math.min(.05,dt/1000));for(let i=0;i<a.length;i++)sprites[i].setPosition(a[i].x,a[i].y)}}})})}
-const LEVELS=[500,2000,5000,10000,20000];
+const LEVELS=[500,5000,20000,50000,100000];
 document.getElementById('go').onclick=()=>{document.getElementById('go').disabled=true;
  const runs=[];for(const [name,fn] of [['手書きCanvas',startCanvas],['Phaser',startPhaser]])for(const n of LEVELS)runs.push({label:name+' '+n+'こ',start:async()=>fn(n)});
  BENCH.ladder(runs,document.getElementById('out'))};
