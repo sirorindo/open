@@ -12,7 +12,9 @@ const cam=new THREE.PerspectiveCamera(52,1,.1,100);cam.position.set(0,9,-9);cam.
 // Babylon版と同じ配置（横x、奥z、上から斜めに見下ろし）。向きの都合でzを反転して見る
 cam.position.set(0,9,-9);cam.up.set(0,1,0);cam.lookAt(0,0,1.5);
 scene.add(new THREE.HemisphereLight(0xffffff,0x445566,2.2));
-const mat=c=>new THREE.MeshLambertMaterial({color:c});
+const gloss=location.search.includes('gloss=1'); // ?gloss=1 で Babylon.js の標準材質と同じ「つや」（鏡面反射）を付ける
+if(location.search.includes('gloss=1')){const d=new THREE.DirectionalLight(0xffffff,1.6);d.position.set(0,6,-2);scene.add(d)} // HemisphereLight には鏡面反射がないので、つや用に光をもう1つ足す
+const mat=c=>gloss?new THREE.MeshPhongMaterial({color:c,specular:0xffffff,shininess:64}):new THREE.MeshLambertMaterial({color:c});
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(8,14),mat(0x264d80));floor.rotation.x=-Math.PI/2;scene.add(floor);
 const player=new THREE.Mesh(new THREE.SphereGeometry(.5,24,16),mat(0x44aaff));player.position.set(0,.5,-4);scene.add(player);
 const gCoin=new THREE.CylinderGeometry(.35,.35,.12,20),gBomb=new THREE.BoxGeometry(.7,.7,.7),mC=mat(0xffcc33),mB=mat(0xee3333);
