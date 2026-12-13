@@ -120,7 +120,7 @@ function evaluate(relaxed){
     if(r > R_MAX) m.push("もう いっぽ さがって"); else if(r < R_MIN) m.push("もう いっぽ ちかづいて");
     if(!relaxed && (!p.nose || !p.lw || !p.rw)) m.push("あたまと りょうてを ひろげて うつして");
     const mx = W*EDGE, my = H*EDGE;
-    const pts = [p.nose,p.lw,p.rw,p.ls,p.rs].filter(Boolean);
+    const pts = (relaxed ? [p.nose,p.ls,p.rs] : [p.nose,p.lw,p.rw,p.ls,p.rs]).filter(Boolean);   // 遊んでいる間は、手が画面のはしに行っても止めない
     if(pts.some(q => q.x < mx)) m.push("すこし みぎへ");
     if(pts.some(q => q.x > W-mx)) m.push("すこし ひだりへ");
     if(pts.some(q => q.y < my || q.y > H-my)) m.push("もう いっぽ さがって");
@@ -157,12 +157,13 @@ function pickSpot(slot){
   const p = players[slot]; if(!p) return null;
   const R = tR(slot), side = slot === 0 ? -1 : 1, u = U[slot];
   const reachMin = u*0.4, reachMax = u*0.96, bodyHalf = p.S*0.6 + R*0.6;
-  const x0 = slot === 0 ? R : W/2 + R*0.5, x1 = slot === 0 ? W/2 - R*0.5 : W - R;
+  const mg = W*EDGE + R*1.2, my = H*EDGE + R*1.2;
+  const x0 = slot === 0 ? mg : W/2 + R*0.5, x1 = slot === 0 ? W/2 - R*0.5 : W - mg;
   for(let i=0;i<60;i++){
     const phi = (-85 + Math.random()*150) * Math.PI/180, r = reachMin + Math.random()*(reachMax-reachMin);
     const x = p.c.x + side*r*Math.cos(phi), y = p.c.y + r*Math.sin(phi);
     if(Math.abs(x-p.c.x) < bodyHalf) continue;
-    if(x<x0 || x>x1 || y<R || y>H-R) continue;
+    if(x<x0 || x>x1 || y<my || y>H-my) continue;
     if(targets.some(t => dist(t,{x,y}) < R*3)) continue;
     if([p.lw,p.rw].some(h => h && dist(h,{x,y}) < u*0.5)) continue;
     return { x, y };
@@ -249,7 +250,7 @@ function update(dt, nowSec){
         if(in0) t.t0 = nowSec; if(in1) t.t1 = nowSec;
         t.l = in0; t.r_ = in1;
         if(nowSec - t.t0 < .3 && nowSec - t.t1 < .3){        // ふたり同時
-          t.hit = true; const pts = 500; score[0] += pts/2; score[1] += pts/2; combo[0]++; combo[1]++;
+          t.hit = true; const pts = 500; score[0] += pts/2; score[1] += pts/2; if(kind === "coop"){ combo[0]++; maxCombo = Math.max(maxCombo, combo[0]); }
           pops.push({ x:t.x, y:t.y, r:t.r, age:0, text:`+${pts}！` }); burst(t.x,t.y,t.r,["#ffd23f","#ff4f5e","#fff","#58d6ff","#ff7ad9"]);
           [523,659,784,1047].forEach((f,k)=>setTimeout(()=>beep(f,.15,"square",.18),k*70));
         }
@@ -265,6 +266,7 @@ function update(dt, nowSec){
       pops.push({ x:t.x, y:t.y, r:t.r, age:0, text:`+${pts}`, slot:t.slot }); burst(t.x,t.y,t.r,["#ff4f5e","#ffffff","#ffd23f"]);
       beep(600 + Math.min(combo[ci],20)*18, .12, "triangle", .3, 1.6);
     }
+    for(const t of targets){ if(!t.hit && !t.big && t.age >= t.life){ combo[kind === "coop" ? 0 : t.slot] = 0; } }      // とりそこね：コンボが きれる
     targets = targets.filter(t => !t.hit && t.age < t.life);
   }
   for(const p of pops) p.age += dt; pops = pops.filter(p => p.age < .6);
