@@ -30,7 +30,7 @@
   <h1>たちいち チェック（2人用）</h1>
   <p>2人で いっしょに あそぶ ための じゅんびの がめん。<br>ふたりが ならんで りょうてを ひろげて たってね。<br>みどりの わく が 2つ そろえば OK！</p>
   <button id="bStart">はじめる</button>
-  <small>カメラの えいぞうは この たんまつの なかだけで つかって、どこにも おくらないよ。DualShock 4 などの ボタンを おしても スタート できるよ。</small>
+  <small>カメラの えいぞうは この たんまつの なかだけで つかって、どこにも おくらないよ。さいしょの「はじめる」だけは タップで おしてね。そのあとは、DualShock 4 などの ボタンで まちじかんを とばして スタート できるよ。</small>
   <small id="err" style="color:#ffb3b3"></small>
 </div>
 <div class="panel" id="pLoad" hidden><p>じゅんび中…（すこし まってね）</p></div>
@@ -88,6 +88,7 @@ function readPlayers(now){
     const padX = Math.max(30, p.S*.35), padY = Math.max(30, p.S*.35);
     p.box = { x0:Math.min(...xs)-padX, x1:Math.max(...xs)+padX, y0:Math.min(...ys)-padY*1.6, y1:Math.max(...ys)+padY*3 };
   }
+  if(players.length > 2) players = players.sort((a,b) => b.S - a.S).slice(0,2);   // 大きく写っている2人だけを見る（背景の誤検出をむし）
   players.sort((a,b) => a.c.x - b.c.x);
 }
 
@@ -127,7 +128,7 @@ function evaluate(){
 }
 
 // ---- 状態
-let state = "title", okT = 0, goT = 0, ev = evaluate(), lastNow = 0, prevBtn = false;
+let state = "title", okT = 0, goT = 0, badT = 0, ev = evaluate(), lastNow = 0, prevBtn = false;
 function gamepadPressed(){
   const gps = navigator.getGamepads ? navigator.getGamepads() : [];
   for(const g of gps){ if(g && g.buttons.some(b => b.pressed)) return true; }
@@ -138,10 +139,11 @@ function update(dt){
   const btn = gamepadPressed(), edge = btn && !prevBtn; prevBtn = btn;
   if(state === "check"){
     if(ev.allOK){ okT += dt; } else okT = 0;    // 崩れたら数え直し
-    if(ev.allOK && (okT >= HOLD_SEC || edge)){ state = "go"; goT = 0; beep(880,.3); setTimeout(()=>beep(1175,.3),150); }
+    if(ev.allOK && (okT >= HOLD_SEC || edge)){ state = "go"; goT = 0; badT = 0; beep(880,.3); setTimeout(()=>beep(1175,.3),150); }
   } else if(state === "go"){
     goT += dt;
-    if(!ev.allOK) { state = "check"; okT = 0; }          // ゲーム中に外れたら止まる（ここでは チェックに もどる）
+    badT = ev.allOK ? 0 : badT + dt;
+    if(badT > .6) { state = "check"; okT = 0; }          // ゲーム中に外れたら止まる（ここでは チェックに もどる）。1コマの見のがしは むし
   }
 }
 
@@ -195,7 +197,6 @@ function draw(){
   }
 }
 
-let fpsLast = 0;
 function loop(ts){
   const dt = Math.min(.1, (ts - lastNow)/1000 || 0); lastNow = ts;
   if(state !== "title" && state !== "loading"){ try{ readPlayers(ts); }catch(e){ console.warn(e); } update(dt); }
@@ -213,7 +214,7 @@ async function begin(){
       W = cv.width = video.videoWidth || 1280; H = cv.height = video.videoHeight || 720;
       await loadModel();
     }
-    state = "check"; okT = 0; $("pLoad").hidden = true;
+    prevBtn = true; state = "check"; okT = 0; $("pLoad").hidden = true;
   }catch(e){
     console.error(e);
     if(video.srcObject){ video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
