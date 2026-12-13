@@ -64,6 +64,8 @@ import { FilesetResolver, PoseLandmarker } from "./lib/vision_bundle.mjs";
 const Q = new URLSearchParams(location.search);
 const FAKE = Q.has("fake");     // テスト用：カメラなし、window.__fake に体の位置を入れる
 const DEBUG = Q.has("debug");
+// 肩はばが画面はばの何割か：ちいさすぎ（とおい）／おおきすぎ（ちかい）の目安
+const SMALL_SHOULDER = 0.08, BIG_SHOULDER = 0.30;
 const GAME_SEC = 60, TARGET_LIFE = 3.0, MAX_TARGETS = 2;
 
 const $ = id => document.getElementById(id);
@@ -142,8 +144,9 @@ let lastT = 0;
 function bodyCenter(){ return { x:(pose.ls.x+pose.rs.x)/2, y:(pose.ls.y+pose.rs.y)/2 }; }
 function shoulderW(){ return dist(pose.ls, pose.rs); }
 const unit = () => U || W*0.3;
-const targetR = () => Math.max(34, unit()*0.2);
-const markerR = () => Math.max(16, unit()*0.1);
+// 遠くても的が小さくなりすぎないよう、画面はばに対する最小サイズをもつ
+const targetR = () => Math.max(W*0.045, unit()*0.2);
+const markerR = () => Math.max(W*0.022, unit()*0.1);
 
 // 的を出す場所：体の横の、腕がとどくはんい（体の真上にはおかない）
 function pickSpot(){
@@ -187,8 +190,15 @@ function update(dt, nowSec){
     if(pose && pose.lw && pose.rw){
       const S = shoulderW(), span = dist(pose.lw, pose.rw);
       const cy = bodyCenter().y;
-      ok = span > 3.2*S && Math.abs(pose.lw.y-cy) < .7*S && Math.abs(pose.rw.y-cy) < .7*S;
+      const sizeOK = S/W >= SMALL_SHOULDER && S/W <= BIG_SHOULDER && span <= W*0.96;
+      if(S/W < SMALL_SHOULDER) $("msg").textContent = "もう すこし ちかづいてね";
+      else if(S/W > BIG_SHOULDER || span > W*0.96) $("msg").textContent = "すこし さがってね";
+      ok = sizeOK && span > 3.2*S && Math.abs(pose.lw.y-cy) < .7*S && Math.abs(pose.rw.y-cy) < .7*S;
       if(ok) calibSpans.push(span);
+    } else if(pose){
+      const S = shoulderW();
+      if(S/W < SMALL_SHOULDER) $("msg").textContent = "もう すこし ちかづいてね";
+      else if(S/W > BIG_SHOULDER) $("msg").textContent = "すこし さがってね";
     }
     if(ok) calibHold += dt; else { calibHold = 0; calibSpans = []; }
     if(calibHold >= 1.0){
