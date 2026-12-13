@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>からだでパンチ 2人用（試作）</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#10131c;overflow:hidden;touch-action:manipulation}
+  body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif;color:#fff}
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  canvas{width:100%;height:100%;object-fit:contain;background:#10131c}
+  #video{position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0}
+  .panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:rgba(10,14,28,.82);z-index:5}
+  .panel[hidden]{display:none}
+  h1{font-size:clamp(26px,5vw,48px);margin:0}
+  p{margin:0;font-size:clamp(15px,2.4vw,24px);line-height:1.6;max-width:760px}
+  small{opacity:.75;font-size:clamp(12px,1.8vw,16px);max-width:680px;line-height:1.6}
+  button{font:inherit;font-weight:bold;font-size:clamp(20px,3.4vw,34px);color:#fff;border:0;border-radius:999px;padding:.55em 1.6em;
+    background:linear-gradient(#ff7aa2,#ff4f81);box-shadow:0 6px 0 #b8325a,0 10px 20px rgba(0,0,0,.4);cursor:pointer}
+  button:active{transform:translateY(4px);box-shadow:0 2px 0 #b8325a}
+  button.mode{display:block;width:min(88vw,520px)}
+  button.mode small{display:block;font-size:.5em;font-weight:normal;opacity:.9;max-width:none}
+  button.m1{background:linear-gradient(#58d6ff,#1fa7e6);box-shadow:0 6px 0 #146e99,0 10px 20px rgba(0,0,0,.4)}
+  button.sub{font-size:clamp(14px,2.2vw,20px);background:#3a4258;box-shadow:0 4px 0 #222838;padding:.45em 1.2em}
+  #hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:10px 18px;pointer-events:none;
+    font-weight:bold;font-size:clamp(20px,4vw,40px);text-shadow:0 2px 6px rgba(0,0,0,.7);z-index:4}
+  #hud[hidden]{display:none}
+  #hL{color:#7fe3ff} #hR{color:#ff9bdc} #hC{color:#ffe066;text-align:center}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1280" height="720"></canvas></div>
+<video id="video" playsinline muted></video>
+<div id="hud" hidden><span id="hL"></span><span id="hC"></span><span id="hR"></span></div>
+
+<div class="panel" id="pTitle">
+  <h1>からだで パンチ 2人用</h1>
+  <p>2〜2.5メートルくらい はなれて、ふたり ならんで たってね。<br>テレビに うつして あそぶよ。</p>
+  <button class="mode" data-kind="coop">ふたりで きょうりょく<small>ふたりの てんすうを あわせる。まんなかの おおきい まとは ふたり いっしょに さわろう！</small></button>
+  <button class="mode m1" data-kind="vs">たいせん<small>じぶんの がわの まとを とって てんすうで しょうぶ</small></button>
+  <small>カメラの えいぞうは この たんまつの なかだけで つかって、どこにも おくらないよ。</small>
+  <small id="err" style="color:#ffb3b3"></small>
+</div>
+<div class="panel" id="pLoad" hidden><p>じゅんび中…（すこし まってね）</p></div>
+<div class="panel" id="pResult" hidden>
+  <h1 id="rTitle">おしまい！</h1>
+  <p id="rMain"></p>
+  <p id="rSub"></p>
+  <button id="bAgain">もういちど</button>
+  <button class="sub" id="bMode">モードを えらびなおす</button>
+</div>
+
+<script type="module">
+import { FilesetResolver, PoseLandmarker } from "./lib/vision_bundle.mjs";
+const Q = new URLSearchParams(location.search);
+const FAKE = Q.has("fake");                  // テスト用：window.__fake2 = [{ls,rs,lw,rw,nose}, ...]
+const $ = id => document.getElementById(id);
+const cv = $("c"), ctx = cv.getContext("2d"), video = $("video");
+let W = 1280, H = 720;
+
+// 立ち位置の条件（肩はばが画面はばの何割か／2人のあいだ／画面のふち）
+const R_MIN = 0.07, R_MAX = 0.22, GAP_MIN = 2.0, EDGE = 0.03, HOLD_SEC = 2.0;
+const GAME_SEC = 60;
+const P = { rU:0.12, minW:0.03, life:2.5 };        // まとの大きさ・時間（1人用の「ちびっこ」と同じ：こどもにも あそびやすい）
+const COLORS = [ { glow:"rgba(80,220,255,.95)", ring:"#58d6ff", txt:"#7fe3ff" }, { glow:"rgba(255,120,220,.95)", ring:"#ff7ad9", txt:"#ff9bdc" } ];
+
+// ---------- 音 ----------
+let ac = null;
+function unlockAudio(){ try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); if(ac.state!=="running") ac.resume(); }catch(e){} }
+function beep(f,d=.12,type="triangle",v=.25,slide=0){ if(!ac||ac.state!=="running")return; const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(); o.type=type;o.frequency.setValueAtTime(f,t); if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d); g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02); }
+
+// ---------- 姿勢 ----------
+let landmarker = null;
+async function loadModel(){
+  const fileset = await FilesetResolver.forVisionTasks("./lib/wasm");
+  for(const delegate of ["GPU","CPU"]){
+    try{
+      landmarker = await PoseLandmarker.createFromOptions(fileset, {
+        baseOptions:{ modelAssetPath:"./model/pose_landmarker_lite.task", delegate }, runningMode:"VIDEO", numPoses:3,
+        minPoseDetectionConfidence:.5, minPosePresenceConfidence:.5, minTrackingConfidence:.5 });
+      return;
+    }catch(e){ console.warn(delegate,e); }
+  }
+  throw new Error("モデルを よみこめなかったよ");
+}
+const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+function toPlayer(lm){
+  const Pt = (i, th) => (lm[i].visibility ?? 1) >= th ? { x:(1-lm[i].x)*W, y:lm[i].y*H } : null;
+  const ls = Pt(11,.5), rs = Pt(12,.5); if(!ls || !rs) return null;
+  return { ls, rs, lw:Pt(15,.3), rw:Pt(16,.3), nose:Pt(0,.3) };
+}
+let players = [], lastVid = -1;
+function readPlayers(now){
+  if(FAKE){ players = (window.__fake2 || []).map(f => ({...f})); }
+  else{
+    if(!landmarker || video.readyState < 2 || video.currentTime === lastVid) return;
+    lastVid = video.currentTime;
+    players = (landmarker.detectForVideo(video, now).landmarks || []).map(toPlayer).filter(Boolean);
+  }
+  for(const p of players){
+    p.c = { x:(p.ls.x+p.rs.x)/2, y:(p.ls.y+p.rs.y)/2 }; p.S = dist(p.ls,p.rs);
+    const pts = [p.ls,p.rs,p.lw,p.rw,p.nose].filter(Boolean), xs = pts.map(q=>q.x), ys = pts.map(q=>q.y);
+    const pad = Math.max(30, p.S*.35);
+    p.box = { x0:Math.min(...xs)-pad, x1:Math.max(...xs)+pad, y0:Math.min(...ys)-pad*1.6, y1:Math.max(...ys)+pad*3 };
+  }
+  if(players.length > 2) players = players.sort((a,b) => b.S - a.S).slice(0,2);     // 大きく写る2人だけ見る
+  players.sort((a,b) => a.c.x - b.c.x);
+}
+
+// ---------- 立ち位置の判定（relaxed=遊んでいる間は、手首が一瞬見えなくても止めない） ----------
+function evaluate(relaxed){
+  const out = { n:players.length, global:"", per:[], allOK:false, gapRatio:null };
+  if(players.length === 0){ out.global = "ふたり うつってね"; return out; }
+  if(players.length === 1) out.global = "もう ひとり うつってね";
+  players.forEach((p,i) => {
+    const m = [], r = p.S / W;
+    if(r > R_MAX) m.push("もう いっぽ さがって"); else if(r < R_MIN) m.push("もう いっぽ ちかづいて");
+    if(!relaxed && (!p.nose || !p.lw || !p.rw)) m.push("あたまと りょうてを ひろげて うつして");
+    const mx = W*EDGE, my = H*EDGE;
+    const pts = [p.nose,p.lw,p.rw,p.ls,p.rs].filter(Boolean);
+    if(pts.some(q => q.x < mx)) m.push("すこし みぎへ");
+    if(pts.some(q => q.x > W-mx)) m.push("すこし ひだりへ");
+    if(pts.some(q => q.y < my || q.y > H-my)) m.push("もう いっぽ さがって");
+    if(players.length === 2){
+      if(i === 0 && p.c.x > W*0.5) m.push("ひだりの じんちへ");
+      if(i === 1 && p.c.x < W*0.5) m.push("みぎの じんちへ");
+    }
+    out.per.push({ msgs:[...new Set(m)] });
+  });
+  if(players.length === 2){
+    const avgS = (players[0].S + players[1].S)/2, gap = players[1].c.x - players[0].c.x;
+    out.gapRatio = gap/avgS;
+    if(gap < GAP_MIN*avgS){ out.per[0].msgs.push("すこし ひだりへ"); out.per[1].msgs.push("すこし みぎへ"); }
+    out.per.forEach(p => p.msgs = [...new Set(p.msgs)]);
+    out.allOK = out.per.every(p => p.msgs.length === 0);
+  }
+  return out;
+}
+
+// ---------- 状態 ----------
+let state = "title", kind = "coop";
+let ev = evaluate(false), okT = 0, badT = 0, goodT = 0, countdownT = 0;
+let U = [0,0], reach = [0,0];        // 腕のながさ（肩の中心から、手をのばしたきょり）
+let timeLeft = GAME_SEC, score = [0,0], combo = [0,0], maxCombo = 0;
+let targets = [], pops = [], parts = [], spawnT = [0,0], centerT = 6, flashT = 0;
+let lastNow = 0, prevBtn = false;
+const gamepadPressed = () => { const gs = navigator.getGamepads ? navigator.getGamepads() : []; for(const g of gs){ if(g && g.buttons.some(b => b.pressed)) return true; } return false; };
+const mult = c => Math.min(8, 1 + Math.floor(c/5));
+const tR = slot => Math.max(W*P.minW, U[slot]*P.rU);
+const markerR = () => Math.max(W*0.02, Math.min(U[0]||W*.2, U[1]||W*.2)*0.09);
+
+// まとを出す：その人の「外がわ」と上下だけ（となりの人の側へは出さない）。体の真上と、いま手のあるところには出さない
+function pickSpot(slot){
+  const p = players[slot]; if(!p) return null;
+  const R = tR(slot), side = slot === 0 ? -1 : 1, u = U[slot];
+  const reachMin = u*0.4, reachMax = u*0.96, bodyHalf = p.S*0.6 + R*0.6;
+  const x0 = slot === 0 ? R : W/2 + R*0.5, x1 = slot === 0 ? W/2 - R*0.5 : W - R;
+  for(let i=0;i<60;i++){
+    const phi = (-85 + Math.random()*150) * Math.PI/180, r = reachMin + Math.random()*(reachMax-reachMin);
+    const x = p.c.x + side*r*Math.cos(phi), y = p.c.y + r*Math.sin(phi);
+    if(Math.abs(x-p.c.x) < bodyHalf) continue;
+    if(x<x0 || x>x1 || y<R || y>H-R) continue;
+    if(targets.some(t => dist(t,{x,y}) < R*3)) continue;
+    if([p.lw,p.rw].some(h => h && dist(h,{x,y}) < u*0.5)) continue;
+    return { x, y };
+  }
+  return null;
+}
+function spawn(slot, ph){
+  const pt = pickSpot(slot); if(!pt) return;
+  targets.push({ slot, x:pt.x, y:pt.y, age:0, r:tR(slot), life:P.life*[1.2,1,0.85][ph], big:false, hit:false });
+}
+// きょうりょく：まんなかの大きい まと（ふたりが同時に さわらないと われない）
+function spawnBig(){
+  if(players.length < 2) return false;
+  const a = players[0], b = players[1], half = (b.c.x - a.c.x)/2;
+  const r = Math.max(W*0.055, Math.min(U[0],U[1])*0.2, half*0.55), uMin = Math.min(U[0],U[1]);
+  if(half > uMin*0.95 + r*0.8) return false;                          // どちらかの手が とどかないほど はなれている時は出さない
+  const x = (a.c.x+b.c.x)/2, y = (a.c.y+b.c.y)/2 - uMin*0.1;
+  targets.push({ slot:-1, x, y, age:0, r, life:5, big:true, t0:-9, t1:-9, hit:false });
+  return true;
+}
+function burst(x,y,r,cols){ for(let i=0;i<16;i++){ const a = Math.random()*Math.PI*2, v = W*(0.18+Math.random()*0.35); parts.push({ x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-W*0.1,life:.55,age:0,s:r*(0.12+Math.random()*0.12),c:cols[i%cols.length] }); } }
+
+function toCheck(){ state = "check"; okT = 0; reach = [0,0]; $("hud").hidden = true; $("pResult").hidden = true; }
+function startGame(){
+  timeLeft = GAME_SEC; score = [0,0]; combo = [0,0]; maxCombo = 0; targets = []; pops = []; parts = []; spawnT = [0.5,1.0]; centerT = 7; flashT = 0; badT = 0;
+  state = "play"; $("hud").hidden = false;
+}
+function endGame(){
+  state = "result"; $("hud").hidden = true; targets = []; pops = []; parts = [];
+  let title = "おしまい！", main = "", sub = "";
+  if(kind === "coop"){
+    const total = score[0]+score[1], rk = total >= 6000 ? "S" : total >= 4500 ? "A" : total >= 2500 ? "B" : "C";     // 仮のしきい値
+    let best = 0, nb = false; try{ best = +localStorage.getItem("duo.best.coop")||0; if(total > best){ best = total; nb = true; localStorage.setItem("duo.best.coop", String(total)); } }catch(e){}
+    main = `ふたりで ${total}点！　ランク ${rk}`; sub = nb ? "ふたりの ベスト こうしん！" : `ふたりの ベスト ${best}点`;
+  } else {
+    title = score[0] === score[1] ? "ひきわけ！" : score[0] > score[1] ? "ひだりの かち！" : "みぎの かち！";
+    main = `ひだり ${score[0]}点　 みぎ ${score[1]}点`;
+  }
+  $("rTitle").textContent = title; $("rMain").textContent = main; $("rSub").textContent = sub; $("pResult").hidden = false;
+  beep(523,.15); setTimeout(()=>beep(784,.25),160);
+}
+
+// ---------- 更新 ----------
+function update(dt, nowSec){
+  const btn = gamepadPressed(), edge = btn && !prevBtn; prevBtn = btn;
+  if(state === "check"){
+    ev = evaluate(false);
+    if(ev.allOK){
+      okT += dt;
+      players.forEach((p,i) => { for(const h of [p.lw,p.rw]) if(h) reach[i] = Math.max(reach[i], dist(h,p.c)); });   // 手をひろげた長さを はかる
+    } else { okT = 0; reach = [0,0]; }
+    if(ev.allOK && (okT >= HOLD_SEC || edge)){
+      U = players.map((p,i) => Math.min(p.S*2.9, Math.max(p.S*1.8, reach[i] || p.S*2.3)));
+      state = "countdown"; countdownT = 3; beep(660,.15);
+    }
+  } else if(state === "countdown"){
+    ev = evaluate(true);
+    if(!ev.allOK){ toCheck(); return; }
+    const b = Math.ceil(countdownT); countdownT -= dt; if(Math.ceil(countdownT) !== b && countdownT > 0) beep(440,.1);
+    if(countdownT <= 0){ beep(880,.25); startGame(); }
+  } else if(state === "paused"){
+    ev = evaluate(true); goodT = ev.allOK ? goodT + dt : 0;
+    if(goodT > 1.0) state = "play";
+  } else if(state === "play"){
+    ev = evaluate(true); badT = ev.allOK ? 0 : badT + dt;
+    if(badT > .6){ state = "paused"; goodT = 0; beep(300,.3,"sawtooth",.3); return; }     // だれかが 枠から外れたら 一時ていし
+    if(players.length < 2) return;        // 1人しか見えない一瞬（0.6秒をこえたら 一時ていし）
+    for(const i of [0,1]){ U[i] = U[i] || players[i].S*2.3; }
+    timeLeft -= dt; flashT = Math.max(0, flashT-dt);
+    if(timeLeft <= 0){ timeLeft = 0; endGame(); return; }
+    const el = GAME_SEC - timeLeft, ph = el < 20 ? 0 : el < 40 ? 1 : 2, interval = [1.3,0.95,0.6][ph];
+    for(const t of targets) t.age += dt;
+    for(const slot of [0,1]){
+      spawnT[slot] -= dt;
+      const own = targets.filter(t => !t.big && t.slot === slot).length, maxOwn = ph === 0 ? 1 : 2;
+      if(own < (kind === "coop" ? Math.max(1, maxOwn-0) : maxOwn) && spawnT[slot] <= 0){ spawn(slot, ph); spawnT[slot] = interval*(0.8+Math.random()*0.4)*(kind === "coop" ? 1.1 : 1); }
+    }
+    if(kind === "coop"){ centerT -= dt; if(centerT <= 0 && !targets.some(t => t.big)){ if(spawnBig()) centerT = 9 + Math.random()*3; else centerT = 2; } }
+    // 当たり
+    const handsOf = i => [players[i].lw, players[i].rw].filter(Boolean), mr = markerR()*0.35;
+    for(const t of targets){
+      if(t.big){
+        const in0 = handsOf(0).some(h => dist(h,t) < t.r+mr), in1 = handsOf(1).some(h => dist(h,t) < t.r+mr);
+        if(in0) t.t0 = nowSec; if(in1) t.t1 = nowSec;
+        t.l = in0; t.r_ = in1;
+        if(nowSec - t.t0 < .3 && nowSec - t.t1 < .3){        // ふたり同時
+          t.hit = true; const pts = 500; score[0] += pts/2; score[1] += pts/2; combo[0]++; combo[1]++;
+          pops.push({ x:t.x, y:t.y, r:t.r, age:0, text:`+${pts}！` }); burst(t.x,t.y,t.r,["#ffd23f","#ff4f5e","#fff","#58d6ff","#ff7ad9"]);
+          [523,659,784,1047].forEach((f,k)=>setTimeout(()=>beep(f,.15,"square",.18),k*70));
+        }
+        continue;
+      }
+      const owners = kind === "coop" ? [0,1] : [t.slot];
+      if(!owners.some(i => handsOf(i).some(h => dist(h,t) < t.r + mr))) continue;
+      t.hit = true;
+      const who = kind === "coop" ? 0 : t.slot, ci = kind === "coop" ? 0 : t.slot;
+      combo[ci]++; maxCombo = Math.max(maxCombo, combo[ci]);
+      const bonus = Math.round(50*Math.max(0, 1 - t.age/(t.life*.5))), pts = (100+bonus)*mult(combo[ci]);
+      score[kind === "coop" ? 0 : t.slot] += pts;
+      pops.push({ x:t.x, y:t.y, r:t.r, age:0, text:`+${pts}`, slot:t.slot }); burst(t.x,t.y,t.r,["#ff4f5e","#ffffff","#ffd23f"]);
+      beep(600 + Math.min(combo[ci],20)*18, .12, "triangle", .3, 1.6);
+    }
+    targets = targets.filter(t => !t.hit && t.age < t.life);
+  }
+  for(const p of pops) p.age += dt; pops = pops.filter(p => p.age < .6);
+  for(const q of parts){ q.age += dt; q.x += q.vx*dt; q.y += q.vy*dt; q.vy += W*0.9*dt; } parts = parts.filter(q => q.age < q.life);
+  // 点数の表示
+  if(kind === "coop"){ $("hL").textContent = ""; $("hR").textContent = ""; $("hC").textContent = `${Math.round(score[0]+score[1])}点　${Math.ceil(timeLeft)}`; }
+  else { $("hL").textContent = `${Math.round(score[0])}点`; $("hR").textContent = `${Math.round(score[1])}点`; $("hC").textContent = Math.ceil(timeLeft); }
+}
+
+// ---------- 描画 ----------
+function glow(x,y,r,color){ const g = ctx.createRadialGradient(x,y,r*.1,x,y,r*1.9); g.addColorStop(0,color); g.addColorStop(.45,color); g.addColorStop(1,"rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x,y,r*1.9,0,7); ctx.fill(); }
+function drawFrames(){
+  ev.per.forEach((pp,i) => {
+    const p = players[i]; if(!p) return; const ok = pp.msgs.length === 0, b = p.box, col = ok ? "#33e07a" : "#ff4b4b";
+    ctx.strokeStyle = col; ctx.lineWidth = 8; ctx.strokeRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);
+    ctx.fillStyle = ok ? "rgba(51,224,122,.12)" : "rgba(255,75,75,.12)"; ctx.fillRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);
+    const lines = ok ? ["OK！"] : pp.msgs.slice(0,3);
+    ctx.font = `bold ${H*.05}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const cx = players.length === 2 ? (i === 0 ? W*.25 : W*.75) : (b.x0+b.x1)/2, y0 = Math.min(H*.84, Math.max(H*.2, b.y1 - lines.length*H*.06));
+    lines.forEach((t,k) => { ctx.lineWidth = 8; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.strokeText(t,cx,y0+k*H*.06); ctx.fillStyle = ok ? "#7dffb0" : "#ffdada"; ctx.fillText(t,cx,y0+k*H*.06); });
+    ctx.textBaseline = "alphabetic";
+  });
+}
+function bigText(t, y, size, color){ ctx.textAlign = "center"; ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 12; ctx.fillStyle = color || "#fff"; ctx.font = `bold ${H*size}px sans-serif`; ctx.fillText(t, W/2, H*y); ctx.shadowBlur = 0; }
+function draw(nowSec){
+  ctx.clearRect(0,0,W,H);
+  if(!FAKE && video.readyState >= 2){ ctx.save(); ctx.translate(W,0); ctx.scale(-1,1); ctx.drawImage(video,0,0,W,H); ctx.restore(); ctx.fillStyle = "rgba(8,12,30,.4)"; ctx.fillRect(0,0,W,H); }
+  else { ctx.fillStyle = "#1b2238"; ctx.fillRect(0,0,W,H); }
+  ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.setLineDash([16,14]); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(W/2,0); ctx.lineTo(W/2,H); ctx.stroke(); ctx.setLineDash([]);
+  if(state === "check" || state === "paused"){
+    ctx.font = `bold ${H*.04}px sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = "rgba(255,255,255,.55)";
+    ctx.fillText("ひだりの じんち", W*.25, H*.06); ctx.fillText("みぎの じんち", W*.75, H*.06);
+    drawFrames();
+    if(state === "check"){
+      if(ev.global) bigText(ev.global, .5, .075);
+      else if(ev.allOK) bigText(`りょうてを ひろげて そのまま… ${Math.max(0,HOLD_SEC-okT).toFixed(1)}`, .5, .06, "#7dffb0");
+      ctx.font = `${H*.03}px monospace`; ctx.textAlign = "left"; ctx.fillStyle = "rgba(255,255,255,.85)";
+      if(ev.gapRatio != null) ctx.fillText(`2人の あいだ かたはばの ${ev.gapRatio.toFixed(1)}倍（${GAP_MIN}倍いじょうで OK）`, 14, H*.95);
+    } else { ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(0,H*.38,W,H*.2); bigText("いちじ ていし", .5, .09, "#ffe066"); bigText("わくに はいると つづきから はじまるよ", .56, .04); }
+  }
+  if(state === "play" || state === "countdown" || state === "paused"){
+    for(const t of targets){
+      const age = t.age, left = t.life - age, k = Math.max(0, Math.min(1, age/.15)), r = t.r*k*(1+Math.sin(age*8)*.04);
+      if(t.big){
+        glow(t.x,t.y,r,"rgba(255,215,60,.6)");
+        ctx.fillStyle = "#ffcf33"; ctx.beginPath(); ctx.arc(t.x,t.y,r,0,7); ctx.fill();
+        ctx.fillStyle = t.l ? "#58d6ff" : "#fff3c4"; ctx.beginPath(); ctx.arc(t.x,t.y,r*.8,Math.PI/2,Math.PI*1.5); ctx.fill();      // 左がわ：ひだりの人がさわると ひかる
+        ctx.fillStyle = t.r_ ? "#ff7ad9" : "#fff3c4"; ctx.beginPath(); ctx.arc(t.x,t.y,r*.8,-Math.PI/2,Math.PI/2); ctx.fill();    // 右がわ
+        ctx.fillStyle = "#b07a00"; ctx.font = `bold ${r*.42}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("ふたりで！", t.x, t.y); ctx.textBaseline = "alphabetic";
+      } else {
+        const ring = kind === "vs" ? COLORS[t.slot].ring : "#ffffff";
+        glow(t.x,t.y,r, kind === "vs" ? (t.slot === 0 ? "rgba(80,220,255,.5)" : "rgba(255,120,220,.5)") : "rgba(255,214,90,.55)");
+        ctx.fillStyle = "#ff4f5e"; ctx.beginPath(); ctx.arc(t.x,t.y,r,0,7); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(t.x,t.y,r*.68,0,7); ctx.fill();
+        ctx.fillStyle = "#ff4f5e"; ctx.beginPath(); ctx.arc(t.x,t.y,r*.38,0,7); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(t.x,t.y,r*.14,0,7); ctx.fill();
+        ctx.strokeStyle = left < 1 ? "#ffe066" : ring; ctx.lineWidth = 6;
+      }
+      if(t.big) ctx.strokeStyle = left < 1.5 ? "#ff6a3d" : "#fff", ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.arc(t.x,t.y,r*1.18,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,left/t.life)); ctx.stroke();
+    }
+    for(const q of parts){ ctx.globalAlpha = 1 - q.age/q.life; ctx.fillStyle = q.c; ctx.save(); ctx.translate(q.x,q.y); ctx.rotate(q.age*9); ctx.fillRect(-q.s/2,-q.s/2,q.s,q.s); ctx.restore(); }
+    ctx.globalAlpha = 1;
+    for(const p of pops){ const a = p.age/.6; ctx.fillStyle = `rgba(255,255,255,${1-a})`; ctx.font = `bold ${Math.round(Math.max(p.r*.9,W*.03))}px sans-serif`; ctx.textAlign = "center";
+      ctx.strokeStyle = `rgba(0,0,0,${.5*(1-a)})`; ctx.lineWidth = 5; const ty = p.y - p.r*(1+a*1.4); ctx.strokeText(p.text,p.x,ty); ctx.fillText(p.text,p.x,ty); }
+  }
+  // 手の光る印（ひとりごとに 色をかえる）
+  players.forEach((p,i) => { for(const h of [p.lw,p.rw]){ if(!h) continue; const r = Math.max(W*.02, (U[i]||W*.2)*.09); glow(h.x,h.y,r,COLORS[i].glow); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(h.x,h.y,r*.45,0,7); ctx.fill(); } });
+  if(state === "countdown"){ bigText(String(Math.max(1,Math.ceil(countdownT))), .55, .35); }
+}
+
+let loopLast = 0;
+function loop(ts){
+  const dt = Math.min(.1, (ts - loopLast)/1000 || 0); loopLast = ts;
+  if(state !== "title" && state !== "loading"){ try{ readPlayers(ts); }catch(e){ console.warn(e); } if(state !== "result") update(dt, ts/1000); }
+  draw(ts/1000); requestAnimationFrame(loop);
+}
+
+// ---------- はじまり ----------
+async function begin(k){
+  kind = k; unlockAudio(); $("err").textContent = "";
+  state = "loading"; $("pTitle").hidden = true; $("pLoad").hidden = false;
+  try{
+    const live = !FAKE && landmarker && video.srcObject && video.srcObject.getTracks().some(t => t.readyState === "live");
+    if(!FAKE && !live){
+      if(video.srcObject){ video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
+      const stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:"user", width:{ideal:1280}, height:{ideal:720} }, audio:false });
+      video.srcObject = stream; await video.play();
+      await new Promise(r => video.readyState>=2 ? r() : video.addEventListener("loadeddata", r, {once:true}));
+      W = cv.width = video.videoWidth || 1280; H = cv.height = video.videoHeight || 720;
+      await loadModel();
+    }
+    prevBtn = true; toCheck(); $("pLoad").hidden = true;
+  }catch(e){
+    console.error(e);
+    if(video.srcObject){ video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; } landmarker = null;
+    state = "title"; $("pLoad").hidden = true; $("pTitle").hidden = false;
+    $("err").textContent = (e && e.name === "NotAllowedError") ? "カメラが つかえないよ。せっていで ゆるして、もういちど おしてね。" : `うまく はじまらなかったよ（${e && e.message ? e.message : e}）`;
+  }
+}
+document.querySelectorAll("button.mode").forEach(b => b.addEventListener("click", () => begin(b.dataset.kind)));
+$("bAgain").addEventListener("click", () => { unlockAudio(); toCheck(); });
+$("bMode").addEventListener("click", () => { $("pResult").hidden = true; state = "title"; $("pTitle").hidden = false; });
+window.__duo = { get state(){return state}, get kind(){return kind}, get score(){return score}, get targets(){return targets}, get U(){return U}, setTime(t){ timeLeft = t; } };
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
