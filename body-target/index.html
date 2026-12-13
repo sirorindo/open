@@ -66,7 +66,7 @@ const FAKE = Q.has("fake");     // テスト用：カメラなし、window.__fak
 const DEBUG = Q.has("debug");
 // 肩はばが画面はばの何割か：ちいさすぎ（とおい）／おおきすぎ（ちかい）の目安
 const SMALL_SHOULDER = 0.08, BIG_SHOULDER = 0.30;
-const GAME_SEC = 60, TARGET_LIFE = 3.0, MAX_TARGETS = 2;
+const GAME_SEC = 60, TARGET_LIFE = 2.5, MAX_TARGETS = 2;
 
 const $ = id => document.getElementById(id);
 const cv = $("c"), ctx = cv.getContext("2d");
@@ -145,22 +145,24 @@ function bodyCenter(){ return { x:(pose.ls.x+pose.rs.x)/2, y:(pose.ls.y+pose.rs.
 function shoulderW(){ return dist(pose.ls, pose.rs); }
 const unit = () => U || W*0.3;
 // 遠くても的が小さくなりすぎないよう、画面はばに対する最小サイズをもつ
-const targetR = () => Math.max(W*0.045, unit()*0.2);
-const markerR = () => Math.max(W*0.022, unit()*0.1);
+const targetR = () => Math.max(W*0.03, unit()*0.12);
+const markerR = () => Math.max(W*0.02, unit()*0.09);
 
 // 的を出す場所：体の横の、腕がとどくはんい（体の真上にはおかない）
 function pickSpot(){
   const c = bodyCenter(), S = shoulderW(), R = targetR();
-  const reachMin = unit()*0.55, reachMax = unit()*0.88;
-  const bodyHalf = S*0.6 + R*0.8;   // どう体のはば＋的の はんぶん
+  const reachMin = unit()*0.4, reachMax = unit()*0.96;
+  const bodyHalf = S*0.6 + R*0.6;   // どう体のはば＋的の はんぶん
   for(let i=0;i<60;i++){
     const side = Math.random()<.5 ? -1 : 1;
-    const phi = (-65 + Math.random()*105) * Math.PI/180;   // うえ -65° 〜 した 40°
+    const phi = (-85 + Math.random()*150) * Math.PI/180;   // うえ -85° 〜 した 65°
     const r = reachMin + Math.random()*(reachMax-reachMin);
     const x = c.x + side*r*Math.cos(phi), y = c.y + r*Math.sin(phi);
     if(Math.abs(x-c.x) < bodyHalf) continue;
     if(x<R || x>W-R || y<R || y>H-R) continue;
-    if(targets.some(t => dist(t,{x,y}) < R*2.6)) continue;
+    if(targets.some(t => dist(t,{x,y}) < R*3)) continue;
+    // いま手のあるところには出さない（手をひろげたままでは とれない）
+    if([pose.lw, pose.rw].some(h => h && dist(h,{x,y}) < unit()*0.5)) continue;
     return { x, y };
   }
   return null;
@@ -235,7 +237,7 @@ function update(dt, nowSec){
     // 当たり：光る印が的にかさなる（すこし甘め）
     const hands = [pose.lw, pose.rw].filter(Boolean);
     for(const t of targets){
-      if(hands.some(h => dist(h,t) < t.r + markerR()*0.6)){
+      if(hands.some(h => dist(h,t) < t.r + markerR()*0.35)){
         t.hit = true; score += 100;
         pops.push({ x:t.x, y:t.y, r:t.r, age:0 }); beep(740,.12,"triangle",.3,1.6);
       }
