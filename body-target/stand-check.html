@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>たちいち チェック（2人用・試作）</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#10131c;overflow:hidden;touch-action:manipulation}
+  body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif;color:#fff}
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  canvas{width:100%;height:100%;object-fit:contain;background:#10131c}
+  #video{position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0}
+  .panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;background:rgba(10,14,28,.82);z-index:5}
+  .panel[hidden]{display:none}
+  h1{font-size:clamp(26px,5vw,48px);margin:0}
+  p{margin:0;font-size:clamp(15px,2.4vw,24px);line-height:1.6;max-width:760px}
+  small{opacity:.75;font-size:clamp(12px,1.8vw,16px);max-width:680px;line-height:1.6}
+  button{font:inherit;font-weight:bold;font-size:clamp(20px,3.4vw,34px);color:#fff;border:0;border-radius:999px;padding:.55em 1.6em;
+    background:linear-gradient(#ff7aa2,#ff4f81);box-shadow:0 6px 0 #b8325a,0 10px 20px rgba(0,0,0,.4);cursor:pointer}
+  button:active{transform:translateY(4px);box-shadow:0 2px 0 #b8325a}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1280" height="720"></canvas></div>
+<video id="video" playsinline muted></video>
+<div class="panel" id="pTitle">
+  <h1>たちいち チェック（2人用）</h1>
+  <p>2人で いっしょに あそぶ ための じゅんびの がめん。<br>ふたりが ならんで りょうてを ひろげて たってね。<br>みどりの わく が 2つ そろえば OK！</p>
+  <button id="bStart">はじめる</button>
+  <small>カメラの えいぞうは この たんまつの なかだけで つかって、どこにも おくらないよ。DualShock 4 などの ボタンを おしても スタート できるよ。</small>
+  <small id="err" style="color:#ffb3b3"></small>
+</div>
+<div class="panel" id="pLoad" hidden><p>じゅんび中…（すこし まってね）</p></div>
+
+<script type="module">
+import { FilesetResolver, PoseLandmarker } from "./lib/vision_bundle.mjs";
+const Q = new URLSearchParams(location.search);
+const FAKE = Q.has("fake");                  // テスト用：window.__fake2 = [{ls,rs,lw,rw,nose}, ...]
+const $ = id => document.getElementById(id);
+const cv = $("c"), ctx = cv.getContext("2d"), video = $("video");
+let W = 1280, H = 720;
+
+// 条件のしきい値（肩はばが画面はばの何割か／2人のあいだ／画面のふち）
+const R_MIN = 0.07, R_MAX = 0.22, GAP_MIN = 2.0, EDGE = 0.03, HOLD_SEC = 2.0;
+
+let ac = null;
+function unlockAudio(){ try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); if(ac.state!=="running") ac.resume(); }catch(e){} }
+function beep(f,d=.12,type="triangle",v=.25){ if(!ac||ac.state!=="running")return; const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(); o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02); }
+
+let landmarker = null;
+async function loadModel(){
+  const fileset = await FilesetResolver.forVisionTasks("./lib/wasm");
+  for(const delegate of ["GPU","CPU"]){
+    try{
+      landmarker = await PoseLandmarker.createFromOptions(fileset, {
+        baseOptions:{ modelAssetPath:"./model/pose_landmarker_lite.task", delegate }, runningMode:"VIDEO", numPoses:3,
+        minPoseDetectionConfidence:.5, minPosePresenceConfidence:.5, minTrackingConfidence:.5 });
+      return;
+    }catch(e){ console.warn(delegate,e); }
+  }
+  throw new Error("モデルを よみこめなかったよ");
+}
+
+const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+// 1人ぶんの姿勢（鏡のように左右反転）。肩が見えなければ null
+function toPlayer(lm){
+  const P = (i, th) => (lm[i].visibility ?? 1) >= th ? { x:(1-lm[i].x)*W, y:lm[i].y*H } : null;
+  const ls = P(11,.5), rs = P(12,.5); if(!ls || !rs) return null;
+  return { ls, rs, lw:P(15,.3), rw:P(16,.3), nose:P(0,.3) };
+}
+let players = [];       // 左から右の順
+let lastVid = -1;
+function readPlayers(now){
+  if(FAKE){ players = (window.__fake2 || []).map(f => ({...f})); }
+  else{
+    if(!landmarker || video.readyState < 2 || video.currentTime === lastVid) return;
+    lastVid = video.currentTime;
+    const r = landmarker.detectForVideo(video, now);
+    players = (r.landmarks || []).map(toPlayer).filter(Boolean);
+  }
+  for(const p of players){
+    p.c = { x:(p.ls.x+p.rs.x)/2, y:(p.ls.y+p.rs.y)/2 }; p.S = dist(p.ls,p.rs);
+    const pts = [p.ls,p.rs,p.lw,p.rw,p.nose].filter(Boolean);
+    const xs = pts.map(q=>q.x), ys = pts.map(q=>q.y);
+    const padX = Math.max(30, p.S*.35), padY = Math.max(30, p.S*.35);
+    p.box = { x0:Math.min(...xs)-padX, x1:Math.max(...xs)+padX, y0:Math.min(...ys)-padY*1.6, y1:Math.max(...ys)+padY*3 };
+  }
+  players.sort((a,b) => a.c.x - b.c.x);
+}
+
+// ---- 判定：人数／左右の陣地に1人ずつ／距離／頭と両手が画面内／2人の間隔
+function evaluate(){
+  const out = { n:players.length, global:"", per:[], allOK:false, gapRatio:null };
+  if(players.length === 0){ out.global = "ふたり うつってね"; return out; }
+  if(players.length === 1){ out.global = "もう ひとり うつってね"; }
+  if(players.length >= 3){ out.global = "ふたりだけに なってね"; }
+  const list = players.slice(0,3);
+  list.forEach((p,i) => {
+    const m = [];
+    const r = p.S / W;
+    if(r > R_MAX) m.push("もう いっぽ さがって");
+    else if(r < R_MIN) m.push("もう いっぽ ちかづいて");
+    if(!p.nose || !p.lw || !p.rw) m.push("あたまと りょうてを ひろげて うつして");
+    const mx = W*EDGE, my = H*EDGE;
+    const pts = [p.nose,p.lw,p.rw,p.ls,p.rs].filter(Boolean);
+    if(pts.some(q => q.x < mx)) m.push("すこし みぎへ");
+    if(pts.some(q => q.x > W-mx)) m.push("すこし ひだりへ");
+    if(pts.some(q => q.y < my || q.y > H-my)) m.push("もう いっぽ さがって");
+    if(list.length === 2){
+      if(i === 0 && p.c.x > W*0.5) m.push("ひだりの じんちへ");
+      if(i === 1 && p.c.x < W*0.5) m.push("みぎの じんちへ");
+    }
+    out.per.push({ msgs:[...new Set(m)] });
+  });
+  if(list.length === 2){
+    const avgS = (list[0].S + list[1].S)/2, gap = list[1].c.x - list[0].c.x;
+    out.gapRatio = gap/avgS;
+    if(gap < GAP_MIN*avgS){ out.per[0].msgs.push("すこし ひだりへ"); out.per[1].msgs.push("すこし みぎへ"); }
+    out.per.forEach(p => p.msgs = [...new Set(p.msgs)]);
+    out.allOK = out.per.every(p => p.msgs.length === 0);
+    if(out.allOK) out.global = "";
+  }
+  return out;
+}
+
+// ---- 状態
+let state = "title", okT = 0, goT = 0, ev = evaluate(), lastNow = 0, prevBtn = false;
+function gamepadPressed(){
+  const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+  for(const g of gps){ if(g && g.buttons.some(b => b.pressed)) return true; }
+  return false;
+}
+function update(dt){
+  ev = evaluate();
+  const btn = gamepadPressed(), edge = btn && !prevBtn; prevBtn = btn;
+  if(state === "check"){
+    if(ev.allOK){ okT += dt; } else okT = 0;    // 崩れたら数え直し
+    if(ev.allOK && (okT >= HOLD_SEC || edge)){ state = "go"; goT = 0; beep(880,.3); setTimeout(()=>beep(1175,.3),150); }
+  } else if(state === "go"){
+    goT += dt;
+    if(!ev.allOK) { state = "check"; okT = 0; }          // ゲーム中に外れたら止まる（ここでは チェックに もどる）
+  }
+}
+
+// ---- 描画
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  if(!FAKE && video.readyState >= 2){
+    ctx.save(); ctx.translate(W,0); ctx.scale(-1,1); ctx.drawImage(video,0,0,W,H); ctx.restore();
+    ctx.fillStyle = "rgba(8,12,30,.4)"; ctx.fillRect(0,0,W,H);
+  } else { ctx.fillStyle = "#1b2238"; ctx.fillRect(0,0,W,H); }
+  // 左右の陣地のさかいめ
+  ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.setLineDash([16,14]); ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(W/2,0); ctx.lineTo(W/2,H); ctx.stroke(); ctx.setLineDash([]);
+  ctx.font = `bold ${H*.04}px sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = "rgba(255,255,255,.55)";
+  ctx.fillText("ひだりの じんち", W*.25, H*.06); ctx.fillText("みぎの じんち", W*.75, H*.06);
+
+  if(state === "check" || state === "go"){
+    const list2Count = players.length;
+    ev.per.forEach((pp,i) => {
+      const p = players[i]; if(!p) return; const ok = pp.msgs.length === 0;
+      const b = p.box, col = ok ? "#33e07a" : "#ff4b4b";
+      ctx.strokeStyle = col; ctx.lineWidth = 8; ctx.strokeRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);
+      ctx.fillStyle = ok ? "rgba(51,224,122,.12)" : "rgba(255,75,75,.12)"; ctx.fillRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);
+      for(const q of [p.lw,p.rw]){ if(!q) continue; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(q.x,q.y,H*.025,0,7); ctx.fill(); }
+      // 文字（枠のなかの 下のほうに）
+      const lines = ok ? ["OK！"] : pp.msgs.slice(0,3);
+      ctx.font = `bold ${H*.05}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      const cx = list2Count === 2 ? (i === 0 ? W*.25 : W*.75) : Math.max(W*.12, Math.min(W*.88, (b.x0+b.x1)/2)), y0 = Math.min(H*.84, Math.max(H*.2, b.y1 - lines.length*H*.06));
+      lines.forEach((t,k) => {
+        ctx.lineWidth = 8; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.strokeText(t, cx, y0 + k*H*.06);
+        ctx.fillStyle = ok ? "#7dffb0" : "#ffdada"; ctx.fillText(t, cx, y0 + k*H*.06);
+      });
+      ctx.textBaseline = "alphabetic";
+    });
+    // まんなかの メッセージ
+    ctx.textAlign = "center"; ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 12; ctx.fillStyle = "#fff";
+    if(state === "check"){
+      ctx.font = `bold ${H*.075}px sans-serif`;
+      if(ev.global) ctx.fillText(ev.global, W/2, H*.5);
+      else if(ev.allOK){ ctx.fillStyle = "#7dffb0"; ctx.fillText(`そのまま… ${Math.max(0, HOLD_SEC-okT).toFixed(1)}`, W/2, H*.5); }
+    } else {
+      ctx.font = `bold ${H*.2}px sans-serif`; ctx.fillStyle = "#ffe066"; ctx.fillText("スタート！", W/2, H*.5);
+      ctx.font = `bold ${H*.04}px sans-serif`; ctx.fillStyle = "#fff"; ctx.fillText("（ここから 2人の ゲームが はじまる よていです）", W/2, H*.6);
+    }
+    ctx.shadowBlur = 0;
+    // 数字（スペースをたしかめる用）
+    ctx.font = `${H*.03}px monospace`; ctx.textAlign = "left"; ctx.fillStyle = "rgba(255,255,255,.85)";
+    const lines = players.slice(0,3).map((p,i) => `${i+1}人目 かたはば ${(p.S/W*100).toFixed(0)}%（OKは ${Math.round(R_MIN*100)}〜${Math.round(R_MAX*100)}%）`);
+    if(ev.gapRatio != null) lines.push(`2人の あいだ かたはばの ${ev.gapRatio.toFixed(1)}倍（${GAP_MIN}倍いじょうで OK）`);
+    lines.forEach((t,k) => ctx.fillText(t, 14, H*.93 - (lines.length-1-k)*H*.04));
+  }
+}
+
+let fpsLast = 0;
+function loop(ts){
+  const dt = Math.min(.1, (ts - lastNow)/1000 || 0); lastNow = ts;
+  if(state !== "title" && state !== "loading"){ try{ readPlayers(ts); }catch(e){ console.warn(e); } update(dt); }
+  draw(); requestAnimationFrame(loop);
+}
+
+async function begin(){
+  unlockAudio(); $("err").textContent = "";
+  state = "loading"; $("pTitle").hidden = true; $("pLoad").hidden = false;
+  try{
+    if(!FAKE){
+      const stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:"user", width:{ideal:1280}, height:{ideal:720} }, audio:false });
+      video.srcObject = stream; await video.play();
+      await new Promise(r => video.readyState>=2 ? r() : video.addEventListener("loadeddata", r, {once:true}));
+      W = cv.width = video.videoWidth || 1280; H = cv.height = video.videoHeight || 720;
+      await loadModel();
+    }
+    state = "check"; okT = 0; $("pLoad").hidden = true;
+  }catch(e){
+    console.error(e);
+    if(video.srcObject){ video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
+    state = "title"; $("pLoad").hidden = true; $("pTitle").hidden = false;
+    $("err").textContent = (e && e.name === "NotAllowedError") ? "カメラが つかえないよ。せっていで ゆるして、もういちど おしてね。" : `うまく はじまらなかったよ（${e && e.message ? e.message : e}）`;
+  }
+}
+$("bStart").addEventListener("click", begin);
+window.__check = { get state(){return state}, get ev(){return ev}, get okT(){return okT} };
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
