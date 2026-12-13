@@ -32,7 +32,7 @@
   button.mode small{display:block;font-size:.5em;font-weight:normal;opacity:.9;max-width:none}
   button.m1{background:linear-gradient(#ffd24d,#ffb000);box-shadow:0 6px 0 #a87500,0 10px 20px rgba(0,0,0,.4)}
   button.m2{background:linear-gradient(#58d6ff,#1fa7e6);box-shadow:0 6px 0 #146e99,0 10px 20px rgba(0,0,0,.4)}
-  button.m3{background:linear-gradient(#ff7aa2,#ff4f81)}
+  button.m3{background:linear-gradient(#ff7aa2,#ff4f81);box-shadow:0 6px 0 #b8325a,0 10px 20px rgba(0,0,0,.4)}
   #hCombo{font-size:.8em;color:#ffe066}
   #fps{position:fixed;right:6px;bottom:4px;font:12px monospace;opacity:.7;z-index:6}
 </style>
@@ -191,6 +191,7 @@ let countdownT = 0, lostT = 0;
 let timeLeft = GAME_SEC, score = 0;
 let targets = [], pops = [], parts = [], spawnT = 0;
 let combo = 0, maxCombo = 0, flashT = 0, lvFlash = 0;
+let ratioS = null, outT = 0, outKind = null;
 let S0 = null, alarm = null, alarmT = 0, calibWs = [];   // S0=測定したときの肩はば（きじゅん）
 let lastT = 0;
 
@@ -237,7 +238,7 @@ function burst(x, y, r, colors){
 }
 
 function startGame(){
-  score = 0; timeLeft = GAME_SEC; targets = []; pops = []; parts = []; spawnT = 0; combo = 0; maxCombo = 0; flashT = 0; lvFlash = 0; alarm = null;
+  score = 0; timeLeft = GAME_SEC; targets = []; pops = []; parts = []; spawnT = 0; combo = 0; maxCombo = 0; flashT = 0; lvFlash = 0; alarm = null; ratioS = null; outT = 0; outKind = null;
   state = "play"; $("hud").hidden = false; $("calibBtns").hidden = true; bgmStart();
 }
 function backToCalib(){
@@ -299,11 +300,17 @@ function update(dt, nowSec){
     }
     lostT = 0; $("msg").textContent = "";
     // ちかすぎ／とおすぎ：アラームを出して、もどるまでゲームを止める
-    const ratio = shoulderW() / S0;
-    if(alarm === "near") { if(ratio < 1.28) alarm = null; }
-    else if(alarm === "far") { if(ratio > 0.76) alarm = null; }
-    else if(ratio > 1.35) alarm = "near";
-    else if(ratio < 0.7) alarm = "far";
+    if(!S0) S0 = shoulderW();
+    const rawR = shoulderW() / S0;
+    ratioS = ratioS == null ? rawR : ratioS + (rawR - ratioS)*Math.min(1, dt*6);     // なめらかに（体をひねった一瞬では鳴らさない）
+    const ratio = ratioS;
+    if(alarm === "near") { if(ratio < 1.3) { alarm = null; outT = 0; } }
+    else if(alarm === "far") { if(ratio > 0.68) { alarm = null; outT = 0; } }
+    else {
+      const out = ratio > 1.4 ? "near" : ratio < 0.55 ? "far" : null;
+      if(out && out === outKind) outT += dt; else { outT = 0; outKind = out; }
+      if(out && outT > .4) alarm = out;        // すこし続いたら アラーム
+    }
     if(alarm){
       alarmT -= dt;
       if(alarmT <= 0){ alarmT = .45; beep(alarm === "near" ? 880 : 520, .22, "sawtooth", .35); setTimeout(()=>beep(alarm === "near" ? 660 : 390, .22, "sawtooth", .35), 220); }
@@ -315,8 +322,6 @@ function update(dt, nowSec){
     const el = GAME_SEC - timeLeft, ph = el < 20 ? 0 : el < 40 ? 1 : 2;     // ゆっくり→ふえる→ラッシュ
     if(timeLeft <= 10) bgm.tempo = mode.bpm + 30;
     for(const t of targets) t.age += dt;
-    for(const t of targets){ if(t.age >= t.life && !t.bomb && mode.resetOnExpire && combo > 0) combo = 0; }   // とりそこね
-    targets = targets.filter(t => t.age < t.life);
     const maxT = ph === 0 ? Math.min(2, mode.maxT) : mode.maxT;
     if(targets.length < maxT && spawnT <= 0){ spawn(ph); spawnT = [1.3, 0.95, 0.6][ph] * mode.pace * (0.8 + Math.random()*0.4); }
     // 当たり：光る印が的にかさなる（すこし甘め）
@@ -341,6 +346,8 @@ function update(dt, nowSec){
       }
     }
     targets = targets.filter(t => !t.hit);
+    for(const t of targets){ if(t.age >= t.life && !t.bomb && mode.resetOnExpire && combo > 0) combo = 0; }   // とりそこね（当たり判定のあと）
+    targets = targets.filter(t => t.age < t.life);
   }
   for(const q of parts){ q.age += dt; q.x += q.vx*dt; q.y += q.vy*dt; q.vy += W*0.9*dt; }
   parts = parts.filter(q => q.age < q.life);
