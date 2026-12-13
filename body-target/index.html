@@ -28,20 +28,30 @@
   #hud[hidden]{display:none}
   #msg{position:fixed;left:0;right:0;bottom:6%;text-align:center;font-weight:bold;font-size:clamp(20px,4vw,40px);
     text-shadow:0 2px 8px rgba(0,0,0,.8);pointer-events:none;z-index:4}
+  button.mode{display:block;width:min(88vw,520px);margin:0 auto 4px}
+  button.mode small{display:block;font-size:.5em;font-weight:normal;opacity:.9;max-width:none}
+  button.m1{background:linear-gradient(#ffd24d,#ffb000);box-shadow:0 6px 0 #a87500,0 10px 20px rgba(0,0,0,.4)}
+  button.m2{background:linear-gradient(#58d6ff,#1fa7e6);box-shadow:0 6px 0 #146e99,0 10px 20px rgba(0,0,0,.4)}
+  button.m3{background:linear-gradient(#ff7aa2,#ff4f81)}
+  #hCombo{font-size:.8em;color:#ffe066}
   #fps{position:fixed;right:6px;bottom:4px;font:12px monospace;opacity:.7;z-index:6}
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="c" width="1280" height="720"></canvas></div>
 <video id="video" playsinline muted></video>
-<div id="hud" hidden><span id="hScore">0点</span><span id="hTime">60</span></div>
+<div id="hud" hidden><span id="hScore">0点</span><span id="hCombo"></span><span id="hTime">60</span></div>
 <div id="msg"></div>
 <div id="fps" hidden></div>
 
 <div class="panel" id="pTitle">
   <h1>からだで パンチ！</h1>
   <p>テレビに うつして あそぶよ。からだから 1.5メートルくらい はなれて、<br>うえはんしんが ぜんぶ うつるように たってね。</p>
-  <button id="bStart">はじめる</button>
+  <div style="display:flex;flex-direction:column;gap:10px;align-items:center">
+    <button class="mode m1" data-mode="chibi">ちびっこ<small>おおきめの まと・ばくだんなし</small></button>
+    <button class="mode m2" data-mode="normal">ふつう<small>ちいさめ・ばくだん あり</small></button>
+    <button class="mode m3" data-mode="hard">つよい<small>ちいさくて はやい・ばくだん おおめ</small></button>
+  </div>
   <small>おして すぐ、カメラの きょかと おとが でるよ。カメラの えいぞうは この たんまつの なかだけで つかって、どこにも おくらないよ。</small>
   <small id="err" style="color:#ffb3b3"></small>
 </div>
@@ -51,7 +61,10 @@
 <div class="panel" id="pResult" hidden>
   <h1>おしまい！</h1>
   <p id="rScore"></p>
+  <p id="rRank" style="font-size:clamp(40px,10vw,96px);font-weight:bold;color:#ffe066"></p>
+  <p id="rBest"></p>
   <button id="bAgain">もういちど</button>
+  <button class="sub" id="bMode">モードを えらびなおす</button>
 </div>
 
 <div id="calibBtns" style="position:fixed;right:14px;top:56px;z-index:6" hidden>
@@ -66,7 +79,16 @@ const FAKE = Q.has("fake");     // テスト用：カメラなし、window.__fak
 const DEBUG = Q.has("debug");
 // 肩はばが画面はばの何割か：ちいさすぎ（とおい）／おおきすぎ（ちかい）の目安
 const SMALL_SHOULDER = 0.08, BIG_SHOULDER = 0.30;
-const GAME_SEC = 60, TARGET_LIFE = 2.5, MAX_TARGETS = 2;
+const GAME_SEC = 60;
+// モード：まとの大きさ(rU=腕の長さに対する割合, minW=画面はばに対する最小)、消えるまでの秒、同時の数、ばくだんの出やすさ
+// rank=[S,A,B]のてんすう（仮の値。あそんでみて調整する）
+const MODES = {
+  chibi:  { name:"ちびっこ", rU:0.12,  minW:0.030, life:2.5, maxT:2, bomb:0,    pace:1.0,  resetOnExpire:false, bpm:100, rank:[2500,1800,1000] },
+  normal: { name:"ふつう",   rU:0.10,  minW:0.026, life:2.0, maxT:3, bomb:0.2,  pace:0.9,  resetOnExpire:true,  bpm:112, rank:[4000,2800,1500] },
+  hard:   { name:"つよい",   rU:0.085, minW:0.022, life:1.6, maxT:4, bomb:0.25, pace:0.75, resetOnExpire:true,  bpm:124, rank:[5500,3800,2000] },
+};
+let modeKey = "chibi", mode = MODES.chibi;
+const BOMB_LIFE = 2.0, BOMB_PENALTY = 300;
 
 const $ = id => document.getElementById(id);
 const cv = $("c"), ctx = cv.getContext("2d");
@@ -88,6 +110,35 @@ function beep(freq, dur=0.12, type="triangle", vol=0.25, slide=0){
   o.type=type; o.frequency.setValueAtTime(freq,t); if(slide) o.frequency.exponentialRampToValueAtTime(freq*slide,t+dur);
   g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
   o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.02);
+}
+
+function tone(freq, t, dur, type="triangle", vol=0.1){
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.type=type; o.frequency.setValueAtTime(freq,t);
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.02);
+}
+// コードで鳴らす かんたんなBGM（コンボ10・20で音が かわる／のこり10秒でテンポアップ）
+const bgm = { on:false, step:0, next:0, tempo:100, timer:null };
+const ROOTS = [130.81, 110.0, 87.31, 98.0], PENT = [261.63,293.66,329.63,392.0,440.0,523.25,587.33,659.25];
+const PATTERN = [0,2,4,2,5,4,2,3];
+function bgmStart(){
+  if(!ac) return; bgmStop();
+  bgm.on = true; bgm.step = 0; bgm.next = ac.currentTime + .1; bgm.tempo = mode.bpm;
+  bgm.timer = setInterval(bgmTick, 30);
+}
+function bgmStop(){ bgm.on = false; if(bgm.timer){ clearInterval(bgm.timer); bgm.timer = null; } }
+function bgmTick(){
+  if(!bgm.on || !ac || ac.state !== "running") return;
+  const lv = comboLevel();
+  while(bgm.next < ac.currentTime + .15){
+    const t = bgm.next, pos = bgm.step % 8, bar = Math.floor(bgm.step/8) % 4;
+    if(pos === 0 || pos === 4) tone(ROOTS[bar], t, .35, "triangle", .13);
+    const m = PENT[(PATTERN[pos] + (bar%2 ? 1 : 0)) % PENT.length] * (lv >= 1 ? 2 : 1);
+    tone(m, t, .16, lv >= 2 ? "square" : "triangle", lv >= 2 ? .035 : .06);
+    if(lv >= 2) tone(8000, t, .03, "square", .012);
+    bgm.next += 60 / bgm.tempo / 2; bgm.step++;
+  }
 }
 
 // ---------- 姿勢の取得 ----------
@@ -138,15 +189,19 @@ let U = null;          // 肩の中心から、腕をのばした手首までの
 let calibHold = 0, calibSpans = [];
 let countdownT = 0, lostT = 0;
 let timeLeft = GAME_SEC, score = 0;
-let targets = [], pops = [], spawnT = 0;
+let targets = [], pops = [], parts = [], spawnT = 0;
+let combo = 0, maxCombo = 0, flashT = 0, lvFlash = 0;
+let S0 = null, alarm = null, alarmT = 0, calibWs = [];   // S0=測定したときの肩はば（きじゅん）
 let lastT = 0;
 
 function bodyCenter(){ return { x:(pose.ls.x+pose.rs.x)/2, y:(pose.ls.y+pose.rs.y)/2 }; }
 function shoulderW(){ return dist(pose.ls, pose.rs); }
 const unit = () => U || W*0.3;
 // 遠くても的が小さくなりすぎないよう、画面はばに対する最小サイズをもつ
-const targetR = () => Math.max(W*0.03, unit()*0.12);
+const targetR = () => Math.max(W*mode.minW, unit()*mode.rU);
 const markerR = () => Math.max(W*0.02, unit()*0.09);
+const comboLevel = () => combo >= 20 ? 2 : combo >= 10 ? 1 : 0;
+const comboMult = () => Math.min(8, 1 + Math.floor(combo/5));
 
 // 的を出す場所：体の横の、腕がとどくはんい（体の真上にはおかない）
 function pickSpot(){
@@ -167,23 +222,37 @@ function pickSpot(){
   }
   return null;
 }
-function spawn(){
+function spawn(ph){
   const p = pickSpot(); if(!p) return;
-  targets.push({ x:p.x, y:p.y, age:0, r:targetR(), hit:false });
+  // ばくだんは中盤から。同時には1こまで
+  const bomb = ph >= 1 && mode.bomb > 0 && !targets.some(t => t.bomb) && Math.random() < mode.bomb*(ph === 2 ? 1.3 : 1);
+  const life = bomb ? BOMB_LIFE : mode.life * [1.2, 1, 0.85][ph];
+  targets.push({ x:p.x, y:p.y, age:0, r:targetR(), life, bomb, hit:false });
+}
+function burst(x, y, r, colors){
+  for(let i=0;i<16;i++){
+    const a = Math.random()*Math.PI*2, v = W*(0.18 + Math.random()*0.35);
+    parts.push({ x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v - W*0.1, life:.55, age:0, s:r*(0.12+Math.random()*0.12), c:colors[i%colors.length] });
+  }
 }
 
 function startGame(){
-  score = 0; timeLeft = GAME_SEC; targets = []; pops = []; spawnT = 0;
-  state = "play"; $("hud").hidden = false; $("calibBtns").hidden = true;
+  score = 0; timeLeft = GAME_SEC; targets = []; pops = []; parts = []; spawnT = 0; combo = 0; maxCombo = 0; flashT = 0; lvFlash = 0; alarm = null;
+  state = "play"; $("hud").hidden = false; $("calibBtns").hidden = true; bgmStart();
 }
 function backToCalib(){
-  state = "calib"; calibHold = 0; calibSpans = []; U = null; lostT = 0; targets = []; pops = [];
+  bgmStop(); alarm = null; calibWs = []; state = "calib"; calibHold = 0; calibSpans = []; U = null; lostT = 0; targets = []; pops = []; parts = [];
   $("hud").hidden = true; $("calibBtns").hidden = false; $("pResult").hidden = true;
 }
 function endGame(){
   state = "result"; $("hud").hidden = true; $("msg").textContent = "";
-  targets = []; pops = []; pose = null; sm("lw",null); sm("rw",null);
-  $("rScore").textContent = `${score}点！`;
+  bgmStop(); alarm = null; targets = []; pops = []; parts = []; pose = null; sm("lw",null); sm("rw",null);
+  const rk = mode.rank, rank = score >= rk[0] ? "S" : score >= rk[1] ? "A" : score >= rk[2] ? "B" : "C";
+  let best = 0, newBest = false; const key = `bodyTarget.best.${modeKey}`;
+  try{ best = +localStorage.getItem(key) || 0; if(score > best){ best = score; newBest = true; localStorage.setItem(key, String(score)); } }catch(e){}
+  $("rScore").textContent = `${mode.name}　${score}点！（さいだいコンボ ${maxCombo}）`;
+  $("rRank").textContent = `ランク ${rank}`;
+  $("rBest").textContent = newBest ? "じこベスト こうしん！" : `じこベスト ${best}点`;
   $("pResult").hidden = false; beep(523,.15); setTimeout(()=>beep(784,.25),160);
 }
 
@@ -201,14 +270,15 @@ function update(dt, nowSec){
       if(S/W < SMALL_SHOULDER) $("msg").textContent = "もう すこし ちかづいてね";
       else if(S/W > BIG_SHOULDER || span > W*0.96) $("msg").textContent = "すこし さがってね";
       ok = sizeOK && span > 3.2*S && Math.abs(pose.lw.y-cy) < .7*S && Math.abs(pose.rw.y-cy) < .7*S;
-      if(ok) calibSpans.push(span);
+      if(ok){ calibSpans.push(span); calibWs.push(S); }
     } else if(pose){
       const S = shoulderW();
       if(S/W < SMALL_SHOULDER) $("msg").textContent = "もう すこし ちかづいてね";
       else if(S/W > BIG_SHOULDER) $("msg").textContent = "すこし さがってね";
     }
-    if(ok) calibHold += dt; else { calibHold = 0; calibSpans = []; }
+    if(ok) calibHold += dt; else { calibHold = 0; calibSpans = []; calibWs = []; }
     if(calibHold >= 1.0){
+      calibWs.sort((a,b)=>a-b); S0 = calibWs[Math.floor(calibWs.length/2)];
       calibSpans.sort((a,b)=>a-b);
       U = calibSpans[Math.floor(calibSpans.length/2)] / 2;
       beep(660,.12); state = "countdown"; countdownT = 3;
@@ -224,28 +294,59 @@ function update(dt, nowSec){
     if(!pose){
       $("msg").textContent = "からだが うつるように してね";
       lostT += dt; if(lostT > 6){ backToCalib(); }
-      for(const p of pops) p.age += dt; pops = pops.filter(p => p.age < .35);
+      for(const p of pops) p.age += dt; pops = pops.filter(p => p.age < .6);
       return;
     }
     lostT = 0; $("msg").textContent = "";
-    timeLeft -= dt; spawnT -= dt;
+    // ちかすぎ／とおすぎ：アラームを出して、もどるまでゲームを止める
+    const ratio = shoulderW() / S0;
+    if(alarm === "near") { if(ratio < 1.28) alarm = null; }
+    else if(alarm === "far") { if(ratio > 0.76) alarm = null; }
+    else if(ratio > 1.35) alarm = "near";
+    else if(ratio < 0.7) alarm = "far";
+    if(alarm){
+      alarmT -= dt;
+      if(alarmT <= 0){ alarmT = .45; beep(alarm === "near" ? 880 : 520, .22, "sawtooth", .35); setTimeout(()=>beep(alarm === "near" ? 660 : 390, .22, "sawtooth", .35), 220); }
+      for(const p of pops) p.age += dt; pops = pops.filter(p => p.age < .6);
+      return;
+    }
+    timeLeft -= dt; spawnT -= dt; flashT = Math.max(0, flashT - dt); lvFlash = Math.max(0, lvFlash - dt);
     if(timeLeft <= 0){ timeLeft = 0; endGame(); return; }
-    // 期限切れ（ミスでも減点なし）
+    const el = GAME_SEC - timeLeft, ph = el < 20 ? 0 : el < 40 ? 1 : 2;     // ゆっくり→ふえる→ラッシュ
+    if(timeLeft <= 10) bgm.tempo = mode.bpm + 30;
     for(const t of targets) t.age += dt;
-    targets = targets.filter(t => t.age < TARGET_LIFE);
-    if(targets.length < MAX_TARGETS && spawnT <= 0){ spawn(); spawnT = 0.7 + Math.random()*0.5; }
+    for(const t of targets){ if(t.age >= t.life && !t.bomb && mode.resetOnExpire && combo > 0) combo = 0; }   // とりそこね
+    targets = targets.filter(t => t.age < t.life);
+    const maxT = ph === 0 ? Math.min(2, mode.maxT) : mode.maxT;
+    if(targets.length < maxT && spawnT <= 0){ spawn(ph); spawnT = [1.3, 0.95, 0.6][ph] * mode.pace * (0.8 + Math.random()*0.4); }
     // 当たり：光る印が的にかさなる（すこし甘め）
     const hands = [pose.lw, pose.rw].filter(Boolean);
     for(const t of targets){
-      if(hands.some(h => dist(h,t) < t.r + markerR()*0.35)){
-        t.hit = true; score += 100;
-        pops.push({ x:t.x, y:t.y, r:t.r, age:0 }); beep(740,.12,"triangle",.3,1.6);
+      if(!hands.some(h => dist(h,t) < t.r + markerR()*0.35)) continue;
+      t.hit = true;
+      if(t.bomb){
+        score = Math.max(0, score - BOMB_PENALTY); combo = 0; flashT = .45;
+        pops.push({ x:t.x, y:t.y, r:t.r, age:0, text:`-${BOMB_PENALTY}`, bad:true });
+        burst(t.x, t.y, t.r, ["#ff3b3b","#ff9a3b","#444"]);
+        beep(140,.35,"sawtooth",.3,.5);
+      } else {
+        const lvBefore = comboLevel();
+        combo++; maxCombo = Math.max(maxCombo, combo);
+        const bonus = Math.round(50*Math.max(0, 1 - t.age/(t.life*.5)));     // はやく さわるほど ボーナス
+        const pts = (100 + bonus) * comboMult(); score += pts;
+        pops.push({ x:t.x, y:t.y, r:t.r, age:0, text:`+${pts}` });
+        burst(t.x, t.y, t.r, ["#ff4f5e","#ffffff","#ffd23f"]);
+        beep(600 + Math.min(combo,20)*18, .12, "triangle", .3, 1.6);
+        if(comboLevel() > lvBefore){ lvFlash = .6; [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.15,"square",.15),i*70)); }
       }
     }
     targets = targets.filter(t => !t.hit);
   }
+  for(const q of parts){ q.age += dt; q.x += q.vx*dt; q.y += q.vy*dt; q.vy += W*0.9*dt; }
+  parts = parts.filter(q => q.age < q.life);
   for(const p of pops) p.age += dt;
-  pops = pops.filter(p => p.age < .35);
+  pops = pops.filter(p => p.age < .6);
+  $("hCombo").textContent = combo >= 2 ? `コンボ ${combo}　×${comboMult()}` : "";
   $("hScore").textContent = `${score}点`;
   $("hTime").textContent = Math.ceil(timeLeft);
 }
@@ -262,6 +363,13 @@ function draw(nowSec){
     ctx.save(); ctx.translate(W,0); ctx.scale(-1,1); ctx.drawImage(video,0,0,W,H); ctx.restore();
     ctx.fillStyle = "rgba(8,12,30,.35)"; ctx.fillRect(0,0,W,H);
   } else { ctx.fillStyle = "#1b2238"; ctx.fillRect(0,0,W,H); }
+  if(state === "play"){                       // コンボで画面の色がかわる
+    const lv = comboLevel();
+    if(lv === 1){ ctx.fillStyle = "rgba(255,200,60,.14)"; ctx.fillRect(0,0,W,H); }
+    if(lv === 2){ ctx.fillStyle = `rgba(255,80,170,${.18 + Math.sin(nowSec*8)*.05})`; ctx.fillRect(0,0,W,H); }
+    if(lvFlash > 0){ ctx.fillStyle = `rgba(255,255,255,${lvFlash*.5})`; ctx.fillRect(0,0,W,H); }
+    if(flashT > 0){ ctx.fillStyle = `rgba(255,30,30,${flashT*.8})`; ctx.fillRect(0,0,W,H); }
+  }
 
   if(state === "calib" && pose){            // 測定のようす
     const c = bodyCenter();
@@ -272,26 +380,41 @@ function draw(nowSec){
       ctx.arc(c.x, c.y-shoulderW()*1.2, 46, -Math.PI/2, -Math.PI/2 + Math.PI*2*Math.min(1,calibHold)); ctx.stroke();
     }
   }
-  // 的
+  // 的・ばくだん
   for(const t of targets){
-    const age = t.age, left = TARGET_LIFE - age;
+    const age = t.age, left = t.life - age;
     const k = Math.max(0, Math.min(1, age/.15)), pulse = 1 + Math.sin(age*8)*.04;
     const r = t.r * k * pulse;
-    glow(t.x,t.y,r,"rgba(255,214,90,.55)");
-    ctx.fillStyle = "#ff4f5e"; ctx.beginPath(); ctx.arc(t.x,t.y,r,0,7); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(t.x,t.y,r*.68,0,7); ctx.fill();
-    ctx.fillStyle = "#ff4f5e"; ctx.beginPath(); ctx.arc(t.x,t.y,r*.38,0,7); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(t.x,t.y,r*.14,0,7); ctx.fill();
+    if(t.bomb){
+      glow(t.x,t.y,r,"rgba(255,60,60,.45)");
+      ctx.fillStyle = "#231a2b"; ctx.beginPath(); ctx.arc(t.x,t.y,r,0,7); ctx.fill();
+      ctx.strokeStyle = "#ff4040"; ctx.lineWidth = Math.max(4, r*.12); ctx.beginPath(); ctx.arc(t.x,t.y,r*.92,0,7); ctx.stroke();
+      ctx.lineWidth = Math.max(5, r*.16); ctx.lineCap = "round"; ctx.beginPath();
+      ctx.moveTo(t.x-r*.4,t.y-r*.4); ctx.lineTo(t.x+r*.4,t.y+r*.4); ctx.moveTo(t.x+r*.4,t.y-r*.4); ctx.lineTo(t.x-r*.4,t.y+r*.4); ctx.stroke(); ctx.lineCap = "butt";
+      ctx.fillStyle = "#ffb347"; ctx.beginPath(); ctx.arc(t.x+r*.75,t.y-r*.85,r*.14*(1+Math.sin(age*20)*.3),0,7); ctx.fill();
+    } else {
+      glow(t.x,t.y,r,"rgba(255,214,90,.55)");
+      ctx.fillStyle = "#ff4f5e"; ctx.beginPath(); ctx.arc(t.x,t.y,r,0,7); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(t.x,t.y,r*.68,0,7); ctx.fill();
+      ctx.fillStyle = "#ff4f5e"; ctx.beginPath(); ctx.arc(t.x,t.y,r*.38,0,7); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(t.x,t.y,r*.14,0,7); ctx.fill();
+    }
     ctx.strokeStyle = left < 1 ? "#ffe066" : "rgba(255,255,255,.9)"; ctx.lineWidth = 6;      // のこり時間のわ
-    ctx.beginPath(); ctx.arc(t.x,t.y,r*1.18,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,left/TARGET_LIFE)); ctx.stroke();
+    ctx.beginPath(); ctx.arc(t.x,t.y,r*1.18,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,left/t.life)); ctx.stroke();
   }
-  // はじける
+  // かけら
+  for(const q of parts){
+    ctx.globalAlpha = 1 - q.age/q.life; ctx.fillStyle = q.c;
+    ctx.save(); ctx.translate(q.x,q.y); ctx.rotate(q.age*9); ctx.fillRect(-q.s/2,-q.s/2,q.s,q.s); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  // 得点が うかぶ
   for(const p of pops){
-    const a = p.age/.35;
-    ctx.strokeStyle = `rgba(255,240,150,${1-a})`; ctx.lineWidth = 10*(1-a);
-    ctx.beginPath(); ctx.arc(p.x,p.y,p.r*(1+a*.9),0,7); ctx.stroke();
-    ctx.fillStyle = `rgba(255,255,255,${1-a})`; ctx.font = `bold ${Math.round(p.r*.7)}px sans-serif`; ctx.textAlign="center";
-    ctx.fillText("+100", p.x, p.y - p.r*(1+a*1.2));
+    const a = p.age/.6;
+    ctx.fillStyle = p.bad ? `rgba(255,90,90,${1-a})` : `rgba(255,255,255,${1-a})`;
+    ctx.font = `bold ${Math.round(Math.max(p.r*.9, W*.03))}px sans-serif`; ctx.textAlign = "center";
+    ctx.strokeStyle = `rgba(0,0,0,${.5*(1-a)})`; ctx.lineWidth = 5;
+    const ty = p.y - p.r*(1+a*1.4); ctx.strokeText(p.text, p.x, ty); ctx.fillText(p.text, p.x, ty);
   }
   // 手の光る印
   if(pose){
@@ -299,6 +422,19 @@ function draw(nowSec){
       if(!h) continue; const r = markerR();
       glow(h.x,h.y,r,col); ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(h.x,h.y,r*.45,0,7); ctx.fill();
     }
+  }
+  // ちかすぎ／とおすぎ アラーム（おおげさに）
+  if(state === "play" && alarm){
+    const pulse = .5 + .5*Math.sin(nowSec*14);
+    ctx.fillStyle = `rgba(255,40,0,${.22 + pulse*.28})`; ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle = pulse > .5 ? "#ffee00" : "#ff2a00"; ctx.lineWidth = H*.04; ctx.strokeRect(0,0,W,H);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 16;
+    ctx.fillStyle = "#fff"; ctx.font = `bold ${H*.16}px sans-serif`;
+    const sc = 1 + pulse*.06; ctx.save(); ctx.translate(W/2, H*.38); ctx.scale(sc,sc);
+    ctx.fillText(alarm === "near" ? "⚠ ちかすぎ！ ⚠" : "⚠ とおすぎ！ ⚠", 0, 0); ctx.restore();
+    ctx.font = `bold ${H*.09}px sans-serif`; ctx.fillStyle = "#ffee00";
+    ctx.fillText(alarm === "near" ? "うしろへ さがって！" : "まえへ きて！", W/2, H*.58);
+    ctx.shadowBlur = 0; ctx.textBaseline = "alphabetic";
   }
   // カウントダウン
   if(state === "countdown"){
@@ -321,12 +457,14 @@ function loop(ts){
 }
 
 // ---------- 開始 ----------
-async function begin(){
+async function begin(key){
+  modeKey = key in MODES ? key : "chibi"; mode = MODES[modeKey];
   unlockAudio();                         // 音の解除と、カメラの許可を 1回のタップで
   $("err").textContent = "";
   state = "loading"; $("pTitle").hidden = true; $("pLoad").hidden = false; $("loadMsg").textContent = "カメラを じゅんび中…";
   try{
-    if(!FAKE){
+    const live = !FAKE && landmarker && video.srcObject && video.srcObject.getTracks().some(t => t.readyState === "live");
+    if(!FAKE && !live){
       if(video.srcObject){ video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
       const stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:"user", width:{ideal:1280}, height:{ideal:720} }, audio:false });
       video.srcObject = stream; await video.play();
@@ -347,13 +485,14 @@ async function begin(){
       : `うまく はじまらなかったよ（${e && e.message ? e.message : e}）`;
   }
 }
-$("bStart").addEventListener("click", begin);
+document.querySelectorAll("button.mode").forEach(b => b.addEventListener("click", () => begin(b.dataset.mode)));
+$("bMode").addEventListener("click", () => { bgmStop(); $("pResult").hidden = true; state = "title"; $("pTitle").hidden = false; });
 $("bEasy").addEventListener("click", () => {      // 測定がうまくいかない時：肩はばから おおよそで
   const r = pose ? shoulderW()/W : 0;
-  if(state==="calib" && pose && r >= SMALL_SHOULDER && r <= BIG_SHOULDER){ U = shoulderW()*2.3; beep(660,.12); state="countdown"; countdownT=3; $("calibBtns").hidden = true; }
+  if(state==="calib" && pose && r >= SMALL_SHOULDER && r <= BIG_SHOULDER){ U = shoulderW()*2.3; S0 = shoulderW(); beep(660,.12); state="countdown"; countdownT=3; $("calibBtns").hidden = true; }
 });
 $("bAgain").addEventListener("click", () => { unlockAudio(); backToCalib(); });
-window.__game = { get state(){return state}, get U(){return U}, get targets(){return targets}, get score(){return score}, pickSpot, startGame };
+window.__game = { get state(){return state}, get U(){return U}, get targets(){return targets}, get score(){return score}, get combo(){return combo}, get alarm(){return alarm}, get mode(){return modeKey}, setTime(t){ timeLeft = t; }, pickSpot, startGame };
 requestAnimationFrame(loop);
 </script>
 </body>
