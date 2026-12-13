@@ -4,4 +4,5 @@
 - 流れ：はじめる（カメラ許可＋音の解除を1タップで）→「両手を広げて」で腕の長さを測る→3・2・1→60秒→結果。
 - 的は体の真上には出さず、腕の長さから計算した届く範囲（0.55〜0.88）の体の横に出す。
 - 骨格検出：MediaPipe Tasks Vision 0.10.21 + pose_landmarker_lite（`lib/` `model/` に同梱。CDN不使用）。
+- 動作条件：WebAssembly SIMD が使えること（iOS/iPadOS 16.4 以降）。
 - テスト用：`?fake=1`（カメラなし、`window.__fake` に体の位置を入れる）、`?debug=1`（fps表示）。

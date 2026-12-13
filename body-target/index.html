@@ -136,7 +136,7 @@ const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
 let state = "title";   // title / loading / calib / countdown / play / result
 let U = null;          // 肩の中心から、腕をのばした手首までのきょり（px）
 let calibHold = 0, calibSpans = [];
-let countdownT = 0;
+let countdownT = 0, lostT = 0;
 let timeLeft = GAME_SEC, score = 0;
 let targets = [], pops = [], spawnT = 0;
 let lastT = 0;
@@ -167,15 +167,20 @@ function pickSpot(){
 }
 function spawn(){
   const p = pickSpot(); if(!p) return;
-  targets.push({ x:p.x, y:p.y, born:performance.now()/1000, r:targetR(), hit:false });
+  targets.push({ x:p.x, y:p.y, age:0, r:targetR(), hit:false });
 }
 
 function startGame(){
   score = 0; timeLeft = GAME_SEC; targets = []; pops = []; spawnT = 0;
   state = "play"; $("hud").hidden = false; $("calibBtns").hidden = true;
 }
+function backToCalib(){
+  state = "calib"; calibHold = 0; calibSpans = []; U = null; lostT = 0; targets = []; pops = [];
+  $("hud").hidden = true; $("calibBtns").hidden = false; $("pResult").hidden = true;
+}
 function endGame(){
   state = "result"; $("hud").hidden = true; $("msg").textContent = "";
+  targets = []; pops = []; pose = null; sm("lw",null); sm("rw",null);
   $("rScore").textContent = `${score}点！`;
   $("pResult").hidden = false; beep(523,.15); setTimeout(()=>beep(784,.25),160);
 }
@@ -207,18 +212,25 @@ function update(dt, nowSec){
       beep(660,.12); state = "countdown"; countdownT = 3;
     }
   } else if(state === "countdown"){
+    lostT = pose ? 0 : lostT + dt; if(lostT > 1){ backToCalib(); return; }
     const before = Math.ceil(countdownT);
     countdownT -= dt;
     if(Math.ceil(countdownT) !== before && countdownT > 0) beep(440,.1);
     $("msg").textContent = "";
     if(countdownT <= 0){ beep(880,.25); startGame(); }
   } else if(state === "play"){
-    if(!pose){ $("msg").textContent = "からだが うつるように してね"; return; }
-    $("msg").textContent = "";
+    if(!pose){
+      $("msg").textContent = "からだが うつるように してね";
+      lostT += dt; if(lostT > 6){ backToCalib(); }
+      for(const p of pops) p.age += dt; pops = pops.filter(p => p.age < .35);
+      return;
+    }
+    lostT = 0; $("msg").textContent = "";
     timeLeft -= dt; spawnT -= dt;
     if(timeLeft <= 0){ timeLeft = 0; endGame(); return; }
     // 期限切れ（ミスでも減点なし）
-    targets = targets.filter(t => nowSec - t.born < TARGET_LIFE);
+    for(const t of targets) t.age += dt;
+    targets = targets.filter(t => t.age < TARGET_LIFE);
     if(targets.length < MAX_TARGETS && spawnT <= 0){ spawn(); spawnT = 0.7 + Math.random()*0.5; }
     // 当たり：光る印が的にかさなる（すこし甘め）
     const hands = [pose.lw, pose.rw].filter(Boolean);
@@ -260,7 +272,7 @@ function draw(nowSec){
   }
   // 的
   for(const t of targets){
-    const age = nowSec - t.born, left = TARGET_LIFE - age;
+    const age = t.age, left = TARGET_LIFE - age;
     const k = Math.max(0, Math.min(1, age/.15)), pulse = 1 + Math.sin(age*8)*.04;
     const r = t.r * k * pulse;
     glow(t.x,t.y,r,"rgba(255,214,90,.55)");
@@ -313,6 +325,7 @@ async function begin(){
   state = "loading"; $("pTitle").hidden = true; $("pLoad").hidden = false; $("loadMsg").textContent = "カメラを じゅんび中…";
   try{
     if(!FAKE){
+      if(video.srcObject){ video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
       const stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:"user", width:{ideal:1280}, height:{ideal:720} }, audio:false });
       video.srcObject = stream; await video.play();
       await new Promise(r => video.readyState>=2 ? r() : video.addEventListener("loadeddata", r, {once:true}));
@@ -324,6 +337,8 @@ async function begin(){
     $("pLoad").hidden = true; $("calibBtns").hidden = false;
   }catch(e){
     console.error(e);
+    if(video.srcObject){ video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
+    landmarker = null;
     state = "title"; $("pLoad").hidden = true; $("pTitle").hidden = false;
     $("err").textContent = (e && e.name === "NotAllowedError")
       ? "カメラが つかえないよ。せっていで カメラを ゆるして、もういちど おしてね。"
@@ -332,9 +347,10 @@ async function begin(){
 }
 $("bStart").addEventListener("click", begin);
 $("bEasy").addEventListener("click", () => {      // 測定がうまくいかない時：肩はばから おおよそで
-  if(state==="calib" && pose){ U = shoulderW()*2.3; beep(660,.12); state="countdown"; countdownT=3; $("calibBtns").hidden = true; }
+  const r = pose ? shoulderW()/W : 0;
+  if(state==="calib" && pose && r >= SMALL_SHOULDER && r <= BIG_SHOULDER){ U = shoulderW()*2.3; beep(660,.12); state="countdown"; countdownT=3; $("calibBtns").hidden = true; }
 });
-$("bAgain").addEventListener("click", () => { unlockAudio(); $("pResult").hidden = true; state = "calib"; calibHold = 0; calibSpans = []; U = null; $("calibBtns").hidden = false; });
+$("bAgain").addEventListener("click", () => { unlockAudio(); backToCalib(); });
 window.__game = { get state(){return state}, get U(){return U}, get targets(){return targets}, get score(){return score}, pickSpot, startGame };
 requestAnimationFrame(loop);
 </script>
