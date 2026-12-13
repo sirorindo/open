@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>からだでパンチ（試作・順番1）</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#10131c;overflow:hidden;-webkit-text-size-adjust:100%;touch-action:manipulation}
+  body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif;color:#fff}
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  canvas{max-width:100vw;max-height:100vh;width:100%;height:100%;object-fit:contain;background:#10131c}
+  #video{position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0}
+  .panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;
+    background:rgba(10,14,28,.78);z-index:5}
+  .panel[hidden]{display:none}
+  h1{font-size:clamp(28px,6vw,56px);margin:0}
+  p{margin:0;font-size:clamp(16px,2.6vw,26px);line-height:1.6;max-width:760px}
+  small{opacity:.75;font-size:clamp(12px,1.8vw,16px);max-width:680px;line-height:1.6}
+  button{font:inherit;font-weight:bold;font-size:clamp(20px,3.4vw,34px);color:#fff;border:0;border-radius:999px;padding:.55em 1.6em;
+    background:linear-gradient(#ff7aa2,#ff4f81);box-shadow:0 6px 0 #b8325a,0 10px 20px rgba(0,0,0,.4);cursor:pointer}
+  button:active{transform:translateY(4px);box-shadow:0 2px 0 #b8325a}
+  button.sub{font-size:clamp(14px,2.2vw,20px);background:#3a4258;box-shadow:0 4px 0 #222838;padding:.45em 1.2em}
+  #hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;padding:10px 18px;pointer-events:none;
+    font-weight:bold;font-size:clamp(20px,4vw,40px);text-shadow:0 2px 6px rgba(0,0,0,.7);z-index:4}
+  #hud[hidden]{display:none}
+  #msg{position:fixed;left:0;right:0;bottom:6%;text-align:center;font-weight:bold;font-size:clamp(20px,4vw,40px);
+    text-shadow:0 2px 8px rgba(0,0,0,.8);pointer-events:none;z-index:4}
+  #fps{position:fixed;right:6px;bottom:4px;font:12px monospace;opacity:.7;z-index:6}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1280" height="720"></canvas></div>
+<video id="video" playsinline muted></video>
+<div id="hud" hidden><span id="hScore">0点</span><span id="hTime">60</span></div>
+<div id="msg"></div>
+<div id="fps" hidden></div>
+
+<div class="panel" id="pTitle">
+  <h1>からだで パンチ！</h1>
+  <p>テレビに うつして あそぶよ。からだから 1.5メートルくらい はなれて、<br>うえはんしんが ぜんぶ うつるように たってね。</p>
+  <button id="bStart">はじめる</button>
+  <small>おして すぐ、カメラの きょかと おとが でるよ。カメラの えいぞうは この たんまつの なかだけで つかって、どこにも おくらないよ。</small>
+  <small id="err" style="color:#ffb3b3"></small>
+</div>
+
+<div class="panel" id="pLoad" hidden><p id="loadMsg">じゅんび中…</p></div>
+
+<div class="panel" id="pResult" hidden>
+  <h1>おしまい！</h1>
+  <p id="rScore"></p>
+  <button id="bAgain">もういちど</button>
+</div>
+
+<div id="calibBtns" style="position:fixed;right:14px;top:56px;z-index:6" hidden>
+  <button class="sub" id="bEasy">うまくいかない時（かんたん設定）</button>
+</div>
+
+<script type="module">
+import { FilesetResolver, PoseLandmarker } from "./lib/vision_bundle.mjs";
+
+const Q = new URLSearchParams(location.search);
+const FAKE = Q.has("fake");     // テスト用：カメラなし、window.__fake に体の位置を入れる
+const DEBUG = Q.has("debug");
+const GAME_SEC = 60, TARGET_LIFE = 3.0, MAX_TARGETS = 2;
+
+const $ = id => document.getElementById(id);
+const cv = $("c"), ctx = cv.getContext("2d");
+const video = $("video");
+let W = 1280, H = 720;
+
+// ---------- 音（最初のタップで解除） ----------
+let ac = null;
+function unlockAudio(){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if(ac.state !== "running") ac.resume();
+    const b = ac.createBuffer(1,1,22050), s = ac.createBufferSource(); s.buffer=b; s.connect(ac.destination); s.start(0);
+  }catch(e){}
+}
+function beep(freq, dur=0.12, type="triangle", vol=0.25, slide=0){
+  if(!ac || ac.state!=="running") return;
+  const t=ac.currentTime, o=ac.createOscillator(), g=ac.createGain();
+  o.type=type; o.frequency.setValueAtTime(freq,t); if(slide) o.frequency.exponentialRampToValueAtTime(freq*slide,t+dur);
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.02);
+}
+
+// ---------- 姿勢の取得 ----------
+let landmarker = null;
+async function loadModel(){
+  const fileset = await FilesetResolver.forVisionTasks("./lib/wasm");
+  const base = { modelAssetPath: "./model/pose_landmarker_lite.task" };
+  for(const delegate of ["GPU","CPU"]){
+    try{
+      landmarker = await PoseLandmarker.createFromOptions(fileset, {
+        baseOptions: { ...base, delegate }, runningMode: "VIDEO", numPoses: 1,
+        minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5 });
+      return delegate;
+    }catch(e){ console.warn("delegate", delegate, e); }
+  }
+  throw new Error("モデルを よみこめなかったよ");
+}
+
+// 鏡のように左右反転した、キャンバス座標の姿勢。見えない時は null。
+let pose = null, lastVidTime = -1;
+const smooth = {};
+function sm(key, p){            // 手首をなめらかに
+  if(!p){ delete smooth[key]; return null; }
+  const o = smooth[key];
+  const q = o ? { x: o.x + (p.x-o.x)*.55, y: o.y + (p.y-o.y)*.55 } : { x:p.x, y:p.y };
+  smooth[key] = q; return q;
+}
+function readPose(now){
+  if(FAKE){
+    const f = window.__fake; if(!f){ pose=null; return; }
+    pose = { ls:f.ls, rs:f.rs, lw:sm("lw",f.lw), rw:sm("rw",f.rw), nose:f.nose }; return;
+  }
+  if(!landmarker || video.readyState < 2 || video.currentTime === lastVidTime) return;
+  lastVidTime = video.currentTime;
+  const r = landmarker.detectForVideo(video, now);
+  const lm = r.landmarks && r.landmarks[0];
+  if(!lm){ pose = null; sm("lw",null); sm("rw",null); return; }
+  const P = (i, th=.5) => (lm[i].visibility ?? 1) >= th ? { x:(1-lm[i].x)*W, y:lm[i].y*H } : null;
+  const ls = P(11,.5), rs = P(12,.5);
+  if(!ls || !rs){ pose = null; sm("lw",null); sm("rw",null); return; }
+  pose = { ls, rs, lw: sm("lw",P(15,.3)), rw: sm("rw",P(16,.3)), nose: P(0,.3) };
+}
+const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+
+// ---------- ゲームの状態 ----------
+let state = "title";   // title / loading / calib / countdown / play / result
+let U = null;          // 肩の中心から、腕をのばした手首までのきょり（px）
+let calibHold = 0, calibSpans = [];
+let countdownT = 0;
+let timeLeft = GAME_SEC, score = 0;
+let targets = [], pops = [], spawnT = 0;
+let lastT = 0;
+
+function bodyCenter(){ return { x:(pose.ls.x+pose.rs.x)/2, y:(pose.ls.y+pose.rs.y)/2 }; }
+function shoulderW(){ return dist(pose.ls, pose.rs); }
+const unit = () => U || W*0.3;
+const targetR = () => Math.max(34, unit()*0.2);
+const markerR = () => Math.max(16, unit()*0.1);
+
+// 的を出す場所：体の横の、腕がとどくはんい（体の真上にはおかない）
+function pickSpot(){
+  const c = bodyCenter(), S = shoulderW(), R = targetR();
+  const reachMin = unit()*0.55, reachMax = unit()*0.88;
+  const bodyHalf = S*0.6 + R*0.8;   // どう体のはば＋的の はんぶん
+  for(let i=0;i<60;i++){
+    const side = Math.random()<.5 ? -1 : 1;
+    const phi = (-65 + Math.random()*105) * Math.PI/180;   // うえ -65° 〜 した 40°
+    const r = reachMin + Math.random()*(reachMax-reachMin);
+    const x = c.x + side*r*Math.cos(phi), y = c.y + r*Math.sin(phi);
+    if(Math.abs(x-c.x) < bodyHalf) continue;
+    if(x<R || x>W-R || y<R || y>H-R) continue;
+    if(targets.some(t => dist(t,{x,y}) < R*2.6)) continue;
+    return { x, y };
+  }
+  return null;
+}
+function spawn(){
+  const p = pickSpot(); if(!p) return;
+  targets.push({ x:p.x, y:p.y, born:performance.now()/1000, r:targetR(), hit:false });
+}
+
+function startGame(){
+  score = 0; timeLeft = GAME_SEC; targets = []; pops = []; spawnT = 0;
+  state = "play"; $("hud").hidden = false; $("calibBtns").hidden = true;
+}
+function endGame(){
+  state = "result"; $("hud").hidden = true; $("msg").textContent = "";
+  $("rScore").textContent = `${score}点！`;
+  $("pResult").hidden = false; beep(523,.15); setTimeout(()=>beep(784,.25),160);
+}
+
+// ---------- 更新 ----------
+function update(dt, nowSec){
+  const tOK = pose && pose.lw && pose.rw;
+  if(state === "calib"){
+    $("msg").textContent = !pose ? "かたと りょうてが うつるように すこし さがってね"
+      : "りょうてを よこに ひろげて、そのまま ストップ！";
+    let ok = false;
+    if(pose && pose.lw && pose.rw){
+      const S = shoulderW(), span = dist(pose.lw, pose.rw);
+      const cy = bodyCenter().y;
+      ok = span > 3.2*S && Math.abs(pose.lw.y-cy) < .7*S && Math.abs(pose.rw.y-cy) < .7*S;
+      if(ok) calibSpans.push(span);
+    }
+    if(ok) calibHold += dt; else { calibHold = 0; calibSpans = []; }
+    if(calibHold >= 1.0){
+      calibSpans.sort((a,b)=>a-b);
+      U = calibSpans[Math.floor(calibSpans.length/2)] / 2;
+      beep(660,.12); state = "countdown"; countdownT = 3;
+    }
+  } else if(state === "countdown"){
+    const before = Math.ceil(countdownT);
+    countdownT -= dt;
+    if(Math.ceil(countdownT) !== before && countdownT > 0) beep(440,.1);
+    $("msg").textContent = "";
+    if(countdownT <= 0){ beep(880,.25); startGame(); }
+  } else if(state === "play"){
+    if(!pose){ $("msg").textContent = "からだが うつるように してね"; return; }
+    $("msg").textContent = "";
+    timeLeft -= dt; spawnT -= dt;
+    if(timeLeft <= 0){ timeLeft = 0; endGame(); return; }
+    // 期限切れ（ミスでも減点なし）
+    targets = targets.filter(t => nowSec - t.born < TARGET_LIFE);
+    if(targets.length < MAX_TARGETS && spawnT <= 0){ spawn(); spawnT = 0.7 + Math.random()*0.5; }
+    // 当たり：光る印が的にかさなる（すこし甘め）
+    const hands = [pose.lw, pose.rw].filter(Boolean);
+    for(const t of targets){
+      if(hands.some(h => dist(h,t) < t.r + markerR()*0.6)){
+        t.hit = true; score += 100;
+        pops.push({ x:t.x, y:t.y, r:t.r, age:0 }); beep(740,.12,"triangle",.3,1.6);
+      }
+    }
+    targets = targets.filter(t => !t.hit);
+  }
+  for(const p of pops) p.age += dt;
+  pops = pops.filter(p => p.age < .35);
+  $("hScore").textContent = `${score}点`;
+  $("hTime").textContent = Math.ceil(timeLeft);
+}
+
+// ---------- 描画 ----------
+function glow(x,y,r,color){
+  const g = ctx.createRadialGradient(x,y,r*.1,x,y,r*1.9);
+  g.addColorStop(0,color); g.addColorStop(.45,color); g.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x,y,r*1.9,0,7); ctx.fill();
+}
+function draw(nowSec){
+  ctx.clearRect(0,0,W,H);
+  if(!FAKE && video.readyState >= 2){
+    ctx.save(); ctx.translate(W,0); ctx.scale(-1,1); ctx.drawImage(video,0,0,W,H); ctx.restore();
+    ctx.fillStyle = "rgba(8,12,30,.35)"; ctx.fillRect(0,0,W,H);
+  } else { ctx.fillStyle = "#1b2238"; ctx.fillRect(0,0,W,H); }
+
+  if(state === "calib" && pose){            // 測定のようす
+    const c = bodyCenter();
+    ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 3; ctx.setLineDash([12,10]);
+    ctx.beginPath(); ctx.moveTo(c.x - W*.4, c.y); ctx.lineTo(c.x + W*.4, c.y); ctx.stroke(); ctx.setLineDash([]);
+    if(calibHold > 0){
+      ctx.strokeStyle = "#7dffb0"; ctx.lineWidth = 12; ctx.beginPath();
+      ctx.arc(c.x, c.y-shoulderW()*1.2, 46, -Math.PI/2, -Math.PI/2 + Math.PI*2*Math.min(1,calibHold)); ctx.stroke();
+    }
+  }
+  // 的
+  for(const t of targets){
+    const age = nowSec - t.born, left = TARGET_LIFE - age;
+    const k = Math.max(0, Math.min(1, age/.15)), pulse = 1 + Math.sin(age*8)*.04;
+    const r = t.r * k * pulse;
+    glow(t.x,t.y,r,"rgba(255,214,90,.55)");
+    ctx.fillStyle = "#ff4f5e"; ctx.beginPath(); ctx.arc(t.x,t.y,r,0,7); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(t.x,t.y,r*.68,0,7); ctx.fill();
+    ctx.fillStyle = "#ff4f5e"; ctx.beginPath(); ctx.arc(t.x,t.y,r*.38,0,7); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(t.x,t.y,r*.14,0,7); ctx.fill();
+    ctx.strokeStyle = left < 1 ? "#ffe066" : "rgba(255,255,255,.9)"; ctx.lineWidth = 6;      // のこり時間のわ
+    ctx.beginPath(); ctx.arc(t.x,t.y,r*1.18,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,left/TARGET_LIFE)); ctx.stroke();
+  }
+  // はじける
+  for(const p of pops){
+    const a = p.age/.35;
+    ctx.strokeStyle = `rgba(255,240,150,${1-a})`; ctx.lineWidth = 10*(1-a);
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r*(1+a*.9),0,7); ctx.stroke();
+    ctx.fillStyle = `rgba(255,255,255,${1-a})`; ctx.font = `bold ${Math.round(p.r*.7)}px sans-serif`; ctx.textAlign="center";
+    ctx.fillText("+100", p.x, p.y - p.r*(1+a*1.2));
+  }
+  // 手の光る印
+  if(pose){
+    for(const [h,col] of [[pose.lw,"rgba(80,220,255,.95)"],[pose.rw,"rgba(255,120,220,.95)"]]){
+      if(!h) continue; const r = markerR();
+      glow(h.x,h.y,r,col); ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(h.x,h.y,r*.45,0,7); ctx.fill();
+    }
+  }
+  // カウントダウン
+  if(state === "countdown"){
+    ctx.fillStyle="#fff"; ctx.font=`bold ${H*.35}px sans-serif`; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.shadowColor="rgba(0,0,0,.6)"; ctx.shadowBlur=20;
+    ctx.fillText(String(Math.max(1,Math.ceil(countdownT))), W/2, H/2); ctx.shadowBlur=0; ctx.textBaseline="alphabetic";
+  }
+}
+
+// ---------- ループ ----------
+let fpsN = 0, fpsT = 0;
+function loop(ts){
+  const nowSec = ts/1000, dt = Math.min(.1, nowSec - lastT || 0); lastT = nowSec;
+  if(state !== "title" && state !== "loading" && state !== "result"){ try{ readPose(ts); }catch(e){ console.warn(e); } }
+  else if(FAKE) readPose(ts);
+  if(state !== "title" && state !== "loading") update(dt, nowSec);
+  draw(nowSec);
+  if(DEBUG){ fpsN++; if(nowSec-fpsT>1){ $("fps").hidden=false; $("fps").textContent=`${fpsN} fps ${state}${U?` U=${Math.round(U)}`:""}`; fpsN=0; fpsT=nowSec; } }
+  requestAnimationFrame(loop);
+}
+
+// ---------- 開始 ----------
+async function begin(){
+  unlockAudio();                         // 音の解除と、カメラの許可を 1回のタップで
+  $("err").textContent = "";
+  state = "loading"; $("pTitle").hidden = true; $("pLoad").hidden = false; $("loadMsg").textContent = "カメラを じゅんび中…";
+  try{
+    if(!FAKE){
+      const stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:"user", width:{ideal:1280}, height:{ideal:720} }, audio:false });
+      video.srcObject = stream; await video.play();
+      await new Promise(r => video.readyState>=2 ? r() : video.addEventListener("loadeddata", r, {once:true}));
+      W = cv.width = video.videoWidth || 1280; H = cv.height = video.videoHeight || 720;
+      $("loadMsg").textContent = "からだを みつける じゅんび中…（すこし まってね）";
+      const d = await loadModel(); if(DEBUG) console.log("delegate", d);
+    }
+    state = "calib"; calibHold = 0; calibSpans = []; U = null;
+    $("pLoad").hidden = true; $("calibBtns").hidden = false;
+  }catch(e){
+    console.error(e);
+    state = "title"; $("pLoad").hidden = true; $("pTitle").hidden = false;
+    $("err").textContent = (e && e.name === "NotAllowedError")
+      ? "カメラが つかえないよ。せっていで カメラを ゆるして、もういちど おしてね。"
+      : `うまく はじまらなかったよ（${e && e.message ? e.message : e}）`;
+  }
+}
+$("bStart").addEventListener("click", begin);
+$("bEasy").addEventListener("click", () => {      // 測定がうまくいかない時：肩はばから おおよそで
+  if(state==="calib" && pose){ U = shoulderW()*2.3; beep(660,.12); state="countdown"; countdownT=3; $("calibBtns").hidden = true; }
+});
+$("bAgain").addEventListener("click", () => { unlockAudio(); $("pResult").hidden = true; state = "calib"; calibHold = 0; calibSpans = []; U = null; $("calibBtns").hidden = false; });
+window.__game = { get state(){return state}, get U(){return U}, get targets(){return targets}, get score(){return score}, pickSpot, startGame };
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
