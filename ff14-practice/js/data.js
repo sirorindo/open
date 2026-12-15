@@ -17,8 +17,9 @@ export const COMMON = {
 // range: 的の縁までの距離(ヤルム)。0=自分中心
 export const SKILLS = {
   // ---- 単体コンボ GCD ----
-  // 竜眼中は、トゥルースラストのボタンが竜眼雷電に変わる(公式: 竜眼雷電はホットバー登録不可)
-  true_thrust:   { name: 'トゥルースラスト', type: 'gcd', range: 3, chain: true, from: [], transform: { when: 'draconian_fire', to: 'raiden_thrust' } },
+  // トゥルースラストのボタンは、竜尾大車輪/竜牙竜爪の直後は雲蒸竜変に、竜眼中は竜眼雷電に変わる
+// (公式: 雲蒸竜変・竜眼雷電はホットバー登録不可。本人談: 雲蒸竜変は桜華ルートでトゥルースラストのボタンに出る。竜牙竜爪ルートも同じかは未確認)
+  true_thrust:   { name: 'トゥルースラスト', type: 'gcd', range: 3, chain: true, from: [], transforms: [{ afterCombo: ['wheeling_thrust', 'fang_and_claw'], to: 'drakesbane' }, { when: 'draconian_fire', to: 'raiden_thrust' }] },
   raiden_thrust: { name: '竜眼雷電', type: 'gcd', range: 3, chain: true, from: [], requires: 'draconian_fire', consume: 'draconian_fire', gauge: { firstmind: +1 } },
   spiral_blow:   { name: 'スパイラルブロウ', type: 'gcd', range: 3, chain: true, from: ['true_thrust', 'raiden_thrust'] },
   lance_barrage: { name: 'スラストラッシュ', type: 'gcd', range: 3, chain: true, from: ['true_thrust', 'raiden_thrust'] },

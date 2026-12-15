@@ -38,7 +38,8 @@ const near = (s) => { s.player.x = 0; s.player.z = -2; s.player.facing = 0; };  
   s.press('fang_and_claw'); assert.equal(s.stats.posOk, 1); }
 // 竜眼: 雲蒸竜変のあと、トゥルースラストが竜眼雷電に変わり天竜眼+1
 { const s = mk(); near(s); let t = 0; const go = (id) => { s.tick(t); const r = s.press(id); t += 2.5; return r; };
-  for (const id of ['true_thrust','spiral_blow','chaotic_spring','wheeling_thrust','drakesbane']) go(id);
+  for (const id of ['true_thrust','spiral_blow','chaotic_spring','wheeling_thrust']) go(id);
+  assert.equal(s.resolve('true_thrust'), 'drakesbane'); go('true_thrust'); assert.equal(s.combo.last, 'drakesbane');
   assert.equal(s.resolve('true_thrust'), 'raiden_thrust'); go('true_thrust'); assert.equal(s.gauge.firstmind, 1); assert.equal(s.stats.comboBreaks, 0); }
 // ライフサージは2チャージ
 { const s = mk(); near(s); s.tick(0); assert.ok(s.press('life_surge').ok); s.tick(1.3); assert.ok(s.press('life_surge').ok); s.tick(2.6); assert.equal(s.press('life_surge').ok, false); }

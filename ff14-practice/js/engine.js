@@ -64,7 +64,14 @@ export class Sim {
   }
 
   // --- 入力 ---
-  resolve(id) { const s = this.skills[id]; return s && s.transform && this.buff(s.transform.when) ? s.transform.to : id; }
+  resolve(id) {
+    const s = this.skills[id]; if (!s || !s.transforms) return id;
+    for (const tr of s.transforms) {
+      if (tr.when && this.buff(tr.when)) return tr.to;
+      if (tr.afterCombo && this.combo.last && tr.afterCombo.includes(this.combo.last) && this.now < this.combo.until) return tr.to;
+    }
+    return id;
+  }
   press(id) {
     id = this.resolve(id);
     const s = this.skills[id]; if (!s) return { ok: false };
