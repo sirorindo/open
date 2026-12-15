@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>剣コントローラ</title>
+<link rel="stylesheet" href="../common/style.css">
+</head><body>
+<div class="panel">
+<h1 id="title"></h1>
+<p>接続: <span id="conn">…</span><br><span id="secure" class="mono"></span></p>
+
+<button id="start">はじめる（センサーをゆるす）</button>
+<div id="run">
+<p class="mono" id="angles"></p><p class="mono" id="rate"></p><p class="mono" id="rtt"></p>
+<button id="cal" class="sub">正面をあわせる</button>
+</div>
+<p id="msg"></p>
+</div>
+<script type="module">
+import { startPhone } from '../common/phone.js';
+import { connect, minInterval } from './transport.js';
+startPhone({ connect, minInterval, title: '版1 自前サーバー ・ iPhone側' });
+</script></body></html>
