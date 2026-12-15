@@ -4,9 +4,9 @@
 //   スロット8個の並び: [十字上, 十字右, 十字下, 十字左, △, ○, ×, □]
 // ※ 今は仮の割り当て。本人の実配置を書き出してもらってから差し替える。
 export const GAMEPAD_SETS = {
-  base: ['true_thrust', 'disembowel', 'vorpal_thrust', 'chaotic_spring', 'heavens_thrust', 'fang_and_claw', 'wheeling_thrust', 'drakesbane'],
+  base: ['true_thrust', 'spiral_blow', 'lance_barrage', 'chaotic_spring', 'heavens_thrust', 'fang_and_claw', 'wheeling_thrust', 'drakesbane'],
   L2:   ['lance_charge', 'battle_litany', 'life_surge', 'geirskogul', 'nastrond', 'high_jump', 'mirage_dive', 'dragonfire_dive'],
-  R2:   ['stardiver', 'wyrmwind_thrust', 'piercing_talon', 'sprint', 'elusive_jump', 'raiden_thrust', null, null],
+  R2:   ['stardiver', 'wyrmwind_thrust', 'piercing_talon', 'sprint', 'elusive_jump', 'rise_of_dragon', 'starcross', null],
   LR:   [null, null, null, null, null, null, null, null],
   WL:   [null, null, null, null, null, null, null, null],
   WR:   [null, null, null, null, null, null, null, null],

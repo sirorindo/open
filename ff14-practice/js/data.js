@@ -1,6 +1,8 @@
-// 竜騎士のスキル表。ここだけ直せば、仕組み(engine.js)はそのまま動く。
-// verified:false の値は「だいたい」で、一次情報で確かめるまで仮の値。
-// 名称は game8.jp の竜騎士スキル回し(パッチ7.5)に合わせた。
+// 竜騎士(Lv100)のスキル表。ここだけ直せば、仕組み(engine.js)はそのまま動く。
+// 出典: 公式ジョブガイド(竜騎士・専用アクション、日本版/北米版、2026-12-15確認)。
+//   名称・射程・リキャスト・コンボ順・位置指定・チャージ数・バフ付与はこれに合わせた。
+// 公式に載っていない値は「仮」: 硬直(lock)、突進の止まる位置、先行入力の窓、走る速さ、
+//   ナーストレンドの回数、雲蒸竜変がどのボタンに出るか、スターダイバーの動き。
 export const COMMON = {
   gcd: 2.5,          // GCD(秒)。ジョブの速度(スキルスピード)で変わる。仮に 2.5 固定
   lock: 0.6,         // アビリティ硬直の標準(秒)  verified:false
@@ -15,16 +17,15 @@ export const COMMON = {
 // range: 的の縁までの距離(ヤルム)。0=自分中心
 export const SKILLS = {
   // ---- 単体コンボ GCD ----
-  true_thrust:   { name: 'トゥルースラスト', type: 'gcd', range: 3, chain: true, from: [] },
-  raiden_thrust: { name: '竜眼雷電', type: 'gcd', range: 3, chain: true, from: [], requires: 'draconian_fire', consume: 'draconian_fire' },
-  disembowel:    { name: 'ディセムボウル', type: 'gcd', range: 3, chain: true, from: ['true_thrust', 'raiden_thrust'] },
-  vorpal_thrust: { name: 'ボーパルスラスト', type: 'gcd', range: 3, chain: true, from: ['true_thrust', 'raiden_thrust'] },
-  chaotic_spring:{ name: '桜華繚乱', type: 'gcd', range: 3, chain: true, from: ['disembowel'] },
-  heavens_thrust:{ name: 'ヘヴンスラスト', type: 'gcd', range: 3, chain: true, from: ['vorpal_thrust'] },
-  wheeling_thrust:{ name: '竜尾大車輪', type: 'gcd', range: 3, chain: true, from: ['chaotic_spring'], pos: 'rear',
-                    gauge: { firstmind: +1 } },
-  fang_and_claw: { name: '竜牙竜爪', type: 'gcd', range: 3, chain: true, from: ['heavens_thrust'], pos: 'flank',
-                    gauge: { firstmind: +1 } },
+  // 竜眼中は、トゥルースラストのボタンが竜眼雷電に変わる(公式: 竜眼雷電はホットバー登録不可)
+  true_thrust:   { name: 'トゥルースラスト', type: 'gcd', range: 3, chain: true, from: [], transform: { when: 'draconian_fire', to: 'raiden_thrust' } },
+  raiden_thrust: { name: '竜眼雷電', type: 'gcd', range: 3, chain: true, from: [], requires: 'draconian_fire', consume: 'draconian_fire', gauge: { firstmind: +1 } },
+  spiral_blow:   { name: 'スパイラルブロウ', type: 'gcd', range: 3, chain: true, from: ['true_thrust', 'raiden_thrust'] },
+  lance_barrage: { name: 'スラストラッシュ', type: 'gcd', range: 3, chain: true, from: ['true_thrust', 'raiden_thrust'] },
+  chaotic_spring:{ name: '桜華繚乱', type: 'gcd', range: 3, chain: true, from: ['spiral_blow'], pos: 'rear' },
+  heavens_thrust:{ name: 'ヘヴンスラスト', type: 'gcd', range: 3, chain: true, from: ['lance_barrage'] },
+  wheeling_thrust:{ name: '竜尾大車輪', type: 'gcd', range: 3, chain: true, from: ['chaotic_spring'], pos: 'rear' },
+  fang_and_claw: { name: '竜牙竜爪', type: 'gcd', range: 3, chain: true, from: ['heavens_thrust'], pos: 'flank' },
   drakesbane:    { name: '雲蒸竜変', type: 'gcd', range: 3, chain: true, from: ['wheeling_thrust', 'fang_and_claw'],
                     grants: [{ id: 'draconian_fire', dur: 30 }] },
   piercing_talon:{ name: 'ピアシングタロン', type: 'gcd', range: 20 },   // 射程 verified:false
@@ -32,17 +33,18 @@ export const SKILLS = {
   // ---- アビリティ ----
   lance_charge:  { name: 'ランスチャージ', type: 'ogcd', cd: 60, range: 0, grants: [{ id: 'lance_charge', dur: 20 }] },
   battle_litany: { name: 'バトルリタニー', type: 'ogcd', cd: 120, range: 0, grants: [{ id: 'battle_litany', dur: 20 }] },
-  life_surge:    { name: 'ライフサージ', type: 'ogcd', cd: 40, charges: 1, range: 0, grants: [{ id: 'life_surge', dur: 5 }] },
+  life_surge:    { name: 'ライフサージ', type: 'ogcd', cd: 40, charges: 2, range: 0, grants: [{ id: 'life_surge', dur: 5 }] },
   geirskogul:    { name: 'ゲイルスコグル', type: 'ogcd', cd: 60, range: 15,
                     grants: [{ id: 'life_of_dragon', dur: 20 }, { id: 'nastrond_ready', dur: 20, stacks: 3 }] },
-  nastrond:      { name: 'ナーストレンド', type: 'ogcd', cd: 10, range: 15, requires: 'nastrond_ready', consume: 'nastrond_ready' },
+  nastrond:      { name: 'ナーストレンド', type: 'ogcd', cd: 2, range: 15, requires: 'nastrond_ready', consume: 'nastrond_ready' },
   high_jump:     { name: 'ハイジャンプ', type: 'ogcd', cd: 30, range: 20, lock: 0.8, dash: 'there_and_back',
                     grants: [{ id: 'dive_ready', dur: 15 }] },
-  mirage_dive:   { name: 'ミラージュダイブ', type: 'ogcd', cd: 1, range: 20, requires: 'dive_ready', consume: 'dive_ready',
-                    gauge: { firstmind: 0 } },
-  dragonfire_dive:{ name: 'ドラゴンダイブ', type: 'ogcd', cd: 120, range: 20, lock: 0.8, dash: 'to_edge' },
-  stardiver:     { name: 'スターダイバー', type: 'ogcd', cd: 30, range: 20, lock: 1.3, dash: 'there_and_back', requires: 'life_of_dragon' },
-  wyrmwind_thrust:{ name: '天竜点睛', type: 'ogcd', cd: 1, range: 10, needGauge: { firstmind: 2 }, gauge: { firstmind: -2 } },
+  mirage_dive:   { name: 'ミラージュダイブ', type: 'ogcd', cd: 1, range: 20, requires: 'dive_ready', consume: 'dive_ready' },
+  dragonfire_dive:{ name: 'ドラゴンダイブ', type: 'ogcd', cd: 120, range: 20, lock: 0.8, dash: 'to_edge', grants: [{ id: 'dragons_flight', dur: 30 }] },
+  stardiver:     { name: 'スターダイバー', type: 'ogcd', cd: 30, range: 20, lock: 1.3, dash: 'there_and_back', requires: 'life_of_dragon', grants: [{ id: 'starcross_ready', dur: 20 }] },
+  starcross:     { name: 'スタークロッサー', type: 'ogcd', cd: 1, range: 20, requires: 'starcross_ready', consume: 'starcross_ready' },
+  rise_of_dragon:{ name: 'ドラゴンライズ', type: 'ogcd', cd: 1, range: 20, requires: 'dragons_flight', consume: 'dragons_flight' },
+  wyrmwind_thrust:{ name: '天竜点睛', type: 'ogcd', cd: 10, range: 15, needGauge: { firstmind: 2 }, gauge: { firstmind: -2 } },
   elusive_jump:  { name: 'イルーシブジャンプ', type: 'ogcd', cd: 30, range: 0, lock: 0.8, dash: 'back15' },
   sprint:        { name: 'スプリント', type: 'ogcd', cd: 60, range: 0, grants: [{ id: 'sprint', dur: 10 }] },
 };
@@ -57,6 +59,8 @@ export const BUFFS = {
   nastrond_ready: { name: 'ナーストレンド可', show: true },
   dive_ready: { name: 'ミラージュ可', show: true },
   sprint: { name: 'スプリント', show: true },
+  dragons_flight: { name: 'ドラゴンライズ可', show: true },
+  starcross_ready: { name: 'スタークロッサー可', show: true },
 };
 
 // ゲージ(表の項目)

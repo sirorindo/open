@@ -64,7 +64,9 @@ export class Sim {
   }
 
   // --- 入力 ---
+  resolve(id) { const s = this.skills[id]; return s && s.transform && this.buff(s.transform.when) ? s.transform.to : id; }
   press(id) {
+    id = this.resolve(id);
     const s = this.skills[id]; if (!s) return { ok: false };
     const b = this.blocker(id);
     if (b) { if (b.range) this.stats.rangeFails = (this.stats.rangeFails || 0) + 1; this.say(b.msg, 'bad'); return { ok: false, reason: b.msg }; }
@@ -82,7 +84,7 @@ export class Sim {
   tick(now) {
     this.now = now;
     if (this.queued) {
-      const id = this.queued;
+      const id = this.resolve(this.queued);
       if (this.readyAt(id) <= now + 1e-9) {
         this.queued = null;
         const b = this.blocker(id);

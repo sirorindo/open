@@ -66,14 +66,14 @@ function hud(now) {
   const set = input.currentSet(), ids = setIds(set);
   $('setname').textContent = { base: '', L2: 'L2', R2: 'R2', LR: 'L2＋R2', WL: 'L2 二回押し', WR: 'R2 二回押し' }[set];
   for (let c = 0; c < 2; c++) for (let i = 0; i < 4; i++) {
-    const idx = c * 4 + i, id = ids[idx], el = slotEls[idx], s = id && SKILLS[id];
+    const idx = c * 4 + i, id = ids[idx] && sim.resolve(ids[idx]), el = slotEls[idx], s = id && SKILLS[id];
     el.querySelector('.n').textContent = s ? s.name : '';
     el.querySelector('.k').textContent = labels[idx];
     el.classList.toggle('empty', !s);
     const rem = s ? sim.cdRemain(id) : 0;
     el.classList.toggle('cd', !!s && (rem > 0 || !!sim.blocker(id)));
     el.querySelector('.t').textContent = rem > 0 ? rem.toFixed(rem < 10 ? 1 : 0) : '';
-    el.classList.toggle('queued', !!s && sim.queued === id);
+    el.classList.toggle('queued', !!s && sim.resolve(sim.queued || '') === id);
     el.classList.toggle('flash', !!flashSlot && flashSlot[0] === set && flashSlot[1] === idx && now - flashSlot[2] < 0.15);
   }
   const gRem = Math.max(0, sim.gcdReadyAt - now), lRem = Math.max(0, sim.lockUntil - now);
