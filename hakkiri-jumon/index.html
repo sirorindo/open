@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>はっきり呪文（おうち版）</title>
+<style>
+:root{color-scheme:dark;--bg:#14122b;--panel:#211d45;--line:#3a3470;--fg:#f1eeff;--muted:#a9a3d6;--good:#7be495;--bad:#ff5d7a;--warn:#ffd23d;--fire:#ff6a3d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.wrap{max-width:560px;margin:0 auto;display:grid;gap:12px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1.1rem;margin:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.muted{color:var(--muted);font-size:.85rem}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:48px;cursor:pointer}
+button.big{font-weight:700;font-size:1.1rem}
+button.main{background:var(--fire);border-color:var(--fire);color:#1a0d08}
+button.good{border:2px solid var(--good)}
+input,select,textarea{background:#0e0c20;border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{min-height:120px;font:12px/1.4 ui-monospace,Menlo,monospace}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
+.word{font-size:clamp(1.8rem,9vw,2.8rem);font-weight:700;text-align:center;overflow-wrap:anywhere;line-height:1.3}
+.pic{font-size:clamp(4rem,22vw,7rem);text-align:center;line-height:1.1}
+.prompt{text-align:center;border:2px solid var(--line)}.prompt.ok{border-color:var(--good)}.prompt.ng{border-color:var(--bad)}
+canvas{display:block;width:100%;height:auto;aspect-ratio:9/5;border-radius:10px;background:#1a1740}
+.bar{height:12px;background:#0e0c20;border:1px solid var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--bad);transition:width .25s}
+table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums}th,td{padding:3px 5px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+.item{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:6px}
+[hidden]{display:none!important}
+</style></head><body><div class="wrap">
+
+<section id="scSetup" class="wrap">
+  <h1>はっきり呪文</h1>
+  <p class="muted" id="envNote"></p>
+  <div class="card" id="setupPlayers"></div>
+  <button id="goPlay" class="big main" type="button">はじめる</button>
+  <button id="goParent" type="button">おうちの人の画面（2秒おす）</button>
+</section>
+
+<section id="scTurn" class="wrap" hidden>
+  <div class="card prompt"><div class="muted">つぎは</div><div class="word" id="turnName"></div><div id="turnPic" class="pic"></div></div>
+  <button id="turnGo" class="big main" type="button">5もん、がんばる！</button>
+</section>
+
+<section id="scPlay" class="wrap" hidden>
+  <div class="row"><div><b id="who"></b> <span class="muted" id="qno"></span></div><div style="text-align:right"><button id="stop" type="button">おわる</button></div></div>
+  <canvas id="cv" width="360" height="200" aria-label="モンスター"></canvas>
+  <div class="bar"><i id="foeHp" style="width:100%"></i></div>
+  <div class="card prompt" id="prompt"><div id="pic" class="pic"></div><div class="word" id="word"></div><div class="muted" id="hint"></div></div>
+  <div class="muted">聞こえた声：<b id="heard">（まだ）</b></div>
+  <div class="row"><button id="manual" class="good big" type="button">✋ 言えた！</button><button id="listen" type="button">🔊 きいてみる</button></div>
+  <button id="skip" type="button">つぎのことば</button>
+  <p class="muted" id="micNote"></p>
+</section>
+
+<section id="scParent" class="wrap" hidden>
+  <div class="row"><h1>おうちの人</h1><div style="text-align:right"><button id="parentBack" type="button">もどる</button></div></div>
+  <div class="card"><h2>判定のきびしさ</h2>
+    <select id="strict"><option value="easy">やさしい（聞こえた言葉に、お題がふくまれていれば通じた）</option><option value="normal">ふつう（上位3つの候補のどれかが一致）</option><option value="hard">きびしい（1位の候補が、ぴったり一致）</option></select>
+    <p class="muted">「言えた！」を押すと、そのとき聞こえた文字を、そのお題の書き方として覚えます（下で消せます）。</p></div>
+  <div class="card" id="parentPlayers"></div>
+  <div class="card"><h2>おだい（レパートリー）</h2><div id="repList"></div>
+    <button id="repAdd" type="button">＋ おだいを足す</button></div>
+  <div class="card"><h2>書き出し・読み込み</h2>
+    <p class="muted">おだいだけの控えです（子どもの名前や記録は入りません）。</p>
+    <textarea id="exportBox" aria-label="書き出し"></textarea>
+    <div class="row"><button id="doExport" type="button">書き出す</button><button id="doImport" type="button">読み込む（上書き）</button></div>
+    <p class="muted" id="ioMsg"></p></div>
+  <div class="card"><h2>きろく</h2><div id="stats"></div>
+    <button id="resetRec" type="button">きろくを全部消す（2回おす）</button></div>
+</section>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, props, kids) { var e = document.createElement(tag); if (props) Object.keys(props).forEach(function (k) { if (k === "text") e.textContent = props[k]; else e[k] = props[k]; }); (kids || []).forEach(function (c) { e.appendChild(c); }); return e; }
+
+  /* ===== 文字の照合 ===== */
+  function norm(s) { return String(s).toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }).replace(/[ーっ\s、。,.!！?？・「」]/g, ""); }
+  function lev(a, b) { var p = [], i, j, c; for (j = 0; j <= b.length; j++) p[j] = j; for (i = 1; i <= a.length; i++) { var prev = p[0]; p[0] = i; for (j = 1; j <= b.length; j++) { c = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = c; } } return p[b.length]; }
+  function spellsOf(it) { return [it.reading, it.label].concat(it.spell || []).map(norm).filter(function (s) { return s; }); }
+  /* mode: easy=ふくむ(候補すべて) / normal=上位3つのどれかが一致(全体) か長いお題は8割 / hard=1位だけぴったり */
+  function matches(it, alts, mode) {
+    var sp = spellsOf(it), main = norm(it.reading), i, j;
+    var list = mode === "hard" ? alts.slice(0, 1) : alts.slice(0, 3);
+    for (i = 0; i < list.length; i++) {
+      var t = norm(list[i]); if (!t) continue;
+      for (j = 0; j < sp.length; j++) {
+        if (mode === "easy" ? (sp[j].length <= 1 ? t === sp[j] : t.indexOf(sp[j]) >= 0) : t === sp[j]) return true;
+      }
+      if (mode !== "hard" && main.length >= 8 && 1 - lev(main, t) / Math.max(main.length, t.length) >= 0.8) return true;
+      if (mode === "normal") for (j = 0; j < sp.length; j++) if (sp[j].length > 1 && t.indexOf(sp[j]) >= 0 && t.length <= sp[j].length + 2) return true;
+    }
+    return false;
+  }
+
+  /* ===== 音のグループ（おうちの人画面の集計用） ===== */
+  var ROWS = { "あ": "あいうえお", "か": "かきくけこ", "さ": "さしすせそ", "た": "たちつてと", "な": "なにぬねの", "は": "はひふへほ", "ま": "まみむめも", "や": "やゆよ", "ら": "らりるれろ", "わ": "わをん", "が": "がぎぐげご", "ざ": "ざじずぜぞ", "だ": "だぢづでど", "ば": "ばびぶべぼ", "ぱ": "ぱぴぷぺぽ" };
+  function groupsOf(reading) {
+    var r = String(reading).replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }).replace(/\s/g, ""), g = {}, i;
+    for (i = 0; i < r.length; i++) {
+      var ch = r[i];
+      if ("ゃゅょ".indexOf(ch) >= 0) { g["拗音（ゃゅょ）"] = 1; continue; }
+      if (ch === "っ") { g["つまる音（っ）"] = 1; continue; }
+      if ("ぁぃぅぇぉ".indexOf(ch) >= 0) { g["外来音（ふぁ・うぉ など）"] = 1; continue; }
+      Object.keys(ROWS).forEach(function (k) { if (ROWS[k].indexOf(ch) >= 0) g[k + "行"] = 1; });
+    }
+    return Object.keys(g);
+  }
+
+  /* ===== データ（この端末だけ。名前はここにしか保存しない） ===== */
+  var KEY = "hakkiri-jumon-home-v1";
+  function defRep() {
+    var a = [];
+    function add(level, reading, label, pic, spell) { a.push({ id: "d" + (a.length + 1), level: level, reading: reading, label: label || "", pic: pic || "", spell: spell || [] }); }
+    add(1, "ファイア", "", "🔥", ["ふぁいや", "ほのお", "炎", "火"]);
+    add(1, "ウォーター", "", "💧", ["うおーたー", "みず", "水"]);
+    add(1, "サンダー", "", "⚡", ["かみなり", "雷"]);
+    add(2, "ちゃいろ", "茶色", "🟤"); add(2, "ちょうちょ", "蝶々", "🦋", ["蝶"]); add(2, "きゅうり", "", "🥒", ["胡瓜"]);
+    add(2, "しゅうまい", "", "🥟", ["焼売", "シュウマイ"]); add(2, "きゃべつ", "", "🥬", ["キャベツ"]); add(2, "じゃがいも", "", "🥔", ["じゃが芋"]);
+    add(2, "きょうりゅう", "恐竜", "🦖"); add(2, "しゃぼんだま", "", "🫧", ["シャボン玉"]); add(2, "ごりら", "", "🦍"); add(2, "らっぱ", "", "📯", ["ラッパ"]);
+    add(3, "なまむぎ なまごめ なまたまご", "生麦生米生卵", "🥚"); add(3, "あかまきがみ あおまきがみ きまきがみ", "赤巻紙青巻紙黄巻紙", "📜");
+    add(3, "となりのきゃくは よくかきくうきゃくだ", "隣の客はよく柿食う客だ", "🍑"); add(3, "とうきょう とっきょ きょかきょく", "東京特許許可局", "🏢");
+    return a;
+  }
+  var db = null;
+  function load() {
+    try { var r = localStorage.getItem(KEY); if (r) db = JSON.parse(r); } catch (e) {}
+    if (!db || !db.rep) db = { players: [{ name: "", mode: "ehon", st: {}, zukan: {} }, { name: "", mode: "futsu", st: {}, zukan: {} }], rep: defRep(), strict: "normal" };
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} }
+  load();
+  function stOf(p, id) { return p.st[id] || (p.st[id] = { v: 0, m: 0, t: 0, fs: 0, ok: 0, grad: false }); }
+
+  /* ===== 声 ===== */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec = null, want = false, startedAt = 0, quick = 0, onAlts = null;
+  function setMicNote(t) { $("micNote").textContent = t; }
+  function makeRec() {
+    var r = new SR(); r.lang = "ja-JP"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
+    r.onstart = function () { startedAt = Date.now(); };
+    r.onerror = function (e) { if (e.error === "not-allowed" || e.error === "service-not-allowed") { want = false; setMicNote("マイクが許可されていません。「言えた！」ボタンで遊べます。"); } };
+    r.onresult = function (e) {
+      for (var i = e.resultIndex; i < e.results.length; i++) {
+        var res = e.results[i], alts = []; for (var k = 0; k < res.length; k++) alts.push(res[k].transcript);
+        if (onAlts) onAlts(alts, res.isFinal);
+      }
+    };
+    r.onend = function () {
+      var sec = (Date.now() - startedAt) / 1000; quick = sec < 1 ? quick + 1 : 0;
+      if (want && quick >= 4) { want = false; setMicNote("声の聞き取りがすぐ止まるので、おやすみしました。「言えた！」で遊べます。"); }
+      if (want) setTimeout(function () { if (!want) return; try { r.start(); } catch (e) { want = false; } }, 250);
+    };
+    return r;
+  }
+  function micStart() { if (!SR) return; want = true; quick = 0; rec = makeRec(); try { rec.start(); } catch (e) { want = false; } }
+  function micStop() { want = false; try { rec && rec.stop(); } catch (e) {} }
+
+  var speaking = false, spkId = 0;
+  function speak(text) {
+    try {
+      if (!window.speechSynthesis) return;
+      speechSynthesis.cancel(); var my = ++spkId, u = new SpeechSynthesisUtterance(text); u.lang = "ja-JP"; u.rate = .8; speaking = true;
+      u.onend = u.onerror = function () { setTimeout(function () { if (my !== spkId) return; speaking = false; ignoreUntil = Date.now() + 500; }, 300); };
+      speechSynthesis.speak(u);
+    } catch (e) { speaking = false; }
+  }
+
+  /* ===== 画面の切り替え ===== */
+  var SCREENS = ["scSetup", "scTurn", "scPlay", "scParent"];
+  function show(id) { SCREENS.forEach(function (s) { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
+
+  /* ===== はじめの画面 ===== */
+  var MODES = { ehon: "えほん（絵と読み上げ、「言えた！」中心）", futsu: "ふつう（②③、声で）" };
+  function modeSelect(sel) { var s = el("select"); Object.keys(MODES).forEach(function (k) { var o = el("option", { text: MODES[k], value: k }); if (k === sel) o.selected = true; s.appendChild(o); }); return s; }
+  function drawSetup() {
+    var box = $("setupPlayers"); box.textContent = ""; box.appendChild(el("h2", { text: "あそぶ人（2人まで、交代であそぶ）" }));
+    db.players.forEach(function (p, i) {
+      var name = el("input", { type: "text", value: p.name, placeholder: "なまえ（この端末の中だけ）" }), ms = modeSelect(p.mode);
+      name.addEventListener("input", function () { p.name = name.value; save(); }); ms.addEventListener("change", function () { p.mode = ms.value; save(); });
+      box.appendChild(el("div", { className: "item" }, [el("label", { text: "プレイヤー " + (i + 1) }, [name]), el("label", { text: "むずかしさ" }, [ms])]));
+    });
+    $("envNote").textContent = SR ? "声の入力：使えます。はじめるを押すとマイクの許可を聞かれます。" : "このブラウザでは声の入力が使えません。「言えた！」ボタンで遊べます。";
+  }
+
+  /* ===== あそぶ ===== */
+  var S = null; var ignoreUntil = 0, locked = false, cur = null, heardMiss = false, lastHeard = "", foe = null, clock = 0;
+  var TYPES = [{ t: "grass", n: "くさモン", c: "#58c46a" }, { t: "fire", n: "ひモン", c: "#ff7a45" }, { t: "water", n: "みずモン", c: "#4aa8ff" }];
+  function activePlayers() { var a = db.players.filter(function (p) { return p.name.trim(); }); return a.length ? a : [db.players[0]]; }
+  function dispName(p) { return p.name.trim() || "プレイヤー"; }
+  function newFoe() { var f = TYPES[Math.floor(Math.random() * 3)]; foe = { t: f.t, n: f.n, c: f.c, hp: 100 }; $("foeHp").style.width = "100%"; }
+  function pickItem(p) {
+    var lv = p.mode === "ehon" ? [1, 2] : [2, 3], pool = db.rep.filter(function (it) { return lv.indexOf(+it.level) >= 0; });
+    if (!pool.length) pool = db.rep.slice(); if (!pool.length) return null;
+    var w = pool.map(function (it) { var s = stOf(p, it.id); return s.grad ? .25 : (s.fs >= 2 ? 4 : 1); });
+    for (var tries = 0; tries < 8; tries++) {
+      var total = w.reduce(function (a, b) { return a + b; }, 0), r = Math.random() * total, i = 0; while (i < pool.length - 1 && r >= w[i]) { r -= w[i]; i++; }
+      if (!cur || pool[i].id !== cur.id || pool.length < 2) return pool[i];
+    }
+    return pool[0];
+  }
+  function startSession() {
+    var ps = activePlayers();
+    if (ps.length > 1 && ps[0] === ps[1]) ps = [ps[0]];
+    S = { ps: ps, turn: 0, q: 0 }; cur = null; show("scTurn"); announceTurn();
+    if (SR) micStart();
+  }
+  function announceTurn() {
+    var p = S.ps[S.turn % S.ps.length]; $("turnName").textContent = dispName(p) + "の番"; $("turnPic").textContent = p.mode === "ehon" ? "🌟" : "⚔️"; S.q = 0;
+  }
+  function nextQuestion() {
+    var p = S.ps[S.turn % S.ps.length], it = pickItem(p); if (!it) { $("word").textContent = "おだいがありません"; return; }
+    cur = it; locked = false; heardMiss = false; lastHeard = ""; ignoreUntil = Date.now() + 500;
+    var ehon = p.mode === "ehon";
+    $("who").textContent = dispName(p); $("qno").textContent = (S.q + 1) + " / 5";
+    $("pic").textContent = it.pic || ""; $("word").textContent = ehon ? it.reading : (it.label || it.reading); $("hint").textContent = ehon ? "" : (it.label ? it.reading : "");
+    $("prompt").className = "card prompt"; $("heard").textContent = "（まだ）";
+    if (ehon) speak(it.reading);
+  }
+  function endQuestion(voiceOk) {   // にがてノートの更新
+    var p = S.ps[S.turn % S.ps.length], s = stOf(p, cur.id);
+    if (voiceOk) { s.fs = 0; s.ok++; if (s.ok >= 3) s.grad = true; }
+    else if (heardMiss) { s.fs++; s.ok = 0; s.grad = false; }
+    save();
+  }
+  function success(fromVoice) {
+    if (locked || !cur) return; locked = true;
+    var p = S.ps[S.turn % S.ps.length], s = stOf(p, cur.id);
+    if (fromVoice) { s.v++; endQuestion(true); } else {
+      s.m++;
+      if (lastHeard) { cur.spell = cur.spell || []; if (cur.spell.indexOf(lastHeard) < 0 && !matches(cur, [lastHeard], "normal") && cur.spell.length < 10) cur.spell.push(lastHeard); }
+      endQuestion(false);
+    }
+    $("prompt").className = "card prompt ok"; hit(p);
+    setTimeout(function () { advance(); }, 1000);
+  }
+  function hit(p) {
+    foe.hp -= 34; $("foeHp").style.width = Math.max(0, foe.hp) + "%"; shake = 12;
+    if (foe.hp <= 0) { p.zukan[foe.t] = (p.zukan[foe.t] || 0) + 1; save(); $("hint").textContent = foe.n + "をたおした！ ずかんにのったよ"; foe.dead = true; }
+  }
+  function advance() {
+    if (!S || $("scPlay").hidden) return;
+    S.q++;
+    if (foe.dead) newFoe();
+    if (S.q >= 5) { S.turn++; micIdle(); show("scTurn"); announceTurn(); return; }
+    nextQuestion();
+  }
+  function micIdle() {}
+  function onHeard(alts, isFinal) {
+    if (!S || $("scPlay").hidden || locked || speaking || Date.now() < ignoreUntil || !cur) return;
+    $("heard").textContent = alts[0]; lastHeard = alts[0];
+    var mode = db.strict || "normal";
+    if (mode === "hard" && !isFinal) return;
+    if (matches(cur, mode === "hard" || !isFinal ? alts.slice(0, 1) : alts, mode)) { var p = S.ps[S.turn % S.ps.length]; stOf(p, cur.id).t++; success(true); return; }
+    if (isFinal && norm(alts[0])) { var q = S.ps[S.turn % S.ps.length]; stOf(q, cur.id).t++; heardMiss = true; save(); $("prompt").className = "card prompt ng"; $("hint").textContent = "もういちど、ゆっくり、はっきり"; }
+  }
+  onAlts = onHeard;
+
+  /* 絵（モンスター）。減点なし、通じるほど弱る */
+  var cv = $("cv"), ctx = cv.getContext("2d"), shake = 0;
+  (function () { var d = Math.min(2, window.devicePixelRatio || 1); cv.width = 360 * d; cv.height = 200 * d; ctx.setTransform(d, 0, 0, d, 0, 0); })();
+  var last = 0;
+  function frame(ts) {
+    var dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; clock += dt;
+    ctx.save(); ctx.clearRect(0, 0, 360, 200); ctx.fillStyle = "#1a1740"; ctx.fillRect(0, 0, 360, 200); ctx.fillStyle = "#120f2c"; ctx.fillRect(0, 160, 360, 40);
+    if (shake > 0) { ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake); shake = Math.max(0, shake - dt * 40); }
+    if (foe && !$("scPlay").hidden) {
+      var cx = 180, cy = 92 + Math.sin(clock * 2.2) * 5; if (foe.hp <= 0) ctx.globalAlpha = .25;
+      ctx.fillStyle = foe.c; ctx.fillRect(cx - 55, cy - 45, 110, 95); ctx.fillStyle = "#fff"; ctx.fillRect(cx - 32, cy - 18, 20, 24); ctx.fillRect(cx + 12, cy - 18, 20, 24);
+      ctx.fillStyle = "#1b1740"; ctx.fillRect(cx - 25, cy - 8, 9, 14); ctx.fillRect(cx + 16, cy - 8, 9, 14); ctx.fillRect(cx - 14, cy + 22, 28, 6);
+      if (foe.t === "grass") { ctx.fillStyle = foe.c; ctx.fillRect(cx - 3, cy - 68, 6, 24); ctx.fillRect(cx - 20, cy - 60, 18, 8); ctx.fillRect(cx + 2, cy - 72, 18, 8); }
+      if (foe.t === "fire") { ctx.fillStyle = "#ffd23d"; ctx.fillRect(cx - 12, cy - 70, 24, 24); ctx.fillStyle = "#ff4d3d"; ctx.fillRect(cx - 6, cy - 60, 12, 14); }
+      if (foe.t === "water") { ctx.fillStyle = "#d6f2ff"; ctx.fillRect(cx - 5, cy - 68, 10, 22); ctx.fillRect(cx - 12, cy - 58, 24, 10); }
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore(); requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  $("goPlay").addEventListener("click", function () { startSession(); });
+  $("turnGo").addEventListener("click", function () { show("scPlay"); if (!foe || foe.dead) newFoe(); nextQuestion(); setMicNote(SR ? (want ? "声はずっと聞いています。お題をはっきり言ってね。" : "声の入力が止まっています。「言えた！」で遊べます。") : "声の入力は使えません。おうちの人が聞いて「言えた！」を押してね。"); });
+  $("stop").addEventListener("click", function () { micStop(); try { window.speechSynthesis.cancel(); } catch (e) {} show("scSetup"); drawSetup(); });
+  $("manual").addEventListener("click", function () { success(false); });
+  $("listen").addEventListener("click", function () { if (cur) speak(cur.reading); });
+  $("skip").addEventListener("click", function () { if (locked || !cur) return; locked = true; endQuestion(false); advance(); });
+
+  /* ===== おうちの人の画面（2秒おして入る） ===== */
+  var holdT = null;
+  function hold(btn, fn) {
+    var go = function () { holdT = setTimeout(fn, 2000); }, stop = function () { clearTimeout(holdT); };
+    btn.addEventListener("pointerdown", go); ["pointerup", "pointerleave", "pointercancel"].forEach(function (e) { btn.addEventListener(e, stop); });
+    btn.addEventListener("keydown", function (e) { if (e.key === "Enter") fn(); });
+  }
+  hold($("goParent"), function () { drawParent(); show("scParent"); });
+  $("parentBack").addEventListener("click", function () { save(); show("scSetup"); drawSetup(); });
+  $("strict").addEventListener("change", function () { db.strict = $("strict").value; save(); });
+
+  function drawParent() {
+    $("strict").value = db.strict || "normal";
+    var pb = $("parentPlayers"); pb.textContent = ""; pb.appendChild(el("h2", { text: "図鑑（たおしたモンスター）" }));
+    db.players.forEach(function (p) { if (!p.name.trim()) return; var z = p.zukan || {}; pb.appendChild(el("p", { className: "muted", text: dispName(p) + "： くさモン " + (z.grass || 0) + " ／ ひモン " + (z.fire || 0) + " ／ みずモン " + (z.water || 0) })); });
+    drawRep(); drawStats(); $("exportBox").value = ""; $("ioMsg").textContent = "";
+  }
+  function drawRep() {
+    var box = $("repList"); box.textContent = "";
+    db.rep.forEach(function (it) {
+      var rd = el("input", { value: it.reading, placeholder: "ひらがなの読み（必須）" }), lb = el("input", { value: it.label, placeholder: "ふだんの書き方（漢字など）" }),
+        pc = el("input", { value: it.pic, placeholder: "絵（絵文字）" }), sp = el("input", { value: (it.spell || []).join("、"), placeholder: "ほかの書き方（、で区切る）" }),
+        lvS = el("select"); [1, 2, 3].forEach(function (n) { var o = el("option", { value: n, text: "段階" + ["①呪文", "②言いにくい音", "③早口ことば"][n - 1] }); if (+it.level === n) o.selected = true; lvS.appendChild(o); });
+      var upd = function () { it.reading = rd.value; it.label = lb.value; it.pic = pc.value; it.level = +lvS.value; it.spell = sp.value.split(/[、,]/).map(function (s) { return s.trim(); }).filter(Boolean); save(); };
+      [rd, lb, pc, sp, lvS].forEach(function (x) { x.addEventListener("change", upd); });
+      var del = el("button", { type: "button", text: "このおだいを消す" }); del.addEventListener("click", function () { db.rep = db.rep.filter(function (x) { return x !== it; }); save(); drawRep(); });
+      box.appendChild(el("div", { className: "item" }, [el("div", { className: "row" }, [rd, lb]), el("div", { className: "row" }, [pc, lvS]), sp, del]));
+    });
+  }
+  $("repAdd").addEventListener("click", function () { db.rep.push({ id: "u" + Date.now(), level: 2, reading: "", label: "", pic: "", spell: [] }); save(); drawRep(); });
+  $("doExport").addEventListener("click", function () { $("exportBox").value = JSON.stringify(db.rep); $("ioMsg").textContent = "全部選んでコピーして、メモなどに貼って控えにしてください。"; });
+  $("doImport").addEventListener("click", function () {
+    try {
+      var a = JSON.parse($("exportBox").value); if (!Array.isArray(a)) throw 0;
+      var seen = {}; db.rep = a.filter(function (x) { return x && typeof x.reading === "string" && x.reading.trim(); }).map(function (x, i) { var id = String(x.id || "i" + i); if (seen[id]) id = "i" + i + "_" + Date.now(); seen[id] = 1; return { id: id, level: +x.level || 2, reading: x.reading, label: String(x.label || ""), pic: String(x.pic || ""), spell: Array.isArray(x.spell) ? x.spell.map(String) : [] }; });
+      save(); drawRep(); $("ioMsg").textContent = "読み込みました（" + db.rep.length + "件）。";
+    } catch (e) { $("ioMsg").textContent = "読み込めませんでした。書き出した文字をそのまま貼ってください。"; }
+  });
+  function drawStats() {
+    var box = $("stats"); box.textContent = "";
+    db.players.forEach(function (p) {
+      if (!p.name.trim()) return;
+      box.appendChild(el("h2", { text: dispName(p) }));
+      var tv = 0, tm = 0, g = {}, rows = [];
+      db.rep.forEach(function (it) {
+        var s = p.st[it.id]; if (!s) return; tv += s.v; tm += s.m;
+        groupsOf(it.reading).forEach(function (k) { var o = g[k] || (g[k] = { t: 0, h: 0 }); o.t += s.t; o.h += s.v; });
+        rows.push([it.label || it.reading, s.v, s.m, s.fs >= 2 ? "にがて" : (s.grad ? "卒業" : "")]);
+      });
+      box.appendChild(el("p", { className: "muted", text: "声で通じた " + tv + " 回 ／ 「言えた！」 " + tm + " 回（声とは別に数えています）" }));
+      var t1 = el("table"), h = el("tr"); ["おだい", "声", "言えた", "状態"].forEach(function (x) { h.appendChild(el("th", { text: x })); }); t1.appendChild(h);
+      rows.forEach(function (r) { var tr = el("tr"); r.forEach(function (x) { tr.appendChild(el("td", { text: String(x) })); }); t1.appendChild(tr); }); box.appendChild(t1);
+      var gk = Object.keys(g).sort(function (a, b) { return (g[a].h / (g[a].t || 1)) - (g[b].h / (g[b].t || 1)); });
+      if (gk.length) { box.appendChild(el("p", { className: "muted", text: "音ごとの通じやすさ（通じにくい順。声で言った回数のうち、通じた割合）" }));
+        var t2 = el("table"); gk.forEach(function (k) { var tr = el("tr"); [k, g[k].h + " / " + g[k].t, g[k].t ? Math.round(100 * g[k].h / g[k].t) + "%" : "—"].forEach(function (x) { tr.appendChild(el("td", { text: x })); }); t2.appendChild(tr); }); box.appendChild(t2); }
+    });
+    if (!box.firstChild) box.appendChild(el("p", { className: "muted", text: "まだきろくがありません。" }));
+  }
+  var rr = 0;
+  $("resetRec").addEventListener("click", function () {
+    rr++; if (rr < 2) { $("resetRec").textContent = "本当に消す？ もう1回おすと、きろくが消えます"; setTimeout(function () { rr = 0; $("resetRec").textContent = "きろくを全部消す（2回おす）"; }, 4000); return; }
+    db.players.forEach(function (p) { p.st = {}; p.zukan = {}; }); save(); rr = 0; $("resetRec").textContent = "きろくを全部消す（2回おす）"; drawParent();
+  });
+
+  window.__home = { matches: matches, groupsOf: groupsOf, db: function () { return db; } };
+  drawSetup(); show("scSetup");
+})();
+</script></body></html>
