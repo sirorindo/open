@@ -29,6 +29,11 @@ export const SKILLS = {
   fang_and_claw: { name: '竜牙竜爪', type: 'gcd', range: 3, chain: true, from: ['heavens_thrust'], pos: 'flank' },
   drakesbane:    { name: '雲蒸竜変', type: 'gcd', range: 3, chain: true, from: ['wheeling_thrust', 'fang_and_claw'],
                     grants: [{ id: 'draconian_fire', dur: 30 }] },
+  // 範囲コンボ(10m直線): ドゥームスパイク→ソニックスラスト→クルザントーメント(竜眼を付与)
+  doom_spike:    { name: 'ドゥームスパイク', type: 'gcd', range: 10, chain: true, from: [], transforms: [{ when: 'draconian_fire', to: 'draconian_fury' }] },
+  draconian_fury:{ name: '竜眼蒼穹', type: 'gcd', range: 10, chain: true, from: [], requires: 'draconian_fire', consume: 'draconian_fire', gauge: { firstmind: +1 } },
+  sonic_thrust:  { name: 'ソニックスラスト', type: 'gcd', range: 10, chain: true, from: ['doom_spike', 'draconian_fury'] },
+  coerthan_torment:{ name: 'クルザントーメント', type: 'gcd', range: 10, chain: true, from: ['sonic_thrust'], grants: [{ id: 'draconian_fire', dur: 30 }] },
   piercing_talon:{ name: 'ピアシングタロン', type: 'gcd', range: 20 },   // 射程 verified:false
 
   // ---- アビリティ ----

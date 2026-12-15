@@ -50,4 +50,7 @@ const near = (s) => { s.player.x = 0; s.player.z = -2; s.player.facing = 0; };  
   s.tick(60); s.player.x = 0; s.player.z = 12; s.tick(61); s.press('dragonfire_dive'); assert.ok(s.distToEdge() < 1.01); }
 
 // 9. 連続ライフサージ: チャージ2のとき連続で使える
+// 範囲コンボ: ドゥームスパイク→ソニック→クルザン→竜眼蒼穹(天竜眼+1)
+{ const s = mk(); near(s); let t = 0; const go = (id) => { s.tick(t); const r = s.press(id); t += 2.5; return r; };
+  go('doom_spike'); go('sonic_thrust'); go('coerthan_torment'); assert.equal(s.stats.comboBreaks, 0); assert.equal(s.resolve('doom_spike'), 'draconian_fury'); go('doom_spike'); assert.equal(s.gauge.firstmind, 1); }
 console.log('engine tests: ok');
