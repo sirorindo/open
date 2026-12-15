@@ -32,6 +32,9 @@ a.card:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .by{font-size:13px;color:var(--ink)}
 .by b{font-weight:800;color:var(--accent)}
 .play{color:var(--accent);font-weight:800;font-size:14px}
+.sec{margin:0 0 12px;font-size:22px;font-weight:800}
+.wrap>.sec{margin:8px 0 -8px}
+.feat{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
 footer{color:var(--muted);font-size:13px}
 @media (prefers-reduced-motion:reduce){a.card{transition:none}a.card:hover{transform:none}}
 </style>
@@ -42,6 +45,28 @@ footer{color:var(--muted);font-size:13px}
   <h1>あそび<span>ば</span></h1>
   <p class="lead">ブラウザで すぐ あそべる ゲーム。えらんで タップしてね。</p>
  </header>
+ <section aria-labelledby="start">
+  <h2 class="sec" id="start">まずは ここから</h2>
+  <div class="grid feat">
+  <a class="card" href="aquarium/">
+   <img src="shots/aquarium.jpg" alt="おえかき すいぞくかんの すいそうで さかなが およぐ がめん" width="1024" height="640">
+   <div class="body"><h2>おえかき すいぞくかん</h2>
+    <p>かみに かいた さかなを カメラで とるか、がめんに かくと、すいそうで およぎだすよ。</p>
+    <p class="by">つくった ひと：<b>パパ</b></p>
+    <div class="tags"><span>カメラを つかうよ</span><span>おえかき</span></div>
+    <span class="play">あそぶ →</span></div>
+  </a>
+  <a class="card" href="cardrive/">
+   <img src="shots/cardrive.jpg" alt="ミニカーでおでかけの スタートがめん" width="1024" height="640">
+   <div class="body"><h2>ミニカーでおでかけ</h2>
+    <p>ほんものの ミニカーを がめんに おいて、まちを ドライブ。しょうぼうしゃや パトカーの おしごとも。</p>
+    <p class="by">つくった ひと：<b>パパ</b></p>
+    <div class="tags"><span>iPad むけ</span><span>コントローラ OK</span></div>
+    <span class="play">あそぶ →</span></div>
+  </a>
+  </div>
+ </section>
+ <h2 class="sec">ほかの ゲーム</h2>
  <main class="grid">
   <a class="card" href="robo-battle/">
    <img src="shots/robo-battle.jpg" alt="ロボット バトルの スタートがめん" width="1024" height="640">
@@ -65,22 +90,6 @@ footer{color:var(--muted);font-size:13px}
     <p>あおチームと あかチームの ロボットへいたいが いっぱいで うちあう。じぶん めせんの 3Dで たたかえるよ。おちた パーツで じぶんだけの じゅうを くみたてよう。</p>
     <p class="by">つくった ひと：<b>長男</b></p>
     <div class="tags"><span>じぶん めせん</span><span>じゅうを くみたて</span></div>
-    <span class="play">あそぶ →</span></div>
-  </a>
-  <a class="card" href="aquarium/">
-   <img src="shots/aquarium.jpg" alt="おえかき すいぞくかんの すいそうで さかなが およぐ がめん" width="1024" height="640">
-   <div class="body"><h2>おえかき すいぞくかん</h2>
-    <p>かみに かいた さかなを カメラで とるか、がめんに かくと、すいそうで およぎだすよ。</p>
-    <p class="by">つくった ひと：<b>パパ</b></p>
-    <div class="tags"><span>カメラを つかうよ</span><span>おえかき</span></div>
-    <span class="play">あそぶ →</span></div>
-  </a>
-  <a class="card" href="cardrive/">
-   <img src="shots/cardrive.jpg" alt="ミニカーでおでかけの スタートがめん" width="1024" height="640">
-   <div class="body"><h2>ミニカーでおでかけ</h2>
-    <p>ほんものの ミニカーを がめんに おいて、まちを ドライブ。しょうぼうしゃや パトカーの おしごとも。</p>
-    <p class="by">つくった ひと：<b>パパ</b></p>
-    <div class="tags"><span>iPad むけ</span><span>コントローラ OK</span></div>
     <span class="play">あそぶ →</span></div>
   </a>
   <a class="card" href="cardrive-3d/">
