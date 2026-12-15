@@ -51,6 +51,7 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
   <div class="card prompt" id="prompt"><div id="pic" class="pic"></div><div class="word" id="word"></div><div class="muted" id="hint"></div></div>
   <div class="muted">聞こえた声：<b id="heard">（まだ）</b></div>
   <div class="row"><button id="manual" class="good big" type="button">✋ 言えた！</button><button id="listen" type="button">🔊 きいてみる</button></div>
+  <button id="micBtn" type="button" hidden>🎤 声をもう一度ひらく</button>
   <button id="skip" type="button">つぎのことば</button>
   <p class="muted" id="micNote"></p>
 </section>
@@ -137,12 +138,12 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
 
   /* ===== 声 ===== */
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var rec = null, want = false, startedAt = 0, quick = 0, onAlts = null;
+  var rec = null, want = false, startedAt = 0, quick = 0, onAlts = null, listening = false;
   function setMicNote(t) { $("micNote").textContent = t; }
   function makeRec() {
     var r = new SR(); r.lang = "ja-JP"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
-    r.onstart = function () { startedAt = Date.now(); };
-    r.onerror = function (e) { if (e.error === "not-allowed" || e.error === "service-not-allowed") { want = false; setMicNote("マイクが許可されていません。「言えた！」ボタンで遊べます。"); } };
+    r.onstart = function () { startedAt = Date.now(); listening = true; refreshMic(); };
+    r.onerror = function (e) { if (e.error === "not-allowed" || e.error === "service-not-allowed") { want = false; setMicNote("マイクが許可されていません。「言えた！」ボタンで遊べます。"); refreshMic(); } };
     r.onresult = function (e) {
       for (var i = e.resultIndex; i < e.results.length; i++) {
         var res = e.results[i], alts = []; for (var k = 0; k < res.length; k++) alts.push(res[k].transcript);
@@ -150,11 +151,18 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
       }
     };
     r.onend = function () {
+      listening = false; refreshMic();
       var sec = (Date.now() - startedAt) / 1000; quick = sec < 1 ? quick + 1 : 0;
-      if (want && quick >= 4) { want = false; setMicNote("声の聞き取りがすぐ止まるので、おやすみしました。「言えた！」で遊べます。"); }
-      if (want) setTimeout(function () { if (!want) return; try { r.start(); } catch (e) { want = false; } }, 250);
+      if (want && quick >= 4) { want = false; setMicNote("声の聞き取りがすぐ止まるので、おやすみしました。「言えた！」で遊べます。"); refreshMic(); }
+      if (want) setTimeout(function () { if (!want) return; try { r.start(); } catch (e) { want = false; refreshMic(); } }, 250);
     };
     return r;
+  }
+  function refreshMic() {
+    var b = $("micBtn"); if (!b) return;
+    var inPlay = !$("scPlay").hidden;
+    b.hidden = !(SR && inPlay && !listening);
+    if (inPlay && SR) setMicNote(listening ? "声を聞いています。お題をはっきり言ってね。" : "声の聞き取りが止まっています。下の「🎤 声をもう一度ひらく」を押してね。");
   }
   function micStart() { if (!SR) return; want = true; quick = 0; rec = makeRec(); try { rec.start(); } catch (e) { want = false; } }
   function micStop() { want = false; try { rec && rec.stop(); } catch (e) {} }
@@ -164,7 +172,9 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
     try {
       if (!window.speechSynthesis) return;
       speechSynthesis.cancel(); var my = ++spkId, u = new SpeechSynthesisUtterance(text); u.lang = "ja-JP"; u.rate = .8; speaking = true;
-      u.onend = u.onerror = function () { setTimeout(function () { if (my !== spkId) return; speaking = false; ignoreUntil = Date.now() + 500; }, 300); };
+      var release = function () { if (my !== spkId || !speaking) return; speaking = false; ignoreUntil = Date.now() + 500; refreshMic(); };
+      u.onend = u.onerror = function () { setTimeout(release, 300); };
+      setTimeout(release, 1500 + text.length * 450);   /* 読み上げの終わりが届かなくても、声の入力を止めたままにしない */
       speechSynthesis.speak(u);
     } catch (e) { speaking = false; }
   }
@@ -281,8 +291,9 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
   requestAnimationFrame(frame);
 
   $("goPlay").addEventListener("click", function () { startSession(); });
-  $("turnGo").addEventListener("click", function () { show("scPlay"); if (!foe || foe.dead) newFoe(); nextQuestion(); setMicNote(SR ? (want ? "声はずっと聞いています。お題をはっきり言ってね。" : "声の入力が止まっています。「言えた！」で遊べます。") : "声の入力は使えません。おうちの人が聞いて「言えた！」を押してね。"); });
+  $("turnGo").addEventListener("click", function () { show("scPlay"); if (!foe || foe.dead) newFoe(); nextQuestion(); refreshMic(); if (!SR) setMicNote("声の入力は使えません。おうちの人が聞いて「言えた！」を押してね。"); });
   $("stop").addEventListener("click", function () { micStop(); try { window.speechSynthesis.cancel(); } catch (e) {} show("scSetup"); drawSetup(); });
+  $("micBtn").addEventListener("click", function () { micStop(); setTimeout(function () { micStart(); refreshMic(); }, 150); });
   $("manual").addEventListener("click", function () { success(false); });
   $("listen").addEventListener("click", function () { if (cur) speak(cur.reading); });
   $("skip").addEventListener("click", function () { if (locked || !cur) return; locked = true; endQuestion(false); advance(); });
