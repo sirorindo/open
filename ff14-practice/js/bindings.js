@@ -1,15 +1,17 @@
-// ボタン割り当て表。操作(ボタン)→スキルID。キーマウ用は keyboard 側に別枠。
-// 置き方は FF14 のクロスホットバーと同じ:
-//   set 'base'=通常 / 'L2' / 'R2' / 'LR'(L2とR2を同時) / 'WL'(L2二回押し) / 'WR'(R2二回押し)
+// ボタン割り当て表。操作(ボタン)→スキルID。キーマウ用は KEYBOARD 側に別枠。
+// FF14のクロスホットバーと同じ:
+//   L2を押しながら=L2セット / R2を押しながら=R2セット / 両方=LR / L2二回押し=WL / R2二回押し=WR
+//   通常画面では、左にL2セット、右にR2セットが同時に見える(ボタンを押していない間は何も出ない)。
 //   スロット8個の並び: [十字上, 十字右, 十字下, 十字左, △, ○, ×, □]
-// ※ 今は仮の割り当て。本人の実配置を書き出してもらってから差し替える。
+// 2026-12-15: 本人のスクショ(通常/L2+R2/L2二回押し)から、公式ジョブガイドのアイコンと
+//   画像照合して確かに一致したものだけを入れた。読めなかったスロットは null(本人に確認中)。
+//   WL(L2二回押し)のスクショはぼやけていて読めなかったので空。
 export const GAMEPAD_SETS = {
-  base: ['true_thrust', 'spiral_blow', 'lance_barrage', 'chaotic_spring', 'heavens_thrust', 'fang_and_claw', 'wheeling_thrust', null],
-  L2:   ['lance_charge', 'battle_litany', 'life_surge', 'geirskogul', 'nastrond', 'high_jump', 'mirage_dive', 'dragonfire_dive'],
-  R2:   ['stardiver', 'wyrmwind_thrust', 'piercing_talon', 'sprint', 'elusive_jump', 'rise_of_dragon', 'starcross', 'doom_spike'],
-  LR:   ['sonic_thrust', 'coerthan_torment', null, null, null, null, null, null],
-  WL:   [null, null, null, null, null, null, null, null],
-  WR:   [null, null, null, null, null, null, null, null],
+  L2: [null, null, null, null, 'fang_and_claw', null, 'lance_barrage', 'heavens_thrust'],
+  R2: [null, null, null, null, 'chaotic_spring', 'wheeling_thrust', 'true_thrust', 'spiral_blow'],
+  LR: [null, null, null, null, 'coerthan_torment', null, 'doom_spike', 'sonic_thrust'],
+  WL: [null, null, null, null, null, null, null, null],
+  WR: [null, null, null, null, null, null, null, null],
 };
 
 // Gamepad API(標準配置)のボタン番号
@@ -20,8 +22,8 @@ export const PAD = {
   deadzone: 0.2,
 };
 
-// キーボード(代用): 数字1-8=通常、Shift押しながら=L2、Rを押しながら=R2
+// キーボード(代用): 数字1-8。何も押さない=defaultSet、Shift押しながら=L2、Rを押しながら=LR
 export const KEYBOARD = {
   slotKeys: ['1', '2', '3', '4', '5', '6', '7', '8'],
-  L2: 'Shift', R2: 'r',
+  L2: 'Shift', LR: 'r', defaultSet: 'R2',
 };

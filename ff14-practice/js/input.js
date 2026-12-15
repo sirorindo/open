@@ -25,11 +25,14 @@ export class Input {
     addEventListener('mousemove', (e) => { if (drag) { this.camDelta.yaw -= (e.clientX - drag[0]) * 0.005; this.camDelta.pitch += (e.clientY - drag[1]) * 0.005; drag = [e.clientX, e.clientY]; } });
     addEventListener('wheel', (e) => { this.camDelta.zoom += e.deltaY * 0.01; }, { passive: true });
   }
-  kbSet() { const l = this.keys.has(KEYBOARD.L2.toLowerCase()) || this.keys.has('Shift'), r = this.keys.has(KEYBOARD.R2); return l && r ? 'LR' : l ? 'L2' : r ? 'R2' : 'base'; }
+  kbSet() { if (this.keys.has(KEYBOARD.LR)) return 'LR'; if (this.keys.has('Shift')) return 'L2'; return KEYBOARD.defaultSet; }
+  // いま押している組み合わせ。何も押していなければ null(画面にはL2とR2を並べて出す)
   currentSet() {
     if (this.wl) return 'WL'; if (this.wr) return 'WR';
-    const l = this.l2 || this.keys.has('Shift'), r = this.r2 || this.keys.has(KEYBOARD.R2);
-    return l && r ? 'LR' : l ? 'L2' : r ? 'R2' : 'base';
+    const l = this.l2, r = this.r2;
+    if (l && r) return 'LR'; if (l) return 'L2'; if (r) return 'R2';
+    const k = this.keys; if (k.has(KEYBOARD.LR)) return 'LR'; if (k.has('Shift')) return 'L2';
+    return null;
   }
   pad() { const g = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find((x) => x && x.connected); return g || null; }
   // 毎フレーム呼ぶ。戻り値: 移動ベクトル(画面基準)
@@ -53,8 +56,8 @@ export class Input {
     if (!l2 && this.l2) { this.l2Release = nowMs; this.wl = false; }
     if (!r2 && this.r2) { this.r2Release = nowMs; this.wr = false; }
     this.l2 = l2; this.r2 = r2;
-    const set = this.currentSet();
-    PAD.slots.forEach((b, i) => { if (edge(b)) this.onSlot(set, i); });
+    const set = this.wl ? 'WL' : this.wr ? 'WR' : (l2 && r2) ? 'LR' : l2 ? 'L2' : r2 ? 'R2' : null;
+    PAD.slots.forEach((b, i) => { if (edge(b) && set) this.onSlot(set, i); });
     if (edge(PAD.L1)) this.faceReq = true;
     g.buttons.forEach((b, i) => { if (edge(i)) this.lastBtn = `ボタン${i}`; });
     for (let i = 0; i < g.buttons.length; i++) this.prevPad[i] = down(i);

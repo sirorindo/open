@@ -19,7 +19,7 @@
   #logp{right:8px;top:8px;width:310px;height:250px;overflow:hidden;font-size:12px}
   #log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ok{color:#bde7ff}.warn{color:#ffb86b}.bad{color:#ff6b6b}.dim{color:#7a869f}
-  #hud{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
+  #hud{position:fixed;left:50%;bottom:46px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
   #bars{width:420px}
   .bar{height:8px;background:#1a2236;border-radius:4px;overflow:hidden;margin:2px 0;position:relative}
   .bar i{position:absolute;left:0;top:0;bottom:0;background:#4aa3ff}
@@ -29,6 +29,9 @@
   .buff{background:#243a5f;border:1px solid #4a6ca8;border-radius:4px;padding:1px 6px;font-size:11px}
   #bars2{display:flex;gap:10px}
   .cluster{position:relative;width:176px;height:108px}
+  .cluster.gap{margin-left:24px}
+  .cluster.off{visibility:hidden}
+  .cluster.dim{opacity:.45}
   .slot{position:absolute;width:72px;height:34px;box-sizing:border-box;background:#1a2236;border:1px solid #3a4a74;border-radius:6px;font-size:10px;line-height:1.1;padding:2px;text-align:center;display:flex;align-items:center;justify-content:center;overflow:hidden}
   .slot.empty{opacity:.3}
   .slot.cd{color:#7a869f;background:#121828}
@@ -76,10 +79,10 @@
     <div class="barlabel">硬直（動けない・次のアビリティまで）</div><div class="bar lock"><i id="lockbar" style="width:0"></i></div>
   </div>
   <div id="setname"></div>
-  <div id="bars2"><div class="cluster" id="cl0"></div><div class="cluster" id="cl1"></div></div>
+  <div id="bars2"><div class="cluster" id="cl0"></div><div class="cluster" id="cl1"></div><div class="cluster gap" id="cl2"></div><div class="cluster" id="cl3"></div></div>
 </div>
 <div id="help">移動: 左スティック / WASD ・ カメラ: 右スティック / マウスドラッグ ・ 的を向く: L1 / F<br>
-アクション: 十字+○×□△（L2・R2押しながらで別セット）。キーボード代用: 1〜8、Shiftで L2、R で R2</div>
+アクション: L2またはR2を押しながら十字／○×□△。L2＋R2同時、L2二回押しは別セット。キーボード代用: 1〜8（ShiftでL2セット、Rで L2＋R2）</div>
 <div id="foot">非公式の個人制作・非営利の練習補助ツールです。ゲームの画像・音・ロゴなどは使っていません。<br>FINAL FANTASY XIV © SQUARE ENIX CO., LTD. ／ 公式: sqex.to/FFXIVMU</div>
 
 <script type="module" src="js/main.js"></script>

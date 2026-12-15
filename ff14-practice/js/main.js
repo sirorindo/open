@@ -23,7 +23,7 @@ function addLog(e) {
 const slotEls = [];
 const labels = ['↑', '→', '↓', '←', '△', '○', '×', '□'];
 const pos = [[52, 0], [104, 37], [52, 74], [0, 37]];   // 十字/ボタンの菱形配置
-for (let c = 0; c < 2; c++) {
+for (let c = 0; c < 4; c++) {
   for (let i = 0; i < 4; i++) {
     const el = document.createElement('div'); el.className = 'slot';
     el.style.left = pos[i][0] + 'px'; el.style.top = pos[i][1] + 'px';
@@ -31,7 +31,7 @@ for (let c = 0; c < 2; c++) {
     $('cl' + c).appendChild(el); slotEls[c * 4 + i] = el;
   }
 }
-function setIds(set) { return GAMEPAD_SETS[set] || GAMEPAD_SETS.base; }
+function setIds(set) { return GAMEPAD_SETS[set] || []; }
 
 input.onSlot = (set, i) => {
   const id = setIds(set)[i]; if (!id) return;
@@ -63,18 +63,27 @@ function frame() {
 }
 
 function hud(now) {
-  const set = input.currentSet(), ids = setIds(set);
-  $('setname').textContent = { base: '', L2: 'L2', R2: 'R2', LR: 'L2＋R2', WL: 'L2 二回押し', WR: 'R2 二回押し' }[set];
-  for (let c = 0; c < 2; c++) for (let i = 0; i < 4; i++) {
-    const idx = c * 4 + i, id = ids[idx] && sim.resolve(ids[idx]), el = slotEls[idx], s = id && SKILLS[id];
-    el.querySelector('.n').textContent = s ? s.name : '';
-    el.querySelector('.k').textContent = labels[idx];
-    el.classList.toggle('empty', !s);
-    const rem = s ? sim.cdRemain(id) : 0;
-    el.classList.toggle('cd', !!s && (rem > 0 || !!sim.blocker(id)));
-    el.querySelector('.t').textContent = rem > 0 ? rem.toFixed(rem < 10 ? 1 : 0) : '';
-    el.classList.toggle('queued', !!s && sim.resolve(sim.queued || '') === id);
-    el.classList.toggle('flash', !!flashSlot && flashSlot[0] === set && flashSlot[1] === idx && now - flashSlot[2] < 0.15);
+  const set = input.currentSet();
+  // 何も押していない/L2/R2: 左=L2セット(クラスタ0,1)、右=R2セット(2,3)。LR/WL/WR: 真ん中の2つにそのセットを出す
+  const special = set === 'LR' || set === 'WL' || set === 'WR';
+  $('setname').textContent = { L2: 'L2', R2: 'R2', LR: 'L2＋R2', WL: 'L2 二回押し', WR: 'R2 二回押し' }[set] || '';
+  for (let c = 0; c < 4; c++) {
+    const cl = $('cl' + c);
+    cl.classList.toggle('off', special && (c === 0 || c === 3));
+    cl.classList.toggle('dim', !special && ((set === 'L2' && c >= 2) || (set === 'R2' && c < 2)));
+    const bar = special ? set : c < 2 ? 'L2' : 'R2', ids = setIds(bar), part = special ? c - 1 : c % 2;
+    if (special && (c === 0 || c === 3)) continue;
+    for (let i = 0; i < 4; i++) {
+      const idx = part * 4 + i, id = ids[idx] && sim.resolve(ids[idx]), el = slotEls[c * 4 + i], s = id && SKILLS[id];
+      el.querySelector('.n').textContent = s ? s.name : '';
+      el.querySelector('.k').textContent = labels[idx];
+      el.classList.toggle('empty', !s);
+      const rem = s ? sim.cdRemain(id) : 0;
+      el.classList.toggle('cd', !!s && (rem > 0 || !!sim.blocker(id)));
+      el.querySelector('.t').textContent = rem > 0 ? rem.toFixed(rem < 10 ? 1 : 0) : '';
+      el.classList.toggle('queued', !!s && sim.resolve(sim.queued || '') === id);
+      el.classList.toggle('flash', !!flashSlot && flashSlot[0] === bar && flashSlot[1] === idx && now - flashSlot[2] < 0.15);
+    }
   }
   const gRem = Math.max(0, sim.gcdReadyAt - now), lRem = Math.max(0, sim.lockUntil - now);
   $('gcdbar').style.width = (100 * (1 - gRem / sim.common.gcd)) + '%';
