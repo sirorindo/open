@@ -184,7 +184,7 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
   function show(id) { SCREENS.forEach(function (s) { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
 
   /* ===== はじめの画面 ===== */
-  var MODES = { ehon: "えほん（絵と読み上げ、「言えた！」中心）", futsu: "ふつう（②③、声で）" };
+  var MODES = { ehon: "★ やさしい（小さい子向け：絵と読み上げ、短い言葉、「言えた！」で進む）", futsu: "★★ むずかしい（大きい子向け：言いにくい音・早口ことば、声で答える）" };
   function modeSelect(sel) { var s = el("select"); Object.keys(MODES).forEach(function (k) { var o = el("option", { text: MODES[k], value: k }); if (k === sel) o.selected = true; s.appendChild(o); }); return s; }
   function drawSetup() {
     var box = $("setupPlayers"); box.textContent = ""; box.appendChild(el("h2", { text: "あそぶ人（2人まで、交代であそぶ）" }));
