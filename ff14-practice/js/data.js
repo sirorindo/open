@@ -52,7 +52,6 @@ export const SKILLS = {
   rise_of_dragon:{ name: 'ドラゴンライズ', type: 'ogcd', cd: 1, range: 20, requires: 'dragons_flight', consume: 'dragons_flight' },
   wyrmwind_thrust:{ name: '天竜点睛', type: 'ogcd', cd: 10, range: 15, needGauge: { firstmind: 2 }, gauge: { firstmind: -2 } },
   elusive_jump:  { name: 'イルーシブジャンプ', type: 'ogcd', cd: 30, range: 0, lock: 0.8, dash: 'back15' },
-  feint:         { name: '牽制', type: 'ogcd', cd: 90, range: 10 },   // ロールアクション。リキャスト・射程は仮
   winged_glide:  { name: 'ウィンググライド', type: 'ogcd', cd: 60, charges: 2, range: 20, lock: 0.8, dash: 'to_edge' },   // 公式: 60秒・2チャージ・射程20・対象の目前へ移動(硬直は仮)
   feint:         { name: '牽制', type: 'ogcd', cd: 90, range: 10 },   // ロールアクション。リキャスト・射程は仮
   sprint:        { name: 'スプリント', type: 'ogcd', cd: 60, range: 0, grants: [{ id: 'sprint', dur: 10 }] },
