@@ -130,10 +130,25 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
     add(3, "となりのきゃくは よくかきくうきゃくだ", "隣の客はよく柿食う客だ", "🍑"); add(3, "とうきょう とっきょ きょかきょく", "東京特許許可局", "🏢");
     return a;
   }
+  function newDefaults() {   /* v2：むずかしい用を足す（すでに保存してあるおだいは消さず、足りないものだけ足す） */
+    var a = [], n = Date.now();
+    function add(level, reading, label, pic, spell) { a.push({ id: "v2_" + a.length, level: level, reading: reading, label: label || "", pic: pic || "", spell: spell || [] }); }
+    add(2, "きゅうきゅうしゃ", "救急車", "🚑"); add(2, "しょうぼうしゃ", "消防車", "🚒"); add(2, "じてんしゃ", "自転車", "🚲"); add(2, "ぎゅうにゅう", "牛乳", "🥛");
+    add(3, "すもももももももものうち", "李も桃も桃のうち", "🍑", ["すもももももももものうち", "スモモも桃も桃のうち"]);
+    add(3, "ぼうずが びょうぶに じょうずに ぼうずの えをかいた", "坊主が屏風に上手に坊主の絵を描いた", "🖼️");
+    add(3, "かえる ぴょこぴょこ みぴょこぴょこ あわせて ぴょこぴょこ むぴょこぴょこ", "", "🐸");
+    add(3, "しゃべる しゃちほこ しゅっしゃ ちゅうしゃ", "", "🐟");
+    return a;
+  }
   var db = null;
   function load() {
     try { var r = localStorage.getItem(KEY); if (r) db = JSON.parse(r); } catch (e) {}
-    if (!db || !db.rep) db = { players: [{ name: "", mode: "ehon", st: {}, zukan: {} }, { name: "", mode: "futsu", st: {}, zukan: {} }], rep: defRep(), strict: "normal" };
+    if (db && db.rep && !(db.repVer >= 2)) {
+      var have = {}; db.rep.forEach(function (x) { have[norm(x.reading)] = 1; });
+      newDefaults().forEach(function (x) { if (!have[norm(x.reading)]) db.rep.push(x); });
+      db.repVer = 2; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {}
+    }
+    if (!db || !db.rep) db = { players: [{ name: "", mode: "ehon", st: {}, zukan: {} }, { name: "", mode: "futsu", st: {}, zukan: {} }], rep: defRep().concat(newDefaults()), repVer: 2, strict: "normal" };
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} }
   load();
@@ -208,7 +223,7 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
   function pickItem(p) {
     var lv = p.mode === "ehon" ? [1, 2] : [2, 3], pool = db.rep.filter(function (it) { return lv.indexOf(+it.level) >= 0; });
     if (!pool.length) pool = db.rep.slice(); if (!pool.length) return null;
-    var w = pool.map(function (it) { var s = stOf(p, it.id); return s.grad ? .25 : (s.fs >= 2 ? 4 : 1); });
+    var w = pool.map(function (it) { var s = stOf(p, it.id), base = (p.mode !== "ehon" && +it.level === 3) ? 3 : 1; return s.grad ? .25 : (s.fs >= 2 ? 4 * base : base); });
     for (var tries = 0; tries < 8; tries++) {
       var total = w.reduce(function (a, b) { return a + b; }, 0), r = Math.random() * total, i = 0; while (i < pool.length - 1 && r >= w[i]) { r -= w[i]; i++; }
       if (!cur || pool[i].id !== cur.id || pool.length < 2) return pool[i];
@@ -229,7 +244,7 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
     cur = it; locked = false; heardMiss = false; lastHeard = ""; ignoreUntil = Date.now() + 500;
     var ehon = p.mode === "ehon";
     $("who").textContent = dispName(p); $("qno").textContent = (S.q + 1) + " / 5";
-    $("pic").textContent = it.pic || ""; $("word").textContent = ehon ? it.reading : (it.label || it.reading); $("hint").textContent = ehon ? "" : (it.label ? it.reading : "");
+    $("pic").textContent = ehon ? (it.pic || "") : ""; $("word").textContent = ehon ? it.reading : (it.label || it.reading); $("hint").textContent = ehon ? "" : (it.label ? it.reading : "");
     $("prompt").className = "card prompt"; $("heard").textContent = "（まだ）";
     if (ehon) speak(it.reading);
   }
