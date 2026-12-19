@@ -72,6 +72,6 @@ export function createScene(canvas) {
     setTarget(q) { target.copy(q); },
     setSmooth(v) { smooth = v; },
     set onFrame(fn) { onFrame = fn; },
-    sword, target,
+    sword, target, scene,
   };
 }
