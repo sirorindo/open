@@ -28,7 +28,7 @@ function randomCode() {
   return Array.from(a, (v) => chars[v % chars.length]).join('');
 }
 
-export function connect({ role, onMessage, onStatus }) {
+export function connect({ role, p: myP = '1', onMessage, onStatus }) {
   return new Promise((resolve) => {
     if (!firebaseConfig.apiKey || !firebaseConfig.databaseURL) {
       overlay('<div>Firebase の設定がまだ入っていません。<br><code>firebase-config.js</code> に設定を入れてください。</div>');
@@ -66,7 +66,7 @@ export function connect({ role, onMessage, onStatus }) {
     const auth = getAuth(app);
     const db = getDatabase(app);
     onStatus('つないでいます…');
-    let started = false;
+    let started = false, fbHandler = null;
     const base = 'swordShake/rooms/' + code;
 
     function start() {
@@ -74,22 +74,106 @@ export function connect({ role, onMessage, onStatus }) {
       hideOverlay();
       const handle = (snap) => {
         const m = snap.val();
-        if (m && m.from !== role) onMessage(m);
+        if (m && m.from !== role && fbHandler) fbHandler(m);
       };
       const r = ref(db, base);
       const onErr = (e) => onStatus('読み取りエラー: ' + e.message);
       onChildAdded(r, handle, onErr);
       onChildChanged(r, handle, onErr);
       onStatus('つながった（Firebase・部屋 ' + code + '）');
+      const fbSend = (m) => set(ref(db, base + '/' + m.type + (m.p || '1')), { ...m, from: role })
+        .catch((e) => onStatus('書き込みエラー: ' + e.message));
+      const rtc = createDirect({ role, myP, fbSend, onMessage, onStatus: (t) => (directText = t) });
+      let directText = '';
+      // Firebaseから届くメッセージ: つなぎ用(offer/answer)は直通の準備に使い、それ以外はそのまま渡す
+      fbHandler = (m) => {
+        if (m.type === 'offer' || m.type === 'answer') { rtc.onSignal(m); return; }
+        onMessage(m);
+      };
       resolve({
-        send(m) {
-          set(ref(db, base + '/' + m.type + (m.p || '1')), { ...m, from: role })
-            .catch((e) => onStatus('書き込みエラー: ' + e.message));
-        },
+        send(m) { if (!rtc.send(m)) fbSend(m); },
+        info: () => (rtc.isOpen() ? '直接つなぎ（WebRTC）' : 'Firebase経由' + (directText ? '（' + directText + '）' : '')),
+        interval: () => (rtc.isOpen() ? 8 : 33),
       });
+      if (role === 'phone') rtc.startOffer();
     }
 
     onAuthStateChanged(auth, (user) => { if (user) start(); });
     signInAnonymously(auth).catch((e) => onStatus('接続できません: ' + e.code));
   });
+}
+
+// ---- 直接つなぎ（WebRTC）。Firebaseは「つなぎ役」(offer/answerの受けわたし)だけに使う ----
+// iPhone(offer側) ⇔ 画面(answer側)。つながったら動きのデータは端末どうしで直接流れ、Firebaseを通らない。
+// つながらない・切れたときは、これまでどおりFirebase経由に戻る。
+const ICE = [{ urls: 'stun:stun.l.google.com:19302' }];
+
+function waitIce(pc, ms = 2500) {
+  return new Promise((res) => {
+    if (pc.iceGatheringState === 'complete') return res();
+    const t = setTimeout(res, ms);
+    pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+  });
+}
+
+function createDirect({ role, myP, fbSend, onMessage, onStatus }) {
+  if (typeof RTCPeerConnection === 'undefined') return { send: () => false, isOpen: () => false, onSignal() {}, startOffer() {} };
+  const chans = {};          // viewer: p -> channel, phone: '1つ'
+  const pcs = {};
+  let myChan = null, offerN = 0, retry = null;
+
+  function wire(ch, p) {
+    ch.onopen = () => { chans[p] = ch; if (role === 'phone') myChan = ch; onStatus(''); clearTimeout(retry); };
+    ch.onclose = () => { if (chans[p] === ch) delete chans[p]; if (myChan === ch) { myChan = null; if (role === 'phone') scheduleRetry(); } };
+    ch.onmessage = (e) => { try { onMessage(JSON.parse(e.data)); } catch (_) {} };
+  }
+
+  function scheduleRetry() { clearTimeout(retry); retry = setTimeout(startOffer, 8000); }
+
+  async function startOffer() {          // iPhone側
+    try {
+      clearTimeout(retry);
+      const old = pcs[myP]; if (old) { try { old.close(); } catch (_) {} }
+      const pc = new RTCPeerConnection({ iceServers: ICE });
+      pcs[myP] = pc;
+      const ch = pc.createDataChannel('sword', { ordered: false, maxRetransmits: 0 });
+      wire(ch, myP);
+      pc.onconnectionstatechange = () => { if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) { myChan = null; scheduleRetry(); } };
+      await pc.setLocalDescription(await pc.createOffer());
+      await waitIce(pc);
+      offerN = Date.now();
+      onStatus('直通を準備中');
+      fbSend({ type: 'offer', p: myP, n: offerN, sdp: pc.localDescription.sdp });
+      scheduleRetry();
+    } catch (e) { onStatus('直通なし'); }
+  }
+
+  async function onSignal(m) {
+    const p = String(m.p || '1');
+    try {
+      if (role === 'viewer' && m.type === 'offer') {          // 画面側: offerをうけて answer を返す
+        const old = pcs[p]; if (old) { try { old.close(); } catch (_) {} }
+        const pc = new RTCPeerConnection({ iceServers: ICE });
+        pcs[p] = pc;
+        pc.ondatachannel = (e) => wire(e.channel, p);
+        await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp });
+        await pc.setLocalDescription(await pc.createAnswer());
+        await waitIce(pc);
+        fbSend({ type: 'answer', p, n: m.n, sdp: pc.localDescription.sdp });
+      } else if (role === 'phone' && m.type === 'answer' && p === myP && m.n === offerN) {
+        const pc = pcs[myP];
+        if (pc && pc.signalingState === 'have-local-offer') await pc.setRemoteDescription({ type: 'answer', sdp: m.sdp });
+      }
+    } catch (e) { onStatus('直通なし'); }
+  }
+
+  return {
+    startOffer, onSignal,
+    isOpen: () => (role === 'phone' ? !!(myChan && myChan.readyState === 'open') : false),
+    send(m) {
+      const ch = role === 'phone' ? myChan : chans[String(m.p || '1')];
+      if (!ch || ch.readyState !== 'open') return false;
+      try { ch.send(JSON.stringify(m)); return true; } catch (_) { return false; }
+    },
+  };
 }

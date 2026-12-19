@@ -32,14 +32,14 @@ export async function startPhone({ connect, title, minInterval = 16 }) {
   $('secure').textContent = window.isSecureContext ? 'https: OK（安全な接続）' : 'https ではありません → 傾きセンサーが使えません';
 
   const link = await connect({
-    role: 'phone',
+    role: 'phone', p: P,
     onStatus: (s) => { $('conn').textContent = s; },
     onMessage: (m) => {
       if (m.type === 'pong' && String(m.p || '1') === P && pending.has(m.id)) {
         const r = performance.now() - pending.get(m.id); pending.delete(m.id);
         rtt = r; rttHist.push(r); if (rttHist.length > 20) rttHist.shift();
         const avg = rttHist.reduce((a, b) => a + b, 0) / rttHist.length;
-        $('rtt').textContent = `往復 ${r.toFixed(0)}ms（平均 ${avg.toFixed(0)}ms） → 片道のめやす ${(avg / 2).toFixed(0)}ms`;
+        $('rtt').textContent = `往復 ${r.toFixed(0)}ms（平均 ${avg.toFixed(0)}ms） → 片道のめやす ${(avg / 2).toFixed(0)}ms` + (link && link.info ? '　［' + link.info() + '］' : '');
       }
     },
   });
@@ -55,10 +55,11 @@ export async function startPhone({ connect, title, minInterval = 16 }) {
     quatFromOrientation(e.alpha, e.beta, e.gamma, q);
     $('angles').textContent = `alpha ${e.alpha.toFixed(0)}  beta ${e.beta.toFixed(0)}  gamma ${e.gamma.toFixed(0)}`;
     const now = performance.now();
-    if (now - lastSend >= minInterval) { sendNow(now); return; }
+    const mi = (link.interval && link.interval()) || minInterval;
+    if (now - lastSend >= mi) { sendNow(now); return; }
     // 送りすぎない(版ごとに上限が違う)。ただし最後の1つは必ず送る（止まったときに古い向きで残らないように）
     clearTimeout(trailing);
-    trailing = setTimeout(() => sendNow(performance.now()), minInterval);
+    trailing = setTimeout(() => sendNow(performance.now()), mi);
   }
 
   $('start').onclick = async () => {
