@@ -50,14 +50,24 @@
 
 <div class="panel" id="pTitle">
   <h1>からだで まほう！</h1>
-  <p>ひかる たまに てを タッチして、そらに かたちを かこう。かきおわったら、てを ピタッと とめてね。</p>
+  <p>ひかる たまに てを タッチして、そらに かたちを かこう。かきおわったら、てを ピタッと とめてね。スライムの よわてん（しるし）に あう まほうで やっつけよう！</p>
   <p style="font-size:clamp(14px,2.2vw,20px)">まる（まるい かたち）＝ひのたま　せん＝かみなり　ほし＝こおり　／ みぎてでも ひだりてでも OK　（うまく かけないと…？）</p>
   <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
-    <button id="bStart">はじめる</button>
-    <button class="sub" id="bFake">カメラなしで ためす（マウス・ゆび）</button>
+    <button id="bStart">スライムと たたかう</button>
+    <button id="bPractice">れんしゅう（てきなし）</button>
+  </div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+    <button class="sub" id="bFake">カメラなしで ためす：たたかう</button>
+    <button class="sub" id="bFakeP">カメラなしで ためす：れんしゅう</button>
   </div>
   <small>おして すぐ、カメラの きょかと おとが でるよ。カメラの えいぞうは この たんまつの なかだけで つかって、どこにも おくらないよ。カメラなしの時は、マウスや ゆびが 「てくび」になるよ。</small>
   <small id="err" style="color:#ffb3b3"></small>
+</div>
+<div class="panel" id="pResult" hidden>
+  <h1>おしまい！</h1>
+  <p id="rText"></p>
+  <button id="bAgain">もういちど</button>
+  <button class="sub" id="bTitle">タイトルへ</button>
 </div>
 <div class="panel" id="pLoad" hidden><p id="loadMsg">じゅんび中…</p></div>
 
@@ -161,6 +171,8 @@ let state = "title";
 let anchor = null;                    // からだの中心（なめらか）と肩はば
 let orb = null, orbs = [];            // orb=おおきさ用(最初の玉) / orbs=左右の玉 { x, y, r, side }
 let cooldown = 0, drawing = null, trail = [], parts = [], fx = [], stats = { cast:0, weak:0 };
+let mode = "battle", slimes = [], kills = 0, timeLeft = 60, spawnT = 2, failStreak = 0, hintOn = false, lastSlimeWeak = null, lastVar = {}, lastHand = null;
+const ROUND = 60;
 let armed = true, lastResult = null, lastT = 0, bob = 0, banner = null;
 
 const sh = () => anchor ? anchor.S : W*0.15;
@@ -222,14 +234,70 @@ function finishDraw(){
   const pts = drawing.pts.map(p => ({x:p.x,y:p.y}));
   const res = recognize(pts, sh()); lastResult = res;
   const c = res.cx != null ? {x:res.cx,y:res.cy} : centroid(pts);
-  cleanup(); state = "cast"; cooldown = 2.2; armed = false;
+  cleanup(); state = "cast"; cooldown = mode === "battle" ? 1.0 : 2.2; armed = false;
   stats.cast++;
-  if(res.kind === "weak"){ stats.weak++; castWeak(c); }
-  else { castMagic(res.kind, c); }
-  if(guideOn && res.kind === sel) sel = ORDER[(ORDER.indexOf(sel)+1) % 3];   // おてほんは つぎの まほうへ
+  if(res.kind === "weak"){ stats.weak++; failStreak++; castWeak(c, nearestSlime()); }
+  else { failStreak = 0; hintOn = false; castMagic(res.kind, c, pickTarget(res.kind)); }
+  if(failStreak >= 2 && !hintOn){ hintOn = true; banner = { text:"おてほんを なぞってみよう！", color:"#9ff5c8", age:0, small:true }; }
+  if(mode === "practice" && guideOn && res.kind === sel) sel = ORDER[(ORDER.indexOf(sel)+1) % 3];   // れんしゅう：おてほんは つぎの まほうへ
   syncButtons();
 }
 function centroid(P){ let x=0,y=0; for(const p of P){ x+=p.x; y+=p.y; } return { x:x/P.length, y:y/P.length }; }
+
+// ---------- スライム ----------
+const SLIME = { fire:{ rgb:"90,200,110", c1:"#7fe08a", c2:"#3fae5c" }, thunder:{ rgb:"90,150,255", c1:"#8fb8ff", c2:"#4a78e0" }, ice:{ rgb:"255,110,120", c1:"#ff9aa2", c2:"#e0505e" } };   // みどり=ひ／あお=かみなり／あか=こおり
+const alive = () => slimes.filter(q => !q.dead);
+function spawnSlime(){
+  const opts = ORDER.filter(k => k !== lastSlimeWeak), weak = opts[Math.floor(Math.random()*opts.length)]; lastSlimeWeak = weak;
+  const r = W*.07;
+  slimes.push({ x:W*(.18+Math.random()*.64), y:-r, r, weak, hp:2, stopY:H*(.24+Math.random()*.2), t:Math.random()*6, dead:false, dieT:0, shake:0, hurt:0 });
+}
+function nearestSlime(){ const a = alive(); return a.length ? a.sort((p,q) => p.y - q.y)[a.length-1] : null; }   // いちばん手前（したがわ）
+function pickTarget(kind){ const a = alive(); if(!a.length) return null; const m = a.filter(q => q.weak === kind); return (m.length ? m : a).sort((p,q) => q.y - p.y)[0]; }
+function hitSlime(q, kind){
+  if(!q || q.dead) return;
+  if(kind === q.weak){ q.hp = 0; banner = { text:"ばっちり！", color:"#fff3a0", age:0 }; SND.done(); beep(1047,.12,"square",.12,1,.08); beep(1319,.2,"square",.12,1,.18); }
+  else { q.hp -= 1; q.shake = .5; q.hurt = .4; banner = { text:q.hp > 0 ? "うーん、いまいち…" : "なんとか たおした！", color:"#ffd0a0", age:0, small:true }; beep(220,.2,"triangle",.2,.6); }
+  if(q.hp <= 0){ q.dead = true; q.dieT = 0; kills++; burst(q.x, q.y, 30, SLIME[q.weak].rgb, W*.08, { v:W*.4, life:.7, g:W*.2 }); burst(q.x, q.y, 12, "255,255,255", W*.06, { v:W*.3, life:.6 }); spawnT = 1.6; }
+}
+function updateSlimes(dt){
+  for(const q of slimes){
+    q.t += dt; q.shake = Math.max(0, q.shake - dt); q.hurt = Math.max(0, q.hurt - dt);
+    if(q.dead){ q.dieT += dt; continue; }
+    if(q.y < q.stopY) q.y += H*.07*dt; else q.y = Math.min(H*.62, q.y + H*.004*dt);   // つくと ゆっくり ちかづく
+    if(q.knock){ q.y -= q.knock*dt*4; q.knock = Math.max(0, q.knock - dt*H*.2); }
+  }
+  slimes = slimes.filter(q => !q.dead || q.dieT < .5);
+  if(mode === "battle" && state !== "ended"){
+    spawnT -= dt;
+    const maxN = timeLeft > ROUND - 15 ? 1 : 2;
+    if(alive().length < maxN && spawnT <= 0){ spawnSlime(); spawnT = 2.5; }
+  }
+}
+function drawIcon(kind, x, y, r){
+  ctx.save(); ctx.translate(x,y); ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.fill();
+  if(kind === "fire"){ ctx.fillStyle = "#ff6a2b"; ctx.beginPath(); ctx.moveTo(0,-r*.7); ctx.bezierCurveTo(r*.8,-r*.1,r*.6,r*.7,0,r*.7); ctx.bezierCurveTo(-r*.6,r*.7,-r*.8,-r*.1,0,-r*.7); ctx.fill();
+    ctx.fillStyle = "#ffd24d"; ctx.beginPath(); ctx.arc(0,r*.25,r*.28,0,7); ctx.fill(); }
+  if(kind === "thunder"){ ctx.fillStyle = "#f2b800"; ctx.beginPath(); ctx.moveTo(r*.15,-r*.8); ctx.lineTo(-r*.5,r*.1); ctx.lineTo(-r*.05,r*.1); ctx.lineTo(-r*.2,r*.8); ctx.lineTo(r*.5,-r*.15); ctx.lineTo(r*.05,-r*.15); ctx.closePath(); ctx.fill(); }
+  if(kind === "ice"){ ctx.strokeStyle = "#37b6ff"; ctx.lineWidth = r*.16; ctx.beginPath(); for(let i=0;i<3;i++){ const a=i*Math.PI/3; ctx.moveTo(Math.cos(a)*r*.75, Math.sin(a)*r*.75); ctx.lineTo(-Math.cos(a)*r*.75, -Math.sin(a)*r*.75); } ctx.stroke(); }
+  ctx.restore();
+}
+function drawSlimes(nowSec){
+  for(const q of slimes){
+    const sq = q.dead ? Math.max(0, 1 - q.dieT/.4) : 1, wob = 1 + Math.sin(q.t*4)*.05, sx = (q.shake > 0 ? Math.sin(q.shake*60)*q.r*.1 : 0);
+    ctx.save(); ctx.translate(q.x + sx, q.y); ctx.globalAlpha = sq; ctx.scale(sq*(1/wob), sq*wob*(q.dead ? .6 : 1));
+    const col = SLIME[q.weak], r = q.r; glow(0, 0, r*1.1, col.rgb, .35);
+    const g = ctx.createLinearGradient(0,-r,0,r); g.addColorStop(0,col.c1); g.addColorStop(1,col.c2); ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(-r,r*.6); ctx.bezierCurveTo(-r*1.05,-r*.9,r*1.05,-r*.9,r,r*.6); ctx.quadraticCurveTo(0,r*.95,-r,r*.6); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.ellipse(-r*.4,-r*.35,r*.22,r*.12,-.5,0,7); ctx.fill();
+    ctx.fillStyle = "#fff"; for(const ex of [-r*.32, r*.32]){ ctx.beginPath(); ctx.arc(ex,-r*.05,r*.2,0,7); ctx.fill(); }
+    ctx.fillStyle = "#222"; for(const ex of [-r*.32, r*.32]){ ctx.beginPath(); ctx.arc(ex+(q.hurt>0?0:r*.03),-r*.03,r*.1,0,7); ctx.fill(); }
+    ctx.strokeStyle = "#222"; ctx.lineWidth = r*.05; ctx.beginPath(); if(q.hurt > 0){ ctx.arc(0,r*.42,r*.14,Math.PI,0); } else { ctx.arc(0,r*.25,r*.16,.15*Math.PI,.85*Math.PI); } ctx.stroke();
+    ctx.restore();
+    if(!q.dead) drawIcon(q.weak, q.x, q.y - q.r*1.35, q.r*.42);
+  }
+}
 
 // ---------- まほうの演出 ----------
 function burst(x,y,n,rgb,size,opt={}){
@@ -239,43 +307,57 @@ function burst(x,y,n,rgb,size,opt={}){
   }
 }
 function targetPoint(){ return { x:W*.5, y:H*.3 }; }
-function castMagic(kind, c){
-  const T = targetPoint(), m = MAGIC[kind];
+const IMPACT = { fire:[.62,.7,.3], thunder:[.25,.3,.35], ice:[.6,.5,.4] };
+function pickVar(kind){ let v; do { v = Math.floor(Math.random()*3); } while(v === lastVar[kind] && Math.random() < .9); lastVar[kind] = v; return v; }
+function castMagic(kind, c, tgt){
+  const T = tgt ? { x:tgt.x, y:tgt.y } : targetPoint(), m = MAGIC[kind], v = pickVar(kind);
   banner = { text:m.name+"！", color:m.color, age:0 };
   SND[kind]();
-  if(kind === "fire") fx.push({ type:"fire", cx:c.x, cy:c.y, x:c.x, y:c.y, tx:T.x, ty:T.y, age:0, dur:1.0 });
-  if(kind === "thunder") fx.push({ type:"thunder", x:c.x, y:c.y, tx:T.x, ty:T.y, age:0, dur:1.0, seed:Math.random() });
-  if(kind === "ice") fx.push({ type:"ice", cx:c.x, cy:c.y, x:c.x, y:c.y, tx:T.x, ty:T.y, age:0, dur:1.1 });
+  fx.push({ type:kind, v, cx:c.x, cy:c.y, x:c.x, y:c.y, tx:T.x, ty:T.y, age:0, dur:1.15, seed:Math.random(), at:IMPACT[kind][v], hit:false, slime:tgt });
 }
-function castWeak(c){
+function castWeak(c, tgt){
   banner = { text:"へなちょこまほう…ポスッ", color:"#cfcfcf", age:0, small:true };
   SND.weak();
   fx.push({ type:"weak", x:c.x, y:c.y, age:0, dur:1.1 });
   burst(c.x, c.y, 14, "190,190,190", W*.07, { v:W*.08, up:-W*.05, life:.9 });
+  if(tgt && !tgt.dead){ tgt.knock = H*.1; tgt.hurt = .5; tgt.shake = .3; }       // はずれても スライムが ちょっと びっくり
 }
-function bolt(x0,y0,x1,y1,seed){
+function bolt(x0,y0,x1,y1,seed,spread=.09){
   const pts=[{x:x0,y:y0}], n=9; let s = seed*9301;
   const rnd=()=>{ s=(s*9301+49297)%233280; return s/233280; };
-  for(let i=1;i<n;i++){ const t=i/n; pts.push({ x:x0+(x1-x0)*t + (rnd()-.5)*W*.09, y:y0+(y1-y0)*t + (rnd()-.5)*H*.02 }); }
+  for(let i=1;i<n;i++){ const t=i/n; pts.push({ x:x0+(x1-x0)*t + (rnd()-.5)*W*spread, y:y0+(y1-y0)*t + (rnd()-.5)*H*.02 }); }
   pts.push({x:x1,y:y1}); return pts;
+}
+function impact(f){
+  const { tx, ty } = f;
+  if(f.type === "fire"){
+    if(f.v === 0){ burst(tx,ty,46,"255,150,40",W*.09,{v:W*.5,life:.8,g:W*.3}); burst(tx,ty,18,"255,240,160",W*.07,{v:W*.3,life:.6}); }
+    if(f.v === 1){ burst(tx,ty,70,"255,120,30",W*.06,{v:W*.6,life:.9,g:W*.2}); }
+    if(f.v === 2){ for(let i=0;i<40;i++){ const a=i/40*Math.PI*2; parts.push({ x:tx, y:ty, vx:Math.cos(a)*W*.45, vy:Math.sin(a)*W*.45, life:.7, age:0, s:W*.05, rgb:"255,140,40", g:0 }); } }
+    f.flash = .3;
+  }
+  if(f.type === "thunder"){ burst(tx,ty,f.v === 1 ? 60 : 36, f.v === 1 ? "255,255,255" : "255,235,110", W*.06,{v:W*.5,life:.5}); f.flash = f.v === 1 ? .5 : .35; }
+  if(f.type === "ice"){
+    if(f.v === 2){ burst(tx,ty+H*.05,30,"200,240,255",W*.07,{v:W*.25,life:.9,up:-W*.3,g:W*.4}); }
+    else burst(tx,ty,f.v === 1 ? 50 : 40,"170,225,255",W*.08,{v:W*.4,life:1.0,g:W*.25});
+    f.shards = f.v === 0; f.flash = .25;
+  }
+  hitSlime(f.slime, f.type);
 }
 function updateFx(dt){
   for(const f of fx){
-    const pa = f.age; f.age += dt; const k = f.age/f.dur;
+    f.age += dt; const k = f.age/f.dur;
+    if(f.slime && !f.slime.dead){ f.tx = f.slime.x; f.ty = f.slime.y; }
     if(f.type === "fire"){
-      const e = Math.min(1, k*1.6), x = f.x+(f.tx-f.x)*e*e, y = f.y+(f.ty-f.y)*e*e;
-      f.cx = x; f.cy = y;
-      if(k < .62){ burst(x, y, 3, "255,170,60", W*.06, { v:W*.08, life:.45, up:-W*.04 }); }
-      if(pa < .62*f.dur && f.age >= .62*f.dur){ burst(f.tx, f.ty, 46, "255,150,40", W*.09, { v:W*.5, life:.8, g:W*.3 }); burst(f.tx,f.ty,18,"255,240,160",W*.07,{v:W*.3,life:.6}); f.flash = .3; }
-    }
-    if(f.type === "thunder"){
-      if(pa < .25*f.dur && f.age >= .25*f.dur){ burst(f.tx, f.ty, 36, "255,235,110", W*.06, { v:W*.5, life:.5 }); f.flash = .35; }
+      const sp = f.v === 2 ? 3 : 1.6, e = Math.min(1, k*sp); f.cx = f.x+(f.tx-f.x)*e*e; f.cy = f.y+(f.ty-f.y)*e*e;
+      if(!f.hit && f.v !== 1) burst(f.cx, f.cy, 3, "255,170,60", W*.06, { v:W*.08, life:.45, up:-W*.04 });
     }
     if(f.type === "ice"){
       const e = Math.min(1, k*1.5); f.cx = f.x+(f.tx-f.x)*e; f.cy = f.y+(f.ty-f.y)*e;
-      if(k < .6) burst(f.cx, f.cy, 2, "200,240,255", W*.05, { v:W*.06, life:.5 });
-      if(pa < .6*f.dur && f.age >= .6*f.dur){ burst(f.tx, f.ty, 40, "170,225,255", W*.08, { v:W*.4, life:1.0, g:W*.25 }); f.shards = true; f.flash = .25; }
+      if(!f.hit && f.v === 0) burst(f.cx, f.cy, 2, "200,240,255", W*.05, { v:W*.06, life:.5 });
+      if(!f.hit && f.v === 1){ for(let i=0;i<4;i++){ const sx = f.x + (Math.random()-.5)*W*.2, sy = f.y + (Math.random()-.5)*H*.2; parts.push({ x:sx, y:sy, vx:(f.tx-sx)/.5, vy:(f.ty-sy)/.5, life:.5, age:0, s:W*.03, rgb:"230,248,255", g:0 }); } }
     }
+    if(!f.hit && f.type !== "weak" && f.age >= f.at*f.dur){ f.hit = true; impact(f); }
     if(f.flash) f.flash = Math.max(0, f.flash - dt);
   }
   fx = fx.filter(f => f.age < f.dur);
@@ -288,17 +370,22 @@ function update(dt){
   for(const q of parts){ q.age += dt; q.x += q.vx*dt; q.y += q.vy*dt; q.vy += q.g*dt; }
   parts = parts.filter(q => q.age < q.life);
   updateFx(dt);
+  if(state !== "title" && state !== "loading") updateSlimes(dt);
+  if(mode === "battle" && state !== "ended" && state !== "title" && state !== "loading"){ timeLeft -= dt; if(timeLeft <= 0) endRound(); }
+  if(state === "ended") return;
   if(state === "cast"){ cooldown -= dt; if(cooldown <= 0) state = "idle"; }
   if(!pose){
     $("msg").textContent = "かたと りょうてが うつるように すこし さがってね";
     if(state === "draw"){ drawing.lost += dt; if(drawing.lost > .6){ if(drawing.len > sh()*.8) finishDraw(); else { cleanup(); state = "idle"; } } }
     return;
   }
+  if(mode === "battle" && state === "idle" && (guideOn || hintOn)){ const t = nearestSlime(); if(t) sel = t.weak; }
   updateAnchor(dt); placeOrb();
   const ratio = anchor.S / W;
   if(!FAKE && ratio < .07) $("msg").textContent = "もう すこし ちかづいてね";
   else if(!FAKE && ratio > .32) $("msg").textContent = "すこし さがってね";
-  else if(state === "idle") $("msg").textContent = guideOn ? "どっちの手でも OK！ ひかる たまに タッチして なぞってね" : "ひかる たまに タッチして、すきな かたちを かいてね";
+  else if(!pose.lw && !pose.rw) $("msg").textContent = "てが みえないよ！ カメラに てを みせてね";
+  else if(state === "idle") $("msg").textContent = mode === "battle" ? "しるしの まほうを かこう！" : (guideOn ? "どっちの手でも OK！ ひかる たまに タッチして なぞってね" : "ひかる たまに タッチして、すきな かたちを かいてね");
   else if(state === "draw") $("msg").textContent = "かけたら、てを ピタッと とめてね";
   else $("msg").textContent = "";
 
@@ -309,16 +396,16 @@ function update(dt){
     if(armed) outer: for(const h of hands) for(const o of orbs){ if(dist(h, o) < o.r*1.25){ startDraw(h === pose.lw ? "lw" : "rw", o); break outer; } }
   } else if(state === "draw"){
     const h = pose[drawing.hand];
-    if(!h){ drawing.lost += dt; if(drawing.lost > .6){ if(drawing.len > sh()*.8) finishDraw(); else { cleanup(); state = "idle"; } } return; }
-    drawing.lost = 0; drawing.t += dt;
+    if(!h){ $("msg").textContent = "てが みえないよ！"; drawing.lost += dt; if(drawing.lost > 1.0){ if(drawing.len > sh()*.8) finishDraw(); else { cleanup(); state = "idle"; } } return; }
+    drawing.lost = 0; drawing.t += dt; lastHand = { x:h.x, y:h.y };
     const last = drawing.pts[drawing.pts.length-1];
     drawing.len += dist(last, h);
     drawing.pts.push({ x:h.x, y:h.y, t:drawing.t });
     trail.push({ x:h.x, y:h.y }); if(trail.length > 400) trail.shift();
     if(Math.random() < .8) burst(h.x, h.y, 1, "255,255,255", W*.03, { v:W*.05, life:.5 });
-    const still = stillBox(drawing.pts, .5), limit = sh()*.28;
+    const still = stillBox(drawing.pts, .5), limit = sh()*.4;        // 手首の ゆれが あっても「とまった」と みる
     drawing.still = (drawing.t > .5 && still < limit) ? drawing.still + dt : 0;
-    if(drawing.len >= sh()*.8 && drawing.still > .55) finishDraw();
+    if(drawing.len >= sh()*.8 && drawing.still > .5) finishDraw();
     else if(drawing.len < sh()*.8 && drawing.still > 2.5){ lastResult = { kind:"weak", why:"small" }; cleanup(); state = "cast"; cooldown = 1.6; armed = false; stats.weak++; stats.cast++; castWeak(h); }
     else if(drawing.t > 10) finishDraw();
   }
@@ -345,6 +432,7 @@ function draw(nowSec){
     }
   }
   if(state === "title" || state === "loading") return;
+  drawSlimes(nowSec);
   const flash = Math.max(0, ...fx.map(f => f.flash||0));
   if(flash > 0){ ctx.fillStyle = `rgba(255,255,255,${flash*1.2})`; ctx.fillRect(0,0,W,H); }
 
@@ -352,7 +440,7 @@ function draw(nowSec){
   if(orbs.length && (state === "idle" || state === "draw")){
     const list = drawing ? [{ x:drawing.start.x, y:drawing.start.y, r:orbs[0].r, side:drawing.flip }] : orbs;
     for(const o of list){
-      if(guideOn){
+      if(guideOn || hintOn){
         const g = guidePath(sel, guideSize(), o.side), col = MAGIC[sel].glow;
         ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
         const path = () => { ctx.beginPath(); g.forEach((p,i) => i ? ctx.lineTo(o.x+p.x, o.y+p.y) : ctx.moveTo(o.x+p.x, o.y+p.y)); };
@@ -391,6 +479,15 @@ function draw(nowSec){
       }
     }
   }
+  if(drawing && drawing.lost > 0 && lastHand){           // 手を みうしなった
+    ctx.strokeStyle = `rgba(255,80,80,${.5+.5*Math.sin(nowSec*14)})`; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(lastHand.x, lastHand.y, Math.max(W*.04, sh()*.3), 0, 7); ctx.stroke();
+  }
+  if(mode === "battle"){
+    ctx.save(); ctx.font = `bold ${H*.06}px sans-serif`; ctx.lineWidth = 6; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.textBaseline = "top";
+    ctx.textAlign = "left"; ctx.strokeText(`やっつけた ${kills}`, 16, H*.11); ctx.fillStyle = "#fff"; ctx.fillText(`やっつけた ${kills}`, 16, H*.11);
+    if(state !== "ended"){ ctx.textAlign = "right"; const tx = `のこり ${Math.max(0,Math.ceil(timeLeft))}`; ctx.strokeText(tx, W-16, H*.11); ctx.fillText(tx, W-16, H*.11); }
+    ctx.restore();
+  }
   if(banner){
     const a = Math.min(1, banner.age*6) * Math.max(0, 1 - Math.max(0, banner.age-1.1)/.5);
     ctx.save(); ctx.globalAlpha = a; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -400,31 +497,56 @@ function draw(nowSec){
 }
 function drawFx(f){
   const k = f.age/f.dur;
-  if(f.type === "fire" && k < .62){
-    const r = W*.045*(0.5+Math.min(1,k*3)); glow(f.cx,f.cy,r*1.8,"255,110,30",.9);
-    ctx.fillStyle="#ffcf5a"; ctx.beginPath(); ctx.arc(f.cx,f.cy,r*.8,0,7); ctx.fill(); ctx.fillStyle="#fff6c0"; ctx.beginPath(); ctx.arc(f.cx,f.cy,r*.4,0,7); ctx.fill();
+  if(f.type === "fire"){
+    if(f.v !== 1 && !f.hit){
+      const r = W*.045*(0.5+Math.min(1,k*3)); glow(f.cx,f.cy,r*1.8,"255,110,30",.9);
+      ctx.fillStyle="#ffcf5a"; ctx.beginPath(); ctx.arc(f.cx,f.cy,r*.8,0,7); ctx.fill(); ctx.fillStyle="#fff6c0"; ctx.beginPath(); ctx.arc(f.cx,f.cy,r*.4,0,7); ctx.fill();
+    }
+    if(f.v === 1){       // ひのあめ：ちいさな火の玉が ふってくる
+      for(let i=0;i<6;i++){
+        const t = (k - i*.06)/.55; if(t < 0 || t > 1) continue;
+        const x = f.tx + (i-2.5)*W*.05, y = -30 + (f.ty - (i%2)*H*.03 + 30)*t*t, r = W*.025;
+        glow(x,y,r*2,"255,110,30",.9); ctx.fillStyle="#ffd36a"; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+      }
+    }
+    if(f.v === 2 && f.hit){   // ひのわ：ひろがる 炎の輪
+      const t = (f.age - f.at*f.dur)/(f.dur*(1-f.at)), r = W*.04 + t*W*.18;
+      ctx.save(); ctx.globalAlpha = Math.max(0,1-t); ctx.strokeStyle = "#ff8a2b"; ctx.lineWidth = W*.025*(1-t*.6); ctx.beginPath(); ctx.arc(f.tx,f.ty,r,0,7); ctx.stroke();
+      ctx.strokeStyle = "#ffe08a"; ctx.lineWidth = W*.01; ctx.beginPath(); ctx.arc(f.tx,f.ty,r*.92,0,7); ctx.stroke(); ctx.restore();
+    }
   }
-  if(f.type === "thunder" && k > .1 && k < .6){
-    const n = 3; ctx.save(); ctx.lineCap="round"; ctx.lineJoin="round";
+  if(f.type === "thunder" && k > .08 && k < .6){
+    const n = f.v === 1 ? 1 : f.v === 2 ? 5 : 3, w = f.v === 1 ? 2.2 : f.v === 2 ? .6 : 1;
+    ctx.save(); ctx.lineCap="round"; ctx.lineJoin="round";
     for(let i=0;i<n;i++){
-      const x1 = f.tx + (i-1)*W*.06, pts = bolt(x1 + (i-1)*W*.04, -10, x1, f.ty, f.seed + i + Math.floor(f.age*20));
-      for(const [lw,col] of [[H*.03,"rgba(255,230,80,.35)"],[H*.012,"rgba(255,255,200,.9)"],[H*.004,"#fff"]]){
+      const off = f.v === 2 ? (i-2)*W*.07 : (i-(n-1)/2)*W*.06, x1 = f.tx + (f.v === 2 ? off*.4 : off);
+      const pts = bolt(x1 + off*.6, -10, f.v === 1 ? f.tx : x1, f.ty, f.seed + i + Math.floor(f.age*20), f.v === 1 ? .12 : .09);
+      for(const [lw,col] of [[H*.03*w,"rgba(255,230,80,.35)"],[H*.012*w,"rgba(255,255,200,.9)"],[H*.004*w,"#fff"]]){
         ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); pts.forEach((p,j)=> j?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke();
       }
     }
     ctx.restore();
   }
-  if(f.type === "ice" && k < .6){
-    ctx.save(); ctx.translate(f.cx,f.cy); ctx.rotate(f.age*10); const r = W*.04; glow(0,0,r*1.5,"130,214,255",.8);
-    ctx.fillStyle = "#e6f8ff"; ctx.strokeStyle="#7fd6ff"; ctx.lineWidth = 4;
-    ctx.beginPath(); for(let i=0;i<6;i++){ const a=i*Math.PI/3; ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r); ctx.lineTo(Math.cos(a+Math.PI/6)*r*.45, Math.sin(a+Math.PI/6)*r*.45); }
-    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-  }
-  if(f.type === "ice" && f.shards){
-    const a = Math.max(0, 1 - (k-.6)/.4); ctx.save(); ctx.globalAlpha = a; ctx.translate(f.tx, f.ty);
-    for(let i=0;i<7;i++){ const ang = i*Math.PI*2/7; ctx.fillStyle = "rgba(200,238,255,.9)"; ctx.beginPath();
-      ctx.moveTo(Math.cos(ang)*W*.015, Math.sin(ang)*W*.015); ctx.lineTo(Math.cos(ang-.2)*W*.08, Math.sin(ang-.2)*W*.08); ctx.lineTo(Math.cos(ang+.2)*W*.08, Math.sin(ang+.2)*W*.08); ctx.closePath(); ctx.fill(); }
-    ctx.restore();
+  if(f.type === "ice"){
+    if(f.v === 0 && !f.hit){
+      ctx.save(); ctx.translate(f.cx,f.cy); ctx.rotate(f.age*10); const r = W*.04; glow(0,0,r*1.5,"130,214,255",.8);
+      ctx.fillStyle = "#e6f8ff"; ctx.strokeStyle="#7fd6ff"; ctx.lineWidth = 4;
+      ctx.beginPath(); for(let i=0;i<6;i++){ const a=i*Math.PI/3; ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r); ctx.lineTo(Math.cos(a+Math.PI/6)*r*.45, Math.sin(a+Math.PI/6)*r*.45); }
+      ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+    if(f.v === 0 && f.shards){
+      const a = Math.max(0, 1 - (k-f.at)/(1-f.at)); ctx.save(); ctx.globalAlpha = a; ctx.translate(f.tx, f.ty);
+      for(let i=0;i<7;i++){ const ang = i*Math.PI*2/7; ctx.fillStyle = "rgba(200,238,255,.9)"; ctx.beginPath();
+        ctx.moveTo(Math.cos(ang)*W*.015, Math.sin(ang)*W*.015); ctx.lineTo(Math.cos(ang-.2)*W*.08, Math.sin(ang-.2)*W*.08); ctx.lineTo(Math.cos(ang+.2)*W*.08, Math.sin(ang+.2)*W*.08); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+    }
+    if(f.v === 2 && f.hit){      // こおりの つらら：下から つきあがる
+      const t = (f.age - f.at*f.dur)/(f.dur*(1-f.at)), hgt = Math.sin(Math.min(1,t*1.4)*Math.PI*.9)*H*.2;
+      ctx.save(); ctx.globalAlpha = Math.max(0, 1 - Math.max(0,t-.6)/.4);
+      for(let i=-2;i<=2;i++){ const bx = f.tx + i*W*.035, hh = hgt*(1 - Math.abs(i)*.2); ctx.fillStyle = "rgba(190,235,255,.95)"; ctx.strokeStyle = "#6cc7ff"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(bx - W*.017, f.ty + H*.07); ctx.lineTo(bx, f.ty + H*.07 - hh); ctx.lineTo(bx + W*.017, f.ty + H*.07); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      ctx.restore();
+    }
   }
   if(f.type === "weak"){
     const a = Math.max(0, 1 - k); ctx.save(); ctx.globalAlpha = a; glow(f.x, f.y - k*H*.05, W*.03, "200,200,200", .7); ctx.restore();
@@ -450,8 +572,8 @@ function stopCamera(){
   if(landmarker){ try{ landmarker.close(); }catch(e){} landmarker = null; }
   lastVidTime = -1;
 }
-async function begin(fake){
-  stopCamera(); FAKE = fake; unlockAudio(); $("err").textContent = "";
+async function begin(fake, battle){
+  stopCamera(); FAKE = fake; mode = battle ? "battle" : "practice"; resetRound(); unlockAudio(); $("err").textContent = "";
   state = "loading"; $("pTitle").hidden = true; $("pLoad").hidden = false; $("loadMsg").textContent = FAKE ? "じゅんび中…" : "カメラを じゅんび中…";
   try{
     if(!FAKE){
@@ -471,9 +593,19 @@ async function begin(fake){
     $("err").textContent = (e && e.name === "NotAllowedError") ? "カメラが つかえないよ。せっていで カメラを ゆるして、もういちど おしてね。" : `うまく はじまらなかったよ（${e && e.message ? e.message : e}）`;
   }
 }
-$("bStart").addEventListener("click", () => begin(false));
-$("bFake").addEventListener("click", () => begin(true));
-$("bBack").addEventListener("click", () => { stopCamera(); pose = null; state = "title"; cleanup(); fx = []; parts = []; $("msg").textContent = ""; $("bar").hidden = true; $("top").hidden = true; $("pTitle").hidden = false; });
+function resetRound(){ slimes = []; kills = 0; timeLeft = ROUND; spawnT = 1.5; failStreak = 0; hintOn = false; lastSlimeWeak = null; fx = []; parts = []; banner = null; $("pResult").hidden = true; }
+function endRound(){
+  state = "ended"; cleanup(); $("msg").textContent = "";
+  $("rText").textContent = `スライムを ${kills}ひき やっつけたよ！`;
+  $("pResult").hidden = false; beep(523,.15); setTimeout(()=>beep(784,.25),160);
+}
+$("bStart").addEventListener("click", () => begin(false, true));
+$("bPractice").addEventListener("click", () => begin(false, false));
+$("bFake").addEventListener("click", () => begin(true, true));
+$("bFakeP").addEventListener("click", () => begin(true, false));
+$("bAgain").addEventListener("click", () => { unlockAudio(); resetRound(); state = "idle"; armed = false; });
+$("bTitle").addEventListener("click", () => $("bBack").click());
+$("bBack").addEventListener("click", () => { $("pResult").hidden = true; stopCamera(); pose = null; state = "title"; cleanup(); fx = []; parts = []; $("msg").textContent = ""; $("bar").hidden = true; $("top").hidden = true; $("pTitle").hidden = false; });
 document.querySelectorAll("#bar button[data-magic]").forEach(b => b.addEventListener("click", () => { sel = b.dataset.magic; syncButtons(); }));
 $("bGuide").addEventListener("click", () => { guideOn = !guideOn; try{ localStorage.setItem("magic.guide", guideOn?"1":"0"); }catch(e){} syncButtons(); });
 // なりすまし：マウス／ゆびの位置を キャンバスの座標にして「手首」にする
@@ -482,7 +614,7 @@ cv.addEventListener("pointermove", e => { if(FAKE) setPtr(e); });
 cv.addEventListener("pointerdown", e => { if(FAKE){ setPtr(e); } });
 cv.addEventListener("pointerleave", () => { if(FAKE) ptr.x = null; });
 cv.addEventListener("pointerup", e => { if(FAKE && e.pointerType === "touch") ptr.x = null; });
-window.__magic = { get state(){return state}, get orb(){return orb}, get orbs(){return orbs}, get last(){return lastResult}, get stats(){return stats}, get sel(){return sel}, setPtr:(x,y)=>{ ptr.x=x; ptr.y=y; }, get W(){return W}, get H(){return H}, get S(){return sh()} };
+window.__magic = { get state(){return state}, get orb(){return orb}, get orbs(){return orbs}, get last(){return lastResult}, get stats(){return stats}, get slimes(){return slimes}, get kills(){return kills}, get mode(){return mode}, spawn:()=>spawnSlime(), setTime:t=>{timeLeft=t}, get sel(){return sel}, setPtr:(x,y)=>{ ptr.x=x; ptr.y=y; }, get W(){return W}, get H(){return H}, get S(){return sh()} };
 syncButtons();
 requestAnimationFrame(loop);
 </script>
