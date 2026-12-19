@@ -128,7 +128,7 @@ async function loadModel(){
   throw new Error("モデルを よみこめなかったよ");
 }
 // なりすまし：ポインタ（マウス・ゆび）が左手首。からだは まんなかに立っている形。
-const ptr = { x:null, y:null, down:false };
+const ptr = { x:null, y:null };
 function fakePose(){
   const S = W*0.15, cx = W/2, cy = H*0.55;
   return { ls:{x:cx-S/2,y:cy}, rs:{x:cx+S/2,y:cy}, lw: ptr.x==null ? null : sm("lw",{x:ptr.x,y:ptr.y}), rw:null, nose:{x:cx,y:cy-S*.9}, fake:true };
@@ -227,7 +227,7 @@ function finishDraw(){
   stats.cast++;
   if(res.kind === "weak"){ stats.weak++; castWeak(c); }
   else { castMagic(res.kind, c); }
-  if(guideOn && res.kind !== "weak") sel = ORDER[(ORDER.indexOf(sel)+1) % 3];   // おてほんは つぎの まほうへ
+  if(guideOn && res.kind === sel) sel = ORDER[(ORDER.indexOf(sel)+1) % 3];   // おてほんは つぎの まほうへ
   syncButtons();
 }
 function centroid(P){ let x=0,y=0; for(const p of P){ x+=p.x; y+=p.y; } return { x:x/P.length, y:y/P.length }; }
@@ -289,6 +289,7 @@ function update(dt){
   for(const q of parts){ q.age += dt; q.x += q.vx*dt; q.y += q.vy*dt; q.vy += q.g*dt; }
   parts = parts.filter(q => q.age < q.life);
   updateFx(dt);
+  if(state === "cast"){ cooldown -= dt; if(cooldown <= 0) state = "idle"; }
   if(!pose){
     $("msg").textContent = "かたと りょうてが うつるように すこし さがってね";
     if(state === "draw"){ drawing.lost += dt; if(drawing.lost > .6){ if(drawing.len > sh()*.8) finishDraw(); else { cleanup(); state = "idle"; } } }
@@ -302,7 +303,6 @@ function update(dt){
   else if(state === "draw") $("msg").textContent = "かけたら、てを ピタッと とめてね";
   else $("msg").textContent = "";
 
-  if(state === "cast"){ cooldown -= dt; if(cooldown <= 0){ state = "idle"; } }
   const hands = [pose.lw, pose.rw].filter(Boolean);
   if(state === "idle"){
     // まほうの あと、手が玉から はなれるまでは、つぎを はじめない
@@ -448,8 +448,13 @@ function syncButtons(){
   $("bIce").textContent = iceKind === "line" ? "たてせん→こおり" : "ほし→こおり";
   $("bIceKind").textContent = iceKind === "line" ? "こおりは：たてせん" : "こおりは：ほし";
 }
+function stopCamera(){
+  if(video.srcObject){ video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
+  if(landmarker){ try{ landmarker.close(); }catch(e){} landmarker = null; }
+  lastVidTime = -1;
+}
 async function begin(fake){
-  FAKE = fake; unlockAudio(); $("err").textContent = "";
+  stopCamera(); FAKE = fake; unlockAudio(); $("err").textContent = "";
   state = "loading"; $("pTitle").hidden = true; $("pLoad").hidden = false; $("loadMsg").textContent = FAKE ? "じゅんび中…" : "カメラを じゅんび中…";
   try{
     if(!FAKE){
@@ -471,15 +476,16 @@ async function begin(fake){
 }
 $("bStart").addEventListener("click", () => begin(false));
 $("bFake").addEventListener("click", () => begin(true));
-$("bBack").addEventListener("click", () => { state = "title"; cleanup(); fx = []; parts = []; $("msg").textContent = ""; $("bar").hidden = true; $("top").hidden = true; $("pTitle").hidden = false; });
+$("bBack").addEventListener("click", () => { stopCamera(); pose = null; state = "title"; cleanup(); fx = []; parts = []; $("msg").textContent = ""; $("bar").hidden = true; $("top").hidden = true; $("pTitle").hidden = false; });
 document.querySelectorAll("#bar button[data-magic]").forEach(b => b.addEventListener("click", () => { sel = b.dataset.magic; syncButtons(); }));
 $("bGuide").addEventListener("click", () => { guideOn = !guideOn; try{ localStorage.setItem("magic.guide", guideOn?"1":"0"); }catch(e){} syncButtons(); });
 $("bIceKind").addEventListener("click", () => { iceKind = iceKind === "star" ? "line" : "star"; sel = "ice"; try{ localStorage.setItem("magic.ice", iceKind); }catch(e){} syncButtons(); });
 // なりすまし：マウス／ゆびの位置を キャンバスの座標にして「手首」にする
 function setPtr(e){ const r = cv.getBoundingClientRect(); const s = Math.min(r.width/W, r.height/H), ox = r.left + (r.width - W*s)/2, oy = r.top + (r.height - H*s)/2; ptr.x = (e.clientX-ox)/s; ptr.y = (e.clientY-oy)/s; }
 cv.addEventListener("pointermove", e => { if(FAKE) setPtr(e); });
-cv.addEventListener("pointerdown", e => { if(FAKE){ setPtr(e); ptr.down = true; } });
-if(Q.has("fake")){ /* ?fake=1 でもタイトルから はじめる（音の解除に タップが必要） */ }
+cv.addEventListener("pointerdown", e => { if(FAKE){ setPtr(e); } });
+cv.addEventListener("pointerleave", () => { if(FAKE) ptr.x = null; });
+cv.addEventListener("pointerup", e => { if(FAKE && e.pointerType === "touch") ptr.x = null; });
 window.__magic = { get state(){return state}, get orb(){return orb}, get last(){return lastResult}, get stats(){return stats}, get sel(){return sel}, setPtr:(x,y)=>{ ptr.x=x; ptr.y=y; }, get W(){return W}, get H(){return H}, get S(){return sh()} };
 syncButtons();
 requestAnimationFrame(loop);
