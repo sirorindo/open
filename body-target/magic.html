@@ -255,7 +255,7 @@ function spawnSlime(){
 function nearestSlime(){ const a = alive(); return a.length ? a.sort((p,q) => p.y - q.y)[a.length-1] : null; }   // いちばん手前（したがわ）
 function pickTarget(kind){ const a = alive(); if(!a.length) return null; const m = a.filter(q => q.weak === kind); return (m.length ? m : a).sort((p,q) => q.y - p.y)[0]; }
 function hitSlime(q, kind){
-  if(!q || q.dead) return;
+  if(!q || q.dead || state === "ended") return;
   if(kind === q.weak){ q.hp = 0; banner = { text:"ばっちり！", color:"#fff3a0", age:0 }; SND.done(); beep(1047,.12,"square",.12,1,.08); beep(1319,.2,"square",.12,1,.18); }
   else { q.hp -= 1; q.shake = .5; q.hurt = .4; banner = { text:q.hp > 0 ? "うーん、いまいち…" : "なんとか たおした！", color:"#ffd0a0", age:0, small:true }; beep(220,.2,"triangle",.2,.6); }
   if(q.hp <= 0){ q.dead = true; q.dieT = 0; kills++; burst(q.x, q.y, 30, SLIME[q.weak].rgb, W*.08, { v:W*.4, life:.7, g:W*.2 }); burst(q.x, q.y, 12, "255,255,255", W*.06, { v:W*.3, life:.6 }); spawnT = 1.6; }
@@ -406,7 +406,7 @@ function update(dt){
     const still = stillBox(drawing.pts, .5), limit = sh()*.4;        // 手首の ゆれが あっても「とまった」と みる
     drawing.still = (drawing.t > .5 && still < limit) ? drawing.still + dt : 0;
     if(drawing.len >= sh()*.8 && drawing.still > .5) finishDraw();
-    else if(drawing.len < sh()*.8 && drawing.still > 2.5){ lastResult = { kind:"weak", why:"small" }; cleanup(); state = "cast"; cooldown = 1.6; armed = false; stats.weak++; stats.cast++; castWeak(h); }
+    else if(drawing.len < sh()*.8 && drawing.still > 2.5){ lastResult = { kind:"weak", why:"small" }; cleanup(); state = "cast"; cooldown = 1.6; armed = false; stats.weak++; stats.cast++; failStreak++; if(failStreak >= 2) hintOn = true; castWeak(h, nearestSlime()); }
     else if(drawing.t > 10) finishDraw();
   }
 }
@@ -614,7 +614,8 @@ cv.addEventListener("pointermove", e => { if(FAKE) setPtr(e); });
 cv.addEventListener("pointerdown", e => { if(FAKE){ setPtr(e); } });
 cv.addEventListener("pointerleave", () => { if(FAKE) ptr.x = null; });
 cv.addEventListener("pointerup", e => { if(FAKE && e.pointerType === "touch") ptr.x = null; });
-window.__magic = { get state(){return state}, get orb(){return orb}, get orbs(){return orbs}, get last(){return lastResult}, get stats(){return stats}, get slimes(){return slimes}, get kills(){return kills}, get mode(){return mode}, spawn:()=>spawnSlime(), setTime:t=>{timeLeft=t}, get sel(){return sel}, setPtr:(x,y)=>{ ptr.x=x; ptr.y=y; }, get W(){return W}, get H(){return H}, get S(){return sh()} };
+window.__magic = {
+  ...(DEBUG ? { spawn:()=>spawnSlime(), setTime:t=>{ timeLeft = t; } } : {}), get state(){return state}, get orb(){return orb}, get orbs(){return orbs}, get last(){return lastResult}, get stats(){return stats}, get slimes(){return slimes}, get kills(){return kills}, get mode(){return mode}, get sel(){return sel}, setPtr:(x,y)=>{ ptr.x=x; ptr.y=y; }, get W(){return W}, get H(){return H}, get S(){return sh()} };
 syncButtons();
 requestAnimationFrame(loop);
 </script>
