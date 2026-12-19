@@ -95,7 +95,7 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
       for (j = 0; j < sp.length; j++) {
         if (mode === "easy" ? (sp[j].length <= 1 ? t === sp[j] : t.indexOf(sp[j]) >= 0) : t === sp[j]) return true;
       }
-      if (mode !== "hard") for (j = 0; j < sp.length; j++) if (sp[j].length >= 6 && 1 - lev(sp[j], t) / Math.max(sp[j].length, t.length) >= 0.8) return true;
+      if (mode !== "hard") for (j = 0; j < sp.length; j++) if (sp[j].length >= 6 && 1 - lev(sp[j], t) / Math.max(sp[j].length, t.length) >= (sp[j].length >= 15 ? 0.7 : 0.8)) return true;
       if (mode === "normal") for (j = 0; j < sp.length; j++) if (sp[j].length > 1 && t.indexOf(sp[j]) >= 0 && t.length <= sp[j].length + 2) return true;
     }
     return false;
@@ -154,17 +154,24 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
       ["うたうたいが きて うたうたえと いうが うたうたいくらい うたうたえれば うたうたうが うたうたいくらい うたうたえぬから うたうたわぬ", "歌唄いが来て歌唄えというが歌唄いくらい歌唄えれば歌唄うが歌唄いくらい歌唄えぬから歌唄わぬ", "🎶"]
     ];
     T.forEach(function (t, i) { add(3, t[0], t[1], t[2]); a[a.length - 1].id = "v3_" + i; });
+    var S = [   /* v4：短めの早口ことば（むずかしいを遊びやすく） */
+      ["なまむぎ なまごめ", "生麦生米", "🌾"], ["あおぱじゃま あかぱじゃま", "青パジャマ赤パジャマ", "👘"], ["ばすがす ばくはつ", "バスガス爆発", "🚌"],
+      ["しんしゅん しゃんそん しょう", "新春シャンソンショー", "🎤"], ["あかまきがみ あおまきがみ", "赤巻紙青巻紙", "📜"], ["かえる ぴょこぴょこ みぴょこぴょこ", "", "🐸"],
+      ["おあやや やおやに おあやまりと いえ", "お綾や八百屋にお謝りと言え", "🥬"], ["きしゃの きしゃは きしゃの きしゃで きしゃした", "貴社の記者は貴社の汽車で帰社した", "🚂"],
+      ["とうきょう とっきょ", "東京特許", "🏢"], ["このくぎは ひきぬきにくい", "この釘は引き抜きにくい", "🔩"]
+    ];
+    S.forEach(function (t, i) { add(3, t[0], t[1], t[2]); a[a.length - 1].id = "v4_" + i; });
     return a;
   }
   var db = null;
   function load() {
     try { var r = localStorage.getItem(KEY); if (r) db = JSON.parse(r); } catch (e) {}
-    if (db && db.rep && !(db.repVer >= 3)) {
+    if (db && db.rep && !(db.repVer >= 4)) {
       var have = {}; db.rep.forEach(function (x) { have[norm(x.reading)] = 1; });
       newDefaults().forEach(function (x) { if (!have[norm(x.reading)]) db.rep.push(x); });
-      db.repVer = 3; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {}
+      db.repVer = 4; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {}
     }
-    if (!db || !db.rep) db = { players: [{ name: "", mode: "ehon", st: {}, zukan: {} }, { name: "", mode: "futsu", st: {}, zukan: {} }], rep: defRep().concat(newDefaults()), repVer: 3, strict: "normal" };
+    if (!db || !db.rep) db = { players: [{ name: "", mode: "ehon", st: {}, zukan: {} }, { name: "", mode: "futsu", st: {}, zukan: {} }], rep: defRep().concat(newDefaults()), repVer: 4, strict: "normal" };
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} }
   load();
@@ -239,7 +246,7 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
   function pickItem(p) {
     var lv = p.mode === "ehon" ? [1, 2] : [3], pool = db.rep.filter(function (it) { return lv.indexOf(+it.level) >= 0; });
     if (!pool.length) pool = db.rep.slice(); if (!pool.length) return null;
-    var w = pool.map(function (it) { var s = stOf(p, it.id), base = 1; return s.grad ? .25 : (s.fs >= 2 ? 4 * base : base); });
+    var w = pool.map(function (it) { var s = stOf(p, it.id), base = (p.mode !== "ehon" && +it.level === 3) ? (it.reading.replace(/\s/g, "").length <= 15 ? 1 : (it.reading.replace(/\s/g, "").length <= 30 ? .35 : .15)) : 1; return s.grad ? .25 : (s.fs >= 2 ? 4 * base : base); });
     for (var tries = 0; tries < 8; tries++) {
       var total = w.reduce(function (a, b) { return a + b; }, 0), r = Math.random() * total, i = 0; while (i < pool.length - 1 && r >= w[i]) { r -= w[i]; i++; }
       if (!cur || pool[i].id !== cur.id || pool.length < 2) return pool[i];

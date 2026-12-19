@@ -95,7 +95,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
     for (i = 0; i < list.length; i++) {
       var t = norm(list[i]); if (!t) continue;
       for (j = 0; j < sp.length; j++) { if (mode === "easy" ? (sp[j].length <= 1 ? t === sp[j] : t.indexOf(sp[j]) >= 0) : t === sp[j]) return true; }
-      if (mode !== "hard") for (j = 0; j < sp.length; j++) if (sp[j].length >= 6 && 1 - lev(sp[j], t) / Math.max(sp[j].length, t.length) >= 0.8) return true;
+      if (mode !== "hard") for (j = 0; j < sp.length; j++) if (sp[j].length >= 6 && 1 - lev(sp[j], t) / Math.max(sp[j].length, t.length) >= (sp[j].length >= 15 ? 0.7 : 0.8)) return true;
       if (mode === "normal") for (j = 0; j < sp.length; j++) if (sp[j].length > 1 && t.indexOf(sp[j]) >= 0 && t.length <= sp[j].length + 2) return true;
     }
     return false;
@@ -118,7 +118,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
     add(1, "ファイア", "", "🔥", ["ふぁいや", "炎", "火"]); add(1, "ウォーター", "", "💧", ["みず", "水"]); add(1, "サンダー", "", "⚡", ["雷"]);
     add(2, "ちゃいろ", "茶色", "🟤"); add(2, "ちょうちょ", "蝶々", "🦋"); add(2, "きゅうり", "", "🥒"); add(2, "きゃべつ", "", "🥬"); add(2, "ごりら", "", "🦍"); add(2, "らっぱ", "", "📯");
     add(2, "きゅうきゅうしゃ", "救急車", "🚑"); add(2, "しょうぼうしゃ", "消防車", "🚒"); add(2, "きょうりゅう", "恐竜", "🦖");
-    add(3, "なまむぎ なまごめ なまたまご", "生麦生米生卵"); add(3, "ろうにゃく なんにょ", "老若男女"); add(3, "とうきょう とっきょ きょかきょく", "東京特許許可局"); add(3, "すもももももももものうち", "李も桃も桃のうち");
+    add(3, "なまむぎ なまごめ なまたまご", "生麦生米生卵"); add(3, "ろうにゃく なんにょ", "老若男女"); add(3, "なまむぎ なまごめ", "生麦生米"); add(3, "ばすがす ばくはつ", "バスガス爆発"); add(3, "あかまきがみ あおまきがみ", "赤巻紙青巻紙"); add(3, "しんしゅん しゃんそん しょう", "新春シャンソンショー"); add(3, "とうきょう とっきょ きょかきょく", "東京特許許可局"); add(3, "すもももももももものうち", "李も桃も桃のうち");
     add(3, "まじゅつし しゅじゅつ ちゅう", "魔術師手術中"); add(3, "あかまきがみ あおまきがみ きまきがみ", "赤巻紙青巻紙黄巻紙"); add(3, "となりの きゃくは よくかきくう きゃくだ", "隣の客はよく柿食う客だ");
     add(3, "ぼうずが びょうぶに じょうずに ぼうずの えをかいた", "坊主が屏風に上手に坊主の絵を描いた"); add(3, "かえる ぴょこぴょこ みぴょこぴょこ あわせて ぴょこぴょこ むぴょこぴょこ", "");
     add(3, "となりの たけがきに たけたてかけたのは たけたてかけたかったから たけたてかけた", "隣の竹垣に竹立てかけたのは竹立てかけたかったから竹立てかけた");
@@ -140,7 +140,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
   /* ===== 数値（仕様書のとおり） ===== */
   var CFG = {
     easy: { hp: 120, speed: 1 / 30, touchZ: 8, touchS: 16, interval: 8, max: 3, aggrT: 20, aggrD: 8, bossAt: 6, bossHp: 40, bossEvery: 14, bossD: 8 },
-    hard: { hp: 100, speed: 1 / 16, touchZ: 10, touchS: 20, interval: 5, max: 4, aggrT: 14, aggrD: 12, bossAt: 8, bossHp: 100, bossEvery: 10, bossD: 15 }
+    hard: { hp: 100, speed: 1 / 20, touchZ: 10, touchS: 20, interval: 6, max: 4, aggrT: 18, aggrD: 12, bossAt: 8, bossHp: 100, bossEvery: 10, bossD: 15 }
   };
   var COLORS = ["#58c46a", "#ff7a45", "#4aa8ff"];
 
@@ -255,7 +255,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
     for (i = 0; i < sp.length; i++) { var w = sp[i]; if (w.length <= 2 ? tail === w : tail.indexOf(w) >= 0) return true; }
     for (i = 0; i < sp.length; i++) {
       var w2 = sp[i]; if (w2.length < 6 || tail.length < w2.length * .8) continue;
-      for (k = -1; k <= 1; k++) { L = w2.length + k; for (p = 0; p + L <= tail.length; p++) if (1 - lev(w2, tail.substr(p, L)) / Math.max(w2.length, L) >= 0.8) return true; }
+      for (k = -1; k <= 1; k++) { L = w2.length + k; for (p = 0; p + L <= tail.length; p++) if (1 - lev(w2, tail.substr(p, L)) / Math.max(w2.length, L) >= (w2.length >= 15 ? 0.7 : 0.8)) return true; }
     }
     return false;
   }
