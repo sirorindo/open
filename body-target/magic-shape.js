@@ -1,6 +1,6 @@
 // まほうモードの「形の判定」。画面や カメラには関係しない、ただの計算だけ。
 // pts=[{x,y}…] 手首が通った点、S=肩はば(px)。かえすもの: { kind, shape, why, … }
-//   kind: "fire"(まる) / "thunder"(さんかく) / "ice"(ほし・たてせん) / "weak"(へなちょこ)
+//   kind: "fire"(まるけい) / "thunder"(せん) / "ice"(ほし) / "weak"(へなちょこ)
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const pathLen = P => { let L = 0; for (let i = 1; i < P.length; i++) L += dist(P[i - 1], P[i]); return L; };
 
@@ -33,7 +33,7 @@ function segCross(a, b, c, d) {
   return (o(a, b, c) > 0) !== (o(a, b, d) > 0) && (o(c, d, a) > 0) !== (o(c, d, b) > 0);
 }
 
-export const TUNE = { corner: 52, closed: 0.5, roundMax: 0.30, minSize: 0.7, lineStraight: 0.7 };
+export const TUNE = { corner: 52, closed: 0.6, roundMax: 0.30, minSize: 0.6, lineStraight: 0.7 };
 
 export function recognize(raw, S) {
   if (!raw || raw.length < 6) return { kind: "weak", shape: "none", why: "short" };
@@ -46,10 +46,11 @@ export function recognize(raw, S) {
   const gap = dist(P[0], P[P.length - 1]);
   const closure = gap / D, straight = gap / L;
   info.closure = closure; info.straight = straight;
-  // たてせん：まっすぐで、よこより たて
-  if (straight > TUNE.lineStraight && Math.abs(P[P.length - 1].y - P[0].y) > 1.8 * Math.abs(P[P.length - 1].x - P[0].x) && L > 1.0 * S)
-    return { kind: "ice", shape: "line", why: "line", ...info };
+  // まっすぐな線（どのむきでも）→かみなり
+  if (straight > TUNE.lineStraight && L > 1.0 * S)
+    return { kind: "thunder", shape: "line", why: "line", ...info };
   if (closure > TUNE.closed) return { kind: "weak", shape: "none", why: "open", ...info };
+  if (Math.min(w, h) < 0.22 * Math.max(w, h)) return { kind: "weak", shape: "none", why: "thin", ...info };
 
   const N = 64, k = 4, poly = resample(P, N, true); if (!poly) return { kind: "weak", shape: "none", why: "flat", ...info };
   const ang = poly.map((p, i) => {
@@ -76,8 +77,7 @@ export function recognize(raw, S) {
   const rs = poly.map(p => Math.hypot(p.x - cx, p.y - cy)), rm = rs.reduce((a, b) => a + b) / N;
   const round = Math.sqrt(rs.reduce((a, r) => a + (r - rm) ** 2, 0) / N) / rm;
   Object.assign(info, { corners, cross, round, cx, cy });
-  if (cross >= 4 || corners >= 5) return { kind: "ice", shape: "star", why: "star", ...info };
-  if (corners === 3 || corners === 4) return { kind: "thunder", shape: "triangle", why: "triangle", ...info };
-  if (corners <= 2 && round < TUNE.roundMax) return { kind: "fire", shape: "circle", why: "circle", ...info };
-  return { kind: "weak", shape: "none", why: "unknown", ...info };
+  if (cross >= 4 || (corners >= 5 && cross >= 2)) return { kind: "ice", shape: "star", why: "star", ...info };
+  // ほしでも せんでもない、とじた かたち（まる・だえん・さんかく・しかく…）は まるけい → ひのたま
+  return { kind: "fire", shape: "loop", why: "loop", ...info };
 }

@@ -42,17 +42,16 @@
 <div id="top" hidden><button class="sub" id="bBack">もどる</button></div>
 <div id="bar" hidden>
   <button class="fire" data-magic="fire">まる→ひのたま</button>
-  <button class="thunder" data-magic="thunder">さんかく→かみなり</button>
+  <button class="thunder" data-magic="thunder">せん→かみなり</button>
   <button class="ice" data-magic="ice" id="bIce">ほし→こおり</button>
   <button class="sub" id="bGuide">おてほん</button>
-  <button class="sub" id="bIceKind">ほし／たてせん</button>
 </div>
 <div id="dbgbox" hidden></div>
 
 <div class="panel" id="pTitle">
   <h1>からだで まほう！</h1>
   <p>ひかる たまに てを タッチして、そらに かたちを かこう。かきおわったら、てを ピタッと とめてね。</p>
-  <p style="font-size:clamp(14px,2.2vw,20px)">まる＝ひのたま　さんかく＝かみなり　ほし＝こおり　（うまく かけないと…？）</p>
+  <p style="font-size:clamp(14px,2.2vw,20px)">まる（まるい かたち）＝ひのたま　せん＝かみなり　ほし＝こおり　／ みぎてでも ひだりてでも OK　（うまく かけないと…？）</p>
   <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
     <button id="bStart">はじめる</button>
     <button class="sub" id="bFake">カメラなしで ためす（マウス・ゆび）</button>
@@ -153,14 +152,14 @@ const MAGIC = {
   ice:     { name:"こおり",     color:"#7fd6ff", glow:"130,214,255" },
 };
 const ORDER = ["fire","thunder","ice"];
-let sel = "fire", guideOn = true, iceKind = "star";   // iceKind: "star"=ほし / "line"=たてせん
-try{ guideOn = localStorage.getItem("magic.guide") !== "0"; iceKind = localStorage.getItem("magic.ice") === "line" ? "line" : "star"; }catch(e){}
+let sel = "fire", guideOn = true;
+try{ guideOn = localStorage.getItem("magic.guide") !== "0"; }catch(e){}
 
 // ---------- ゲームの状態 ----------
 // idle: 光る玉が出ている / draw: かいている / cast: まほうが出ている(すこしの間は玉は出ない)
 let state = "title";
 let anchor = null;                    // からだの中心（なめらか）と肩はば
-let orb = null;                       // { x, y, r }
+let orb = null, orbs = [];            // orb=おおきさ用(最初の玉) / orbs=左右の玉 { x, y, r, side }
 let cooldown = 0, drawing = null, trail = [], parts = [], fx = [], stats = { cast:0, weak:0 };
 let armed = true, lastResult = null, lastT = 0, bob = 0, banner = null;
 
@@ -171,16 +170,12 @@ function updateAnchor(dt){
   if(!anchor) anchor = { x:cx, y:cy, S }; else { const k = Math.min(1, dt*4); anchor.x += (cx-anchor.x)*k; anchor.y += (cy-anchor.y)*k; anchor.S += (S-anchor.S)*k; }
 }
 // ガイド図形：玉(スタート)から出る。size=ぜんたいの大きさ。戻り値は玉からの点列(相対)
-function guidePath(kind, size){
+function guidePath(kind, size, flip=1){
   const n = 64, out = [];
   if(kind === "fire"){            // 玉が円の いちばん下。みぎまわり（時計）
     for(let i=0;i<=n;i++){ const t = Math.PI/2 + i/n*Math.PI*2; out.push({ x:Math.cos(t)*size/2, y:Math.sin(t)*size/2 - size/2 }); }
-  } else if(kind === "thunder"){  // 玉が左下の かど
-    const A = {x:0,y:0}, B = {x:size,y:0}, C = {x:size/2,y:-size*.87};
-    for(const [p,q] of [[A,B],[B,C],[C,A]]) for(let i=0;i<20;i++) out.push({ x:p.x+(q.x-p.x)*i/20, y:p.y+(q.y-p.y)*i/20 });
-    out.push(A);
-  } else if(iceKind === "line"){  // 玉からまっすぐ上
-    for(let i=0;i<=20;i++) out.push({ x:0, y:-size*i/20 });
+  } else if(kind === "thunder"){  // 玉からまっすぐな線（ななめ上）
+    for(let i=0;i<=20;i++) out.push({ x:size*.5*i/20, y:-size*.85*i/20 });
   } else {                         // ほし：玉が左下のとんがり
     const R = size*.55;
     const tip = k => { const a = Math.PI/2 + Math.PI*2*k/5; return { x:Math.cos(a)*R, y:-Math.sin(a)*R }; };
@@ -189,30 +184,34 @@ function guidePath(kind, size){
     for(let j=0;j<5;j++){ const p = tip(idx[j]), q = tip(idx[j+1]); for(let i=0;i<14;i++) out.push({ x:p.x+(q.x-p.x)*i/14-base.x, y:p.y+(q.y-p.y)*i/14-base.y }); }
     out.push({x:0,y:0});
   }
-  return out;
+  return flip < 0 ? out.map(p => ({ x:-p.x, y:p.y })) : out;
 }
 function guideSize(){ return Math.max(sh()*2.1, W*0.12); }
-function guideBox(kind){
-  const g = guidePath(kind, guideSize()); let x0=0,x1=0,y0=0,y1=0;
+function guideBox(kind, flip=1){
+  const g = guidePath(kind, guideSize(), flip); let x0=0,x1=0,y0=0,y1=0;
   for(const p of g){ x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); }
   return { x0,x1,y0,y1 };
 }
 // 玉の位置：からだの横（右側）、かたの高さの すこし下。図形が画面に収まるように。
 function placeOrb(){
-  const a = anchor, S = a.S, r = Math.max(W*0.03, S*0.26);
-  const b = guideBox(sel), m = r*2 + 14;
-  let x = a.x + S*1.9, y = a.y + S*0.9;
-  if(x + b.x1 > W - m) x = a.x - S*1.9;                       // 右にはみ出すなら左がわ
-  x = Math.max(m - b.x0, Math.min(W - m - b.x1, x));
-  y = Math.max(m - b.y0, Math.min(H - m - b.y1 - 70, y));
-  if(!orb) orb = { x, y, r }; else { orb.x += (x-orb.x)*.15; orb.y += (y-orb.y)*.15; orb.r = r; }
+  const a = anchor, S = a.S, r = Math.max(W*0.03, S*0.26), m = r*2 + 14;
+  const next = [];
+  for(const side of [1,-1]){                    // 右がわ・左がわ、どちらの手でも さわれるように ふたつ
+    const b = guideBox(sel, side);
+    let x = a.x + side*S*1.9, y = a.y + S*0.9;
+    x = Math.max(m - b.x0, Math.min(W - m - b.x1, x));
+    y = Math.max(m - b.y0, Math.min(H - m - b.y1 - 70, y));
+    const o = orbs.find(q => q.side === side);
+    next.push(o ? { x:o.x+(x-o.x)*.15, y:o.y+(y-o.y)*.15, r, side } : { x, y, r, side });
+  }
+  orbs = next; orb = orbs[0];
 }
 
 function cleanup(){ drawing = null; trail = []; }
-function startDraw(hand){
-  drawing = { hand, start:{x:orb.x,y:orb.y}, pts:[{x:orb.x,y:orb.y,t:0}], t:0, still:0, lost:0, len:0 };
-  trail = [{x:orb.x,y:orb.y}]; state = "draw"; SND.touch();
-  burst(orb.x, orb.y, 14, "255,255,255", orb.r*2);
+function startDraw(hand, o){
+  drawing = { hand, flip:o.side, start:{x:o.x,y:o.y}, pts:[{x:o.x,y:o.y,t:0}], t:0, still:0, lost:0, len:0 };
+  trail = [{x:o.x,y:o.y}]; state = "draw"; SND.touch();
+  burst(o.x, o.y, 14, "255,255,255", o.r*2);
 }
 function stillBox(pts, secs){          // さいごの secs 秒に 手がうごいた はば
   const t1 = pts[pts.length-1].t; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
@@ -299,15 +298,15 @@ function update(dt){
   const ratio = anchor.S / W;
   if(!FAKE && ratio < .07) $("msg").textContent = "もう すこし ちかづいてね";
   else if(!FAKE && ratio > .32) $("msg").textContent = "すこし さがってね";
-  else if(state === "idle") $("msg").textContent = guideOn ? "ひかる たまに タッチして、うすい せんを なぞってね" : "ひかる たまに タッチして、すきな かたちを かいてね";
+  else if(state === "idle") $("msg").textContent = guideOn ? "どっちの手でも OK！ ひかる たまに タッチして なぞってね" : "ひかる たまに タッチして、すきな かたちを かいてね";
   else if(state === "draw") $("msg").textContent = "かけたら、てを ピタッと とめてね";
   else $("msg").textContent = "";
 
   const hands = [pose.lw, pose.rw].filter(Boolean);
   if(state === "idle"){
     // まほうの あと、手が玉から はなれるまでは、つぎを はじめない
-    if(!armed && hands.every(h => dist(h, orb) > orb.r*2.4)) armed = true;
-    if(armed) for(const h of hands){ if(dist(h, orb) < orb.r*1.25){ startDraw(h === pose.lw ? "lw" : "rw"); break; } }
+    if(!armed && hands.every(h => orbs.every(o => dist(h, o) > o.r*2.4))) armed = true;
+    if(armed) outer: for(const h of hands) for(const o of orbs){ if(dist(h, o) < o.r*1.25){ startDraw(h === pose.lw ? "lw" : "rw", o); break outer; } }
   } else if(state === "draw"){
     const h = pose[drawing.hand];
     if(!h){ drawing.lost += dt; if(drawing.lost > .6){ if(drawing.len > sh()*.8) finishDraw(); else { cleanup(); state = "idle"; } } return; }
@@ -349,23 +348,23 @@ function draw(nowSec){
   const flash = Math.max(0, ...fx.map(f => f.flash||0));
   if(flash > 0){ ctx.fillStyle = `rgba(255,255,255,${flash*1.2})`; ctx.fillRect(0,0,W,H); }
 
-  // おてほん線（玉から出る うすい線）
-  if(guideOn && orb && (state === "idle" || state === "draw")){
-    const g = guidePath(sel, guideSize()), col = MAGIC[sel].glow;
-    const sx = drawing ? drawing.start.x : orb.x, sy = drawing ? drawing.start.y : orb.y;
-    ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
-    const path = () => { ctx.beginPath(); g.forEach((p,i) => i ? ctx.lineTo(sx+p.x, sy+p.y) : ctx.moveTo(sx+p.x, sy+p.y)); };
-    ctx.strokeStyle = `rgba(${col},.16)`; ctx.lineWidth = Math.max(14, orb.r*.7); path(); ctx.stroke();      // やわらかい ひかり
-    ctx.strokeStyle = `rgba(255,255,255,${.5 + Math.sin(nowSec*3)*.1})`; ctx.lineWidth = Math.max(4, orb.r*.14); ctx.setLineDash([orb.r*.35, orb.r*.3]); path(); ctx.stroke();   // うすい おてほん
-    ctx.restore();
-  }
-  // 光る玉
-  if(orb && (state === "idle" || state === "draw")){
-    const col = drawing ? "255,255,255" : MAGIC[sel].glow, r = orb.r*(1 + Math.sin(bob*5)*.08);
-    const sx = drawing ? drawing.start.x : orb.x, sy = drawing ? drawing.start.y : orb.y;
-    glow(sx, sy, r, col, state === "draw" ? .45 : .9);
-    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(sx, sy, r*.5, 0, 7); ctx.fill();
-    if(state === "idle"){ ctx.strokeStyle = `rgba(${col},.8)`; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(sx, sy, r*1.25*(1+.06*Math.sin(bob*3)), 0, 7); ctx.stroke(); }
+  // おてほん線（玉から出る うすい線）と 光る玉
+  if(orbs.length && (state === "idle" || state === "draw")){
+    const list = drawing ? [{ x:drawing.start.x, y:drawing.start.y, r:orbs[0].r, side:drawing.flip }] : orbs;
+    for(const o of list){
+      if(guideOn){
+        const g = guidePath(sel, guideSize(), o.side), col = MAGIC[sel].glow;
+        ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+        const path = () => { ctx.beginPath(); g.forEach((p,i) => i ? ctx.lineTo(o.x+p.x, o.y+p.y) : ctx.moveTo(o.x+p.x, o.y+p.y)); };
+        ctx.strokeStyle = `rgba(${col},.16)`; ctx.lineWidth = Math.max(14, o.r*.7); path(); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,255,255,${.5 + Math.sin(nowSec*3)*.1})`; ctx.lineWidth = Math.max(4, o.r*.14); ctx.setLineDash([o.r*.35, o.r*.3]); path(); ctx.stroke();
+        ctx.restore();
+      }
+      const col = drawing ? "255,255,255" : MAGIC[sel].glow, r = o.r*(1 + Math.sin(bob*5)*.08);
+      glow(o.x, o.y, r, col, state === "draw" ? .45 : .9);
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(o.x, o.y, r*.5, 0, 7); ctx.fill();
+      if(state === "idle"){ ctx.strokeStyle = `rgba(${col},.8)`; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(o.x, o.y, r*1.25*(1+.06*Math.sin(bob*3)), 0, 7); ctx.stroke(); }
+    }
   }
   // かいた光の線
   if(trail.length > 1){
@@ -445,8 +444,6 @@ function loop(ts){
 function syncButtons(){
   document.querySelectorAll("#bar button[data-magic]").forEach(b => b.classList.toggle("sel", b.dataset.magic === sel));
   $("bGuide").classList.toggle("on", guideOn); $("bGuide").textContent = guideOn ? "おてほん：あり" : "おてほん：なし";
-  $("bIce").textContent = iceKind === "line" ? "たてせん→こおり" : "ほし→こおり";
-  $("bIceKind").textContent = iceKind === "line" ? "こおりは：たてせん" : "こおりは：ほし";
 }
 function stopCamera(){
   if(video.srcObject){ video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
@@ -465,7 +462,7 @@ async function begin(fake){
       $("loadMsg").textContent = "からだを みつける じゅんび中…（すこし まってね）";
       await loadModel();
     } else { W = cv.width = 1280; H = cv.height = 720; }
-    state = "idle"; armed = true; anchor = null; orb = null; cooldown = 0; cleanup(); fx = []; parts = [];
+    state = "idle"; armed = true; anchor = null; orb = null; orbs = []; cooldown = 0; cleanup(); fx = []; parts = [];
     $("pLoad").hidden = true; $("bar").hidden = false; $("top").hidden = false; syncButtons();
   }catch(e){
     console.error(e);
@@ -479,14 +476,13 @@ $("bFake").addEventListener("click", () => begin(true));
 $("bBack").addEventListener("click", () => { stopCamera(); pose = null; state = "title"; cleanup(); fx = []; parts = []; $("msg").textContent = ""; $("bar").hidden = true; $("top").hidden = true; $("pTitle").hidden = false; });
 document.querySelectorAll("#bar button[data-magic]").forEach(b => b.addEventListener("click", () => { sel = b.dataset.magic; syncButtons(); }));
 $("bGuide").addEventListener("click", () => { guideOn = !guideOn; try{ localStorage.setItem("magic.guide", guideOn?"1":"0"); }catch(e){} syncButtons(); });
-$("bIceKind").addEventListener("click", () => { iceKind = iceKind === "star" ? "line" : "star"; sel = "ice"; try{ localStorage.setItem("magic.ice", iceKind); }catch(e){} syncButtons(); });
 // なりすまし：マウス／ゆびの位置を キャンバスの座標にして「手首」にする
 function setPtr(e){ const r = cv.getBoundingClientRect(); const s = Math.min(r.width/W, r.height/H), ox = r.left + (r.width - W*s)/2, oy = r.top + (r.height - H*s)/2; ptr.x = (e.clientX-ox)/s; ptr.y = (e.clientY-oy)/s; }
 cv.addEventListener("pointermove", e => { if(FAKE) setPtr(e); });
 cv.addEventListener("pointerdown", e => { if(FAKE){ setPtr(e); } });
 cv.addEventListener("pointerleave", () => { if(FAKE) ptr.x = null; });
 cv.addEventListener("pointerup", e => { if(FAKE && e.pointerType === "touch") ptr.x = null; });
-window.__magic = { get state(){return state}, get orb(){return orb}, get last(){return lastResult}, get stats(){return stats}, get sel(){return sel}, setPtr:(x,y)=>{ ptr.x=x; ptr.y=y; }, get W(){return W}, get H(){return H}, get S(){return sh()} };
+window.__magic = { get state(){return state}, get orb(){return orb}, get orbs(){return orbs}, get last(){return lastResult}, get stats(){return stats}, get sel(){return sel}, setPtr:(x,y)=>{ ptr.x=x; ptr.y=y; }, get W(){return W}, get H(){return H}, get S(){return sh()} };
 syncButtons();
 requestAnimationFrame(loop);
 </script>
