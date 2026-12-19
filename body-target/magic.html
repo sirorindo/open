@@ -32,7 +32,7 @@
   #msg{position:fixed;left:0;right:0;top:4%;text-align:center;font-weight:bold;font-size:clamp(20px,4vw,40px);text-shadow:0 2px 8px rgba(0,0,0,.8);pointer-events:none;z-index:4}
   #top{position:fixed;right:10px;top:10px;z-index:6;display:flex;gap:8px}
   #top[hidden]{display:none}
-  #dbg{position:fixed;left:6px;bottom:70px;font:12px monospace;opacity:.8;z-index:6;white-space:pre}
+  #dbgbox{position:fixed;left:6px;bottom:70px;font:12px monospace;opacity:.8;z-index:6;white-space:pre}
 </style>
 </head>
 <body>
@@ -47,7 +47,7 @@
   <button class="sub" id="bGuide">おてほん</button>
   <button class="sub" id="bIceKind">ほし／たてせん</button>
 </div>
-<div id="dbg" hidden></div>
+<div id="dbgbox" hidden></div>
 
 <div class="panel" id="pTitle">
   <h1>からだで まほう！</h1>
@@ -437,7 +437,7 @@ function loop(ts){
   const nowSec = ts/1000, dt = Math.min(.1, nowSec - lastT || 0); lastT = nowSec;
   if(state !== "title" && state !== "loading"){ try{ readPose(ts); }catch(e){ console.warn(e); } update(dt); }
   try{ draw(nowSec); }catch(e){ console.warn(e); }
-  if(DEBUG){ const d = $("dbg"); d.hidden = false; d.textContent = `${state} cast=${stats.cast} weak=${stats.weak}\n` + (lastResult ? JSON.stringify(lastResult, (k,v)=> typeof v === "number" ? Math.round(v*100)/100 : v) : ""); }
+  if(DEBUG){ const d = $("dbgbox"); d.hidden = false; d.textContent = `${state} cast=${stats.cast} weak=${stats.weak}\n` + (lastResult ? JSON.stringify(lastResult, (k,v)=> typeof v === "number" ? Math.round(v*100)/100 : v) : ""); }
   requestAnimationFrame(loop);
 }
 
