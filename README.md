@@ -21,7 +21,7 @@
 | [mv-rhythm/](mv-rhythm/) | MV RHYTHM | — | https://sirorindo.github.io/open/mv-rhythm/ |
 | [claude-youtube/](claude-youtube/) | サークルリズム for YouTube | — | https://sirorindo.github.io/open/claude-youtube/ |
 | [gun-survive/](gun-survive/) | ガンサヴァイヴ（つくり中） | — | https://sirorindo.github.io/open/gun-survive/ |
-| [scan-motion/](scan-motion/) | うつして うごかそう（試作） | — | https://sirorindo.github.io/open/scan-motion/ |
+| [scan-motion/](scan-motion/) | カメラで見つかる図鑑（試作） | — | https://sirorindo.github.io/open/scan-motion/ |
 | [oshigoto-taiken/](oshigoto-taiken/) | おしごと たいけん ゲーム（試作） | — | https://sirorindo.github.io/open/oshigoto-taiken/ |
 | [engine-compare/](engine-compare/) | コインあつめ くらべ（エンジンのちがい試作） | — | https://sirorindo.github.io/open/engine-compare/ |
 | [body-target/](body-target/) | からだで パンチ（体を動かす的当て・試作） | — | https://sirorindo.github.io/open/body-target/ |
