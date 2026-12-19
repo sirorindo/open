@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>からだでまほう（試作）</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#10131c;overflow:hidden;-webkit-text-size-adjust:100%;touch-action:none}
+  body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif;color:#fff}
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  canvas{max-width:100vw;max-height:100vh;width:100%;height:100%;object-fit:contain;background:#10131c}
+  #video{position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0}
+  .panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:rgba(10,14,28,.8);z-index:5}
+  .panel[hidden]{display:none}
+  h1{font-size:clamp(28px,6vw,56px);margin:0}
+  p{margin:0;font-size:clamp(16px,2.6vw,26px);line-height:1.6;max-width:760px}
+  small{opacity:.75;font-size:clamp(12px,1.8vw,16px);max-width:680px;line-height:1.6}
+  button{font:inherit;font-weight:bold;font-size:clamp(18px,3vw,30px);color:#fff;border:0;border-radius:999px;padding:.5em 1.4em;
+    background:linear-gradient(#b48cff,#7a4dff);box-shadow:0 6px 0 #4a2bb0,0 10px 20px rgba(0,0,0,.4);cursor:pointer;touch-action:manipulation}
+  button:active{transform:translateY(4px);box-shadow:0 2px 0 #4a2bb0}
+  button.sub{font-size:clamp(13px,2vw,18px);background:#3a4258;box-shadow:0 4px 0 #222838;padding:.45em 1.1em}
+  button.sub.on{background:#2f8f6a;box-shadow:0 4px 0 #1b5a42}
+  #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:4}
+  #bar[hidden]{display:none}
+  #bar button.sel{outline:4px solid #fff;outline-offset:2px}
+  #bar button.fire{background:#ff6a2b;box-shadow:0 4px 0 #a43a10}
+  #bar button.thunder{background:#f2c200;color:#222;box-shadow:0 4px 0 #9a7c00}
+  #bar button.ice{background:#37b6ff;box-shadow:0 4px 0 #1a77b0}
+  #msg{position:fixed;left:0;right:0;top:4%;text-align:center;font-weight:bold;font-size:clamp(20px,4vw,40px);text-shadow:0 2px 8px rgba(0,0,0,.8);pointer-events:none;z-index:4}
+  #top{position:fixed;right:10px;top:10px;z-index:6;display:flex;gap:8px}
+  #top[hidden]{display:none}
+  #dbg{position:fixed;left:6px;bottom:70px;font:12px monospace;opacity:.8;z-index:6;white-space:pre}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1280" height="720"></canvas></div>
+<video id="video" playsinline muted></video>
+<div id="msg"></div>
+<div id="top" hidden><button class="sub" id="bBack">もどる</button></div>
+<div id="bar" hidden>
+  <button class="fire" data-magic="fire">まる→ひのたま</button>
+  <button class="thunder" data-magic="thunder">さんかく→かみなり</button>
+  <button class="ice" data-magic="ice" id="bIce">ほし→こおり</button>
+  <button class="sub" id="bGuide">おてほん</button>
+  <button class="sub" id="bIceKind">ほし／たてせん</button>
+</div>
+<div id="dbg" hidden></div>
+
+<div class="panel" id="pTitle">
+  <h1>からだで まほう！</h1>
+  <p>ひかる たまに てを タッチして、そらに かたちを かこう。かきおわったら、てを ピタッと とめてね。</p>
+  <p style="font-size:clamp(14px,2.2vw,20px)">まる＝ひのたま　さんかく＝かみなり　ほし＝こおり　（うまく かけないと…？）</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+    <button id="bStart">はじめる</button>
+    <button class="sub" id="bFake">カメラなしで ためす（マウス・ゆび）</button>
+  </div>
+  <small>おして すぐ、カメラの きょかと おとが でるよ。カメラの えいぞうは この たんまつの なかだけで つかって、どこにも おくらないよ。カメラなしの時は、マウスや ゆびが 「てくび」になるよ。</small>
+  <small id="err" style="color:#ffb3b3"></small>
+</div>
+<div class="panel" id="pLoad" hidden><p id="loadMsg">じゅんび中…</p></div>
+
+<script type="module">
+import { recognize } from "./magic-shape.js";
+
+const Q = new URLSearchParams(location.search);
+const DEBUG = Q.has("debug");
+let FAKE = Q.has("fake");           // なりすまし：カメラなし、マウス／ゆびが手首
+const $ = id => document.getElementById(id);
+const cv = $("c"), ctx = cv.getContext("2d"), video = $("video");
+let W = 1280, H = 720;
+
+// ---------- 音 ----------
+let ac = null, noiseBuf = null;
+function unlockAudio(){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if(ac.state !== "running") ac.resume();
+    const b = ac.createBuffer(1,1,22050), s = ac.createBufferSource(); s.buffer=b; s.connect(ac.destination); s.start(0);
+    if(!noiseBuf){ noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+  }catch(e){}
+}
+const audioOK = () => ac && ac.state === "running";
+function beep(freq, dur=.12, type="triangle", vol=.2, slide=0, delay=0){
+  if(!audioOK()) return;
+  const t=ac.currentTime+delay, o=ac.createOscillator(), g=ac.createGain();
+  o.type=type; o.frequency.setValueAtTime(freq,t); if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(20,freq*slide),t+dur);
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+.02);
+}
+function noise(dur=.3, vol=.25, f0=1200, f1=300, delay=0){
+  if(!audioOK() || !noiseBuf) return;
+  const t=ac.currentTime+delay, s=ac.createBufferSource(), fl=ac.createBiquadFilter(), g=ac.createGain();
+  s.buffer=noiseBuf; fl.type="lowpass"; fl.frequency.setValueAtTime(f0,t); fl.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  s.connect(fl); fl.connect(g); g.connect(ac.destination); s.start(t); s.stop(t+dur+.02);
+}
+const SND = {
+  touch(){ beep(660,.1,"sine",.18,1.5); },
+  done(){ beep(880,.08,"sine",.15); },
+  fire(){ noise(.6,.3,2200,200); beep(180,.5,"sawtooth",.15,2.5); beep(90,.4,"triangle",.3,.5,.55); noise(.5,.35,900,120,.55); },
+  thunder(){ noise(.12,.35,6000,3000); noise(.9,.4,1500,100,.1); beep(70,.8,"sawtooth",.2,.5,.1); },
+  ice(){ [1568,1319,1047,1760].forEach((f,i)=>beep(f,.35,"sine",.16,1,i*.07)); noise(.25,.12,8000,3000,.3); },
+  weak(){ beep(300,.28,"triangle",.2,.4); noise(.18,.12,500,150,.1); },
+};
+
+// ---------- 姿勢（からだボタンの なりすまし） ----------
+let landmarker = null, pose = null, lastVidTime = -1;
+const smooth = {};
+function sm(key, p){
+  if(!p){ delete smooth[key]; return null; }
+  const o = smooth[key]; const q = o ? { x:o.x+(p.x-o.x)*.55, y:o.y+(p.y-o.y)*.55 } : { x:p.x, y:p.y };
+  smooth[key] = q; return q;
+}
+async function loadModel(){
+  const { FilesetResolver, PoseLandmarker } = await import("./lib/vision_bundle.mjs");
+  const fileset = await FilesetResolver.forVisionTasks("./lib/wasm");
+  const base = { modelAssetPath: "./model/pose_landmarker_lite.task" };
+  for(const delegate of ["GPU","CPU"]){
+    try{
+      landmarker = await PoseLandmarker.createFromOptions(fileset, { baseOptions:{...base, delegate}, runningMode:"VIDEO", numPoses:1,
+        minPoseDetectionConfidence:.5, minPosePresenceConfidence:.5, minTrackingConfidence:.5 });
+      return delegate;
+    }catch(e){ console.warn("delegate", delegate, e); }
+  }
+  throw new Error("モデルを よみこめなかったよ");
+}
+// なりすまし：ポインタ（マウス・ゆび）が左手首。からだは まんなかに立っている形。
+const ptr = { x:null, y:null, down:false };
+function fakePose(){
+  const S = W*0.15, cx = W/2, cy = H*0.55;
+  return { ls:{x:cx-S/2,y:cy}, rs:{x:cx+S/2,y:cy}, lw: ptr.x==null ? null : sm("lw",{x:ptr.x,y:ptr.y}), rw:null, nose:{x:cx,y:cy-S*.9}, fake:true };
+}
+function readPose(now){
+  if(FAKE){ pose = fakePose(); return; }
+  if(!landmarker || video.readyState < 2 || video.currentTime === lastVidTime) return;
+  lastVidTime = video.currentTime;
+  const r = landmarker.detectForVideo(video, now), lm = r.landmarks && r.landmarks[0];
+  if(!lm){ pose = null; sm("lw",null); sm("rw",null); return; }
+  const P = (i, th=.5) => (lm[i].visibility ?? 1) >= th ? { x:(1-lm[i].x)*W, y:lm[i].y*H } : null;
+  const ls = P(11,.5), rs = P(12,.5);
+  if(!ls || !rs){ pose = null; sm("lw",null); sm("rw",null); return; }
+  pose = { ls, rs, lw: sm("lw",P(15,.3)), rw: sm("rw",P(16,.3)), nose: P(0,.3) };
+}
+const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+
+// ---------- まほうの設定 ----------
+const MAGIC = {
+  fire:    { name:"ひのたま",   color:"#ff7a2b", glow:"255,140,50" },
+  thunder: { name:"かみなり",   color:"#ffe14d", glow:"255,230,80" },
+  ice:     { name:"こおり",     color:"#7fd6ff", glow:"130,214,255" },
+};
+const ORDER = ["fire","thunder","ice"];
+let sel = "fire", guideOn = true, iceKind = "star";   // iceKind: "star"=ほし / "line"=たてせん
+try{ guideOn = localStorage.getItem("magic.guide") !== "0"; iceKind = localStorage.getItem("magic.ice") === "line" ? "line" : "star"; }catch(e){}
+
+// ---------- ゲームの状態 ----------
+// idle: 光る玉が出ている / draw: かいている / cast: まほうが出ている(すこしの間は玉は出ない)
+let state = "title";
+let anchor = null;                    // からだの中心（なめらか）と肩はば
+let orb = null;                       // { x, y, r }
+let cooldown = 0, drawing = null, trail = [], parts = [], fx = [], stats = { cast:0, weak:0 };
+let armed = true, lastResult = null, lastT = 0, bob = 0, banner = null;
+
+const sh = () => anchor ? anchor.S : W*0.15;
+function updateAnchor(dt){
+  if(!pose){ return; }
+  const S = dist(pose.ls, pose.rs), cx = (pose.ls.x+pose.rs.x)/2, cy = (pose.ls.y+pose.rs.y)/2;
+  if(!anchor) anchor = { x:cx, y:cy, S }; else { const k = Math.min(1, dt*4); anchor.x += (cx-anchor.x)*k; anchor.y += (cy-anchor.y)*k; anchor.S += (S-anchor.S)*k; }
+}
+// ガイド図形：玉(スタート)から出る。size=ぜんたいの大きさ。戻り値は玉からの点列(相対)
+function guidePath(kind, size){
+  const n = 64, out = [];
+  if(kind === "fire"){            // 玉が円の いちばん下。みぎまわり（時計）
+    for(let i=0;i<=n;i++){ const t = Math.PI/2 + i/n*Math.PI*2; out.push({ x:Math.cos(t)*size/2, y:Math.sin(t)*size/2 - size/2 }); }
+  } else if(kind === "thunder"){  // 玉が左下の かど
+    const A = {x:0,y:0}, B = {x:size,y:0}, C = {x:size/2,y:-size*.87};
+    for(const [p,q] of [[A,B],[B,C],[C,A]]) for(let i=0;i<20;i++) out.push({ x:p.x+(q.x-p.x)*i/20, y:p.y+(q.y-p.y)*i/20 });
+    out.push(A);
+  } else if(iceKind === "line"){  // 玉からまっすぐ上
+    for(let i=0;i<=20;i++) out.push({ x:0, y:-size*i/20 });
+  } else {                         // ほし：玉が左下のとんがり
+    const R = size*.55;
+    const tip = k => { const a = Math.PI/2 + Math.PI*2*k/5; return { x:Math.cos(a)*R, y:-Math.sin(a)*R }; };
+    // いちばん左下の とんがり(k=2)から、1つ とばしで 5本
+    const idx = [2,4,1,3,0,2]; const base = tip(2);
+    for(let j=0;j<5;j++){ const p = tip(idx[j]), q = tip(idx[j+1]); for(let i=0;i<14;i++) out.push({ x:p.x+(q.x-p.x)*i/14-base.x, y:p.y+(q.y-p.y)*i/14-base.y }); }
+    out.push({x:0,y:0});
+  }
+  return out;
+}
+function guideSize(){ return Math.max(sh()*2.1, W*0.12); }
+function guideBox(kind){
+  const g = guidePath(kind, guideSize()); let x0=0,x1=0,y0=0,y1=0;
+  for(const p of g){ x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); }
+  return { x0,x1,y0,y1 };
+}
+// 玉の位置：からだの横（右側）、かたの高さの すこし下。図形が画面に収まるように。
+function placeOrb(){
+  const a = anchor, S = a.S, r = Math.max(W*0.03, S*0.26);
+  const b = guideBox(sel), m = r*2 + 14;
+  let x = a.x + S*1.9, y = a.y + S*0.9;
+  if(x + b.x1 > W - m) x = a.x - S*1.9;                       // 右にはみ出すなら左がわ
+  x = Math.max(m - b.x0, Math.min(W - m - b.x1, x));
+  y = Math.max(m - b.y0, Math.min(H - m - b.y1 - 70, y));
+  if(!orb) orb = { x, y, r }; else { orb.x += (x-orb.x)*.15; orb.y += (y-orb.y)*.15; orb.r = r; }
+}
+
+function cleanup(){ drawing = null; trail = []; }
+function startDraw(hand){
+  drawing = { hand, start:{x:orb.x,y:orb.y}, pts:[{x:orb.x,y:orb.y,t:0}], t:0, still:0, lost:0, len:0 };
+  trail = [{x:orb.x,y:orb.y}]; state = "draw"; SND.touch();
+  burst(orb.x, orb.y, 14, "255,255,255", orb.r*2);
+}
+function stillBox(pts, secs){          // さいごの secs 秒に 手がうごいた はば
+  const t1 = pts[pts.length-1].t; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(let i=pts.length-1;i>=0 && t1-pts[i].t <= secs;i--){ x0=Math.min(x0,pts[i].x); x1=Math.max(x1,pts[i].x); y0=Math.min(y0,pts[i].y); y1=Math.max(y1,pts[i].y); }
+  return Math.hypot(x1-x0, y1-y0);
+}
+function finishDraw(){
+  const pts = drawing.pts.map(p => ({x:p.x,y:p.y}));
+  const res = recognize(pts, sh()); lastResult = res;
+  const c = res.cx != null ? {x:res.cx,y:res.cy} : centroid(pts);
+  cleanup(); state = "cast"; cooldown = 2.2; armed = false;
+  stats.cast++;
+  if(res.kind === "weak"){ stats.weak++; castWeak(c); }
+  else { castMagic(res.kind, c); }
+  if(guideOn && res.kind !== "weak") sel = ORDER[(ORDER.indexOf(sel)+1) % 3];   // おてほんは つぎの まほうへ
+  syncButtons();
+}
+function centroid(P){ let x=0,y=0; for(const p of P){ x+=p.x; y+=p.y; } return { x:x/P.length, y:y/P.length }; }
+
+// ---------- まほうの演出 ----------
+function burst(x,y,n,rgb,size,opt={}){
+  for(let i=0;i<n;i++){
+    const a = Math.random()*Math.PI*2, v = (opt.v||W*.3)*(.3+Math.random());
+    parts.push({ x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v + (opt.up||0), life:(opt.life||.6)*(.6+Math.random()*.6), age:0, s:size*(.08+Math.random()*.14), rgb, g:opt.g||0 });
+  }
+}
+function targetPoint(){ return { x:W*.5, y:H*.3 }; }
+function castMagic(kind, c){
+  const T = targetPoint(), m = MAGIC[kind];
+  banner = { text:m.name+"！", color:m.color, age:0 };
+  SND[kind]();
+  if(kind === "fire") fx.push({ type:"fire", cx:c.x, cy:c.y, x:c.x, y:c.y, tx:T.x, ty:T.y, age:0, dur:1.0 });
+  if(kind === "thunder") fx.push({ type:"thunder", x:c.x, y:c.y, tx:T.x, ty:T.y, age:0, dur:1.0, seed:Math.random() });
+  if(kind === "ice") fx.push({ type:"ice", cx:c.x, cy:c.y, x:c.x, y:c.y, tx:T.x, ty:T.y, age:0, dur:1.1 });
+}
+function castWeak(c){
+  banner = { text:"へなちょこまほう…ポスッ", color:"#cfcfcf", age:0, small:true };
+  SND.weak();
+  fx.push({ type:"weak", x:c.x, y:c.y, age:0, dur:1.1 });
+  burst(c.x, c.y, 14, "190,190,190", W*.07, { v:W*.08, up:-W*.05, life:.9 });
+}
+function bolt(x0,y0,x1,y1,seed){
+  const pts=[{x:x0,y:y0}], n=9; let s = seed*9301;
+  const rnd=()=>{ s=(s*9301+49297)%233280; return s/233280; };
+  for(let i=1;i<n;i++){ const t=i/n; pts.push({ x:x0+(x1-x0)*t + (rnd()-.5)*W*.09, y:y0+(y1-y0)*t + (rnd()-.5)*H*.02 }); }
+  pts.push({x:x1,y:y1}); return pts;
+}
+function updateFx(dt){
+  for(const f of fx){
+    const pa = f.age; f.age += dt; const k = f.age/f.dur;
+    if(f.type === "fire"){
+      const e = Math.min(1, k*1.6), x = f.x+(f.tx-f.x)*e*e, y = f.y+(f.ty-f.y)*e*e;
+      f.cx = x; f.cy = y;
+      if(k < .62){ burst(x, y, 3, "255,170,60", W*.06, { v:W*.08, life:.45, up:-W*.04 }); }
+      if(pa < .62*f.dur && f.age >= .62*f.dur){ burst(f.tx, f.ty, 46, "255,150,40", W*.09, { v:W*.5, life:.8, g:W*.3 }); burst(f.tx,f.ty,18,"255,240,160",W*.07,{v:W*.3,life:.6}); f.flash = .3; }
+    }
+    if(f.type === "thunder"){
+      if(pa < .25*f.dur && f.age >= .25*f.dur){ burst(f.tx, f.ty, 36, "255,235,110", W*.06, { v:W*.5, life:.5 }); f.flash = .35; }
+    }
+    if(f.type === "ice"){
+      const e = Math.min(1, k*1.5); f.cx = f.x+(f.tx-f.x)*e; f.cy = f.y+(f.ty-f.y)*e;
+      if(k < .6) burst(f.cx, f.cy, 2, "200,240,255", W*.05, { v:W*.06, life:.5 });
+      if(pa < .6*f.dur && f.age >= .6*f.dur){ burst(f.tx, f.ty, 40, "170,225,255", W*.08, { v:W*.4, life:1.0, g:W*.25 }); f.shards = true; f.flash = .25; }
+    }
+    if(f.flash) f.flash = Math.max(0, f.flash - dt);
+  }
+  fx = fx.filter(f => f.age < f.dur);
+}
+
+// ---------- 更新 ----------
+function update(dt){
+  bob += dt;
+  if(banner){ banner.age += dt; if(banner.age > 1.6) banner = null; }
+  for(const q of parts){ q.age += dt; q.x += q.vx*dt; q.y += q.vy*dt; q.vy += q.g*dt; }
+  parts = parts.filter(q => q.age < q.life);
+  updateFx(dt);
+  if(!pose){
+    $("msg").textContent = "かたと りょうてが うつるように すこし さがってね";
+    if(state === "draw"){ drawing.lost += dt; if(drawing.lost > .6){ if(drawing.len > sh()*.8) finishDraw(); else { cleanup(); state = "idle"; } } }
+    return;
+  }
+  updateAnchor(dt); placeOrb();
+  const ratio = anchor.S / W;
+  if(!FAKE && ratio < .07) $("msg").textContent = "もう すこし ちかづいてね";
+  else if(!FAKE && ratio > .32) $("msg").textContent = "すこし さがってね";
+  else if(state === "idle") $("msg").textContent = guideOn ? "ひかる たまに タッチして、うすい せんを なぞってね" : "ひかる たまに タッチして、すきな かたちを かいてね";
+  else if(state === "draw") $("msg").textContent = "かけたら、てを ピタッと とめてね";
+  else $("msg").textContent = "";
+
+  if(state === "cast"){ cooldown -= dt; if(cooldown <= 0){ state = "idle"; } }
+  const hands = [pose.lw, pose.rw].filter(Boolean);
+  if(state === "idle"){
+    // まほうの あと、手が玉から はなれるまでは、つぎを はじめない
+    if(!armed && hands.every(h => dist(h, orb) > orb.r*2.4)) armed = true;
+    if(armed) for(const h of hands){ if(dist(h, orb) < orb.r*1.25){ startDraw(h === pose.lw ? "lw" : "rw"); break; } }
+  } else if(state === "draw"){
+    const h = pose[drawing.hand];
+    if(!h){ drawing.lost += dt; if(drawing.lost > .6){ if(drawing.len > sh()*.8) finishDraw(); else { cleanup(); state = "idle"; } } return; }
+    drawing.lost = 0; drawing.t += dt;
+    const last = drawing.pts[drawing.pts.length-1];
+    drawing.len += dist(last, h);
+    drawing.pts.push({ x:h.x, y:h.y, t:drawing.t });
+    trail.push({ x:h.x, y:h.y }); if(trail.length > 400) trail.shift();
+    if(Math.random() < .8) burst(h.x, h.y, 1, "255,255,255", W*.03, { v:W*.05, life:.5 });
+    const still = stillBox(drawing.pts, .5), limit = sh()*.28;
+    drawing.still = (drawing.t > .5 && still < limit) ? drawing.still + dt : 0;
+    if(drawing.len >= sh()*.8 && drawing.still > .55) finishDraw();
+    else if(drawing.len < sh()*.8 && drawing.still > 2.5){ lastResult = { kind:"weak", why:"small" }; cleanup(); state = "cast"; cooldown = 1.6; armed = false; stats.weak++; stats.cast++; castWeak(h); }
+    else if(drawing.t > 10) finishDraw();
+  }
+}
+
+// ---------- 描画 ----------
+function glow(x,y,r,rgb,a=.8){
+  const g = ctx.createRadialGradient(x,y,r*.05,x,y,r*2);
+  g.addColorStop(0,`rgba(${rgb},${a})`); g.addColorStop(.4,`rgba(${rgb},${a*.55})`); g.addColorStop(1,`rgba(${rgb},0)`);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x,y,r*2,0,7); ctx.fill();
+}
+function draw(nowSec){
+  ctx.clearRect(0,0,W,H);
+  if(!FAKE && video.readyState >= 2){
+    ctx.save(); ctx.translate(W,0); ctx.scale(-1,1); ctx.drawImage(video,0,0,W,H); ctx.restore();
+    ctx.fillStyle = "rgba(8,12,30,.45)"; ctx.fillRect(0,0,W,H);
+  } else {
+    ctx.fillStyle = "#161c30"; ctx.fillRect(0,0,W,H);
+    if(FAKE && pose){      // からだの目じるし（なりすまし）
+      const a = pose.ls, b = pose.rs, S = dist(a,b);
+      ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = S*.25; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+      ctx.beginPath(); ctx.arc(pose.nose.x, pose.nose.y-S*.1, S*.38, 0, 7); ctx.stroke(); ctx.lineCap = "butt";
+    }
+  }
+  if(state === "title" || state === "loading") return;
+  const flash = Math.max(0, ...fx.map(f => f.flash||0));
+  if(flash > 0){ ctx.fillStyle = `rgba(255,255,255,${flash*1.2})`; ctx.fillRect(0,0,W,H); }
+
+  // おてほん線（玉から出る うすい線）
+  if(guideOn && orb && (state === "idle" || state === "draw")){
+    const g = guidePath(sel, guideSize()), col = MAGIC[sel].glow;
+    const sx = drawing ? drawing.start.x : orb.x, sy = drawing ? drawing.start.y : orb.y;
+    ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const path = () => { ctx.beginPath(); g.forEach((p,i) => i ? ctx.lineTo(sx+p.x, sy+p.y) : ctx.moveTo(sx+p.x, sy+p.y)); };
+    ctx.strokeStyle = `rgba(${col},.16)`; ctx.lineWidth = Math.max(14, orb.r*.7); path(); ctx.stroke();      // やわらかい ひかり
+    ctx.strokeStyle = `rgba(255,255,255,${.5 + Math.sin(nowSec*3)*.1})`; ctx.lineWidth = Math.max(4, orb.r*.14); ctx.setLineDash([orb.r*.35, orb.r*.3]); path(); ctx.stroke();   // うすい おてほん
+    ctx.restore();
+  }
+  // 光る玉
+  if(orb && (state === "idle" || state === "draw")){
+    const col = drawing ? "255,255,255" : MAGIC[sel].glow, r = orb.r*(1 + Math.sin(bob*5)*.08);
+    const sx = drawing ? drawing.start.x : orb.x, sy = drawing ? drawing.start.y : orb.y;
+    glow(sx, sy, r, col, state === "draw" ? .45 : .9);
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(sx, sy, r*.5, 0, 7); ctx.fill();
+    if(state === "idle"){ ctx.strokeStyle = `rgba(${col},.8)`; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(sx, sy, r*1.25*(1+.06*Math.sin(bob*3)), 0, 7); ctx.stroke(); }
+  }
+  // かいた光の線
+  if(trail.length > 1){
+    const col = "255,255,255";
+    for(const [lw,al] of [[orb ? orb.r*1.1 : 20,.18],[orb ? orb.r*.6 : 12,.45],[orb ? orb.r*.22 : 5,1]]){
+      ctx.strokeStyle = `rgba(${col},${al})`; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath(); trail.forEach((p,i) => i ? ctx.lineTo(p.x,p.y) : ctx.moveTo(p.x,p.y)); ctx.stroke();
+    }
+  }
+  // まほう
+  for(const f of fx) drawFx(f);
+  for(const q of parts){
+    ctx.globalAlpha = Math.max(0, 1 - q.age/q.life);
+    glow(q.x, q.y, q.s, q.rgb, .9); ctx.globalAlpha = 1;
+  }
+  // 手の光（指先から光が出る）
+  if(pose){
+    for(const [h,rgb] of [[pose.lw,"110,220,255"],[pose.rw,"255,130,230"]]){
+      if(!h) continue; const r = Math.max(W*.018, sh()*.13);
+      glow(h.x,h.y,r*1.6,rgb,.9); ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(h.x,h.y,r*.5,0,7); ctx.fill();
+      if(drawing && pose[drawing.hand] === h && drawing.still > 0){      // とまってる合図の わ
+        ctx.strokeStyle = "#7dffb0"; ctx.lineWidth = 8; ctx.beginPath();
+        ctx.arc(h.x,h.y,r*2.2,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,drawing.still/.55)); ctx.stroke();
+      }
+    }
+  }
+  if(banner){
+    const a = Math.min(1, banner.age*6) * Math.max(0, 1 - Math.max(0, banner.age-1.1)/.5);
+    ctx.save(); ctx.globalAlpha = a; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = `bold ${H*(banner.small ? .09 : .16)}px sans-serif`; ctx.lineWidth = 10; ctx.strokeStyle = "rgba(0,0,0,.6)";
+    const y = H*.5 - banner.age*H*.04; ctx.strokeText(banner.text, W/2, y); ctx.fillStyle = banner.color; ctx.fillText(banner.text, W/2, y); ctx.restore();
+  }
+}
+function drawFx(f){
+  const k = f.age/f.dur;
+  if(f.type === "fire" && k < .62){
+    const r = W*.045*(0.5+Math.min(1,k*3)); glow(f.cx,f.cy,r*1.8,"255,110,30",.9);
+    ctx.fillStyle="#ffcf5a"; ctx.beginPath(); ctx.arc(f.cx,f.cy,r*.8,0,7); ctx.fill(); ctx.fillStyle="#fff6c0"; ctx.beginPath(); ctx.arc(f.cx,f.cy,r*.4,0,7); ctx.fill();
+  }
+  if(f.type === "thunder" && k > .1 && k < .6){
+    const n = 3; ctx.save(); ctx.lineCap="round"; ctx.lineJoin="round";
+    for(let i=0;i<n;i++){
+      const x1 = f.tx + (i-1)*W*.06, pts = bolt(x1 + (i-1)*W*.04, -10, x1, f.ty, f.seed + i + Math.floor(f.age*20));
+      for(const [lw,col] of [[H*.03,"rgba(255,230,80,.35)"],[H*.012,"rgba(255,255,200,.9)"],[H*.004,"#fff"]]){
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); pts.forEach((p,j)=> j?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  if(f.type === "ice" && k < .6){
+    ctx.save(); ctx.translate(f.cx,f.cy); ctx.rotate(f.age*10); const r = W*.04; glow(0,0,r*1.5,"130,214,255",.8);
+    ctx.fillStyle = "#e6f8ff"; ctx.strokeStyle="#7fd6ff"; ctx.lineWidth = 4;
+    ctx.beginPath(); for(let i=0;i<6;i++){ const a=i*Math.PI/3; ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r); ctx.lineTo(Math.cos(a+Math.PI/6)*r*.45, Math.sin(a+Math.PI/6)*r*.45); }
+    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+  if(f.type === "ice" && f.shards){
+    const a = Math.max(0, 1 - (k-.6)/.4); ctx.save(); ctx.globalAlpha = a; ctx.translate(f.tx, f.ty);
+    for(let i=0;i<7;i++){ const ang = i*Math.PI*2/7; ctx.fillStyle = "rgba(200,238,255,.9)"; ctx.beginPath();
+      ctx.moveTo(Math.cos(ang)*W*.015, Math.sin(ang)*W*.015); ctx.lineTo(Math.cos(ang-.2)*W*.08, Math.sin(ang-.2)*W*.08); ctx.lineTo(Math.cos(ang+.2)*W*.08, Math.sin(ang+.2)*W*.08); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
+  if(f.type === "weak"){
+    const a = Math.max(0, 1 - k); ctx.save(); ctx.globalAlpha = a; glow(f.x, f.y - k*H*.05, W*.03, "200,200,200", .7); ctx.restore();
+  }
+}
+
+// ---------- ループ ----------
+function loop(ts){
+  const nowSec = ts/1000, dt = Math.min(.1, nowSec - lastT || 0); lastT = nowSec;
+  if(state !== "title" && state !== "loading"){ try{ readPose(ts); }catch(e){ console.warn(e); } update(dt); }
+  try{ draw(nowSec); }catch(e){ console.warn(e); }
+  if(DEBUG){ const d = $("dbg"); d.hidden = false; d.textContent = `${state} cast=${stats.cast} weak=${stats.weak}\n` + (lastResult ? JSON.stringify(lastResult, (k,v)=> typeof v === "number" ? Math.round(v*100)/100 : v) : ""); }
+  requestAnimationFrame(loop);
+}
+
+// ---------- 開始・ボタン ----------
+function syncButtons(){
+  document.querySelectorAll("#bar button[data-magic]").forEach(b => b.classList.toggle("sel", b.dataset.magic === sel));
+  $("bGuide").classList.toggle("on", guideOn); $("bGuide").textContent = guideOn ? "おてほん：あり" : "おてほん：なし";
+  $("bIce").textContent = iceKind === "line" ? "たてせん→こおり" : "ほし→こおり";
+  $("bIceKind").textContent = iceKind === "line" ? "こおりは：たてせん" : "こおりは：ほし";
+}
+async function begin(fake){
+  FAKE = fake; unlockAudio(); $("err").textContent = "";
+  state = "loading"; $("pTitle").hidden = true; $("pLoad").hidden = false; $("loadMsg").textContent = FAKE ? "じゅんび中…" : "カメラを じゅんび中…";
+  try{
+    if(!FAKE){
+      const stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:"user", width:{ideal:1280}, height:{ideal:720} }, audio:false });
+      video.srcObject = stream; await video.play();
+      await new Promise(r => video.readyState>=2 ? r() : video.addEventListener("loadeddata", r, {once:true}));
+      W = cv.width = video.videoWidth || 1280; H = cv.height = video.videoHeight || 720;
+      $("loadMsg").textContent = "からだを みつける じゅんび中…（すこし まってね）";
+      await loadModel();
+    } else { W = cv.width = 1280; H = cv.height = 720; }
+    state = "idle"; armed = true; anchor = null; orb = null; cooldown = 0; cleanup(); fx = []; parts = [];
+    $("pLoad").hidden = true; $("bar").hidden = false; $("top").hidden = false; syncButtons();
+  }catch(e){
+    console.error(e);
+    if(video.srcObject){ video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
+    landmarker = null; state = "title"; $("pLoad").hidden = true; $("pTitle").hidden = false;
+    $("err").textContent = (e && e.name === "NotAllowedError") ? "カメラが つかえないよ。せっていで カメラを ゆるして、もういちど おしてね。" : `うまく はじまらなかったよ（${e && e.message ? e.message : e}）`;
+  }
+}
+$("bStart").addEventListener("click", () => begin(false));
+$("bFake").addEventListener("click", () => begin(true));
+$("bBack").addEventListener("click", () => { state = "title"; cleanup(); fx = []; parts = []; $("msg").textContent = ""; $("bar").hidden = true; $("top").hidden = true; $("pTitle").hidden = false; });
+document.querySelectorAll("#bar button[data-magic]").forEach(b => b.addEventListener("click", () => { sel = b.dataset.magic; syncButtons(); }));
+$("bGuide").addEventListener("click", () => { guideOn = !guideOn; try{ localStorage.setItem("magic.guide", guideOn?"1":"0"); }catch(e){} syncButtons(); });
+$("bIceKind").addEventListener("click", () => { iceKind = iceKind === "star" ? "line" : "star"; sel = "ice"; try{ localStorage.setItem("magic.ice", iceKind); }catch(e){} syncButtons(); });
+// なりすまし：マウス／ゆびの位置を キャンバスの座標にして「手首」にする
+function setPtr(e){ const r = cv.getBoundingClientRect(); const s = Math.min(r.width/W, r.height/H), ox = r.left + (r.width - W*s)/2, oy = r.top + (r.height - H*s)/2; ptr.x = (e.clientX-ox)/s; ptr.y = (e.clientY-oy)/s; }
+cv.addEventListener("pointermove", e => { if(FAKE) setPtr(e); });
+cv.addEventListener("pointerdown", e => { if(FAKE){ setPtr(e); ptr.down = true; } });
+if(Q.has("fake")){ /* ?fake=1 でもタイトルから はじめる（音の解除に タップが必要） */ }
+window.__magic = { get state(){return state}, get orb(){return orb}, get last(){return lastResult}, get stats(){return stats}, get sel(){return sel}, setPtr:(x,y)=>{ ptr.x=x; ptr.y=y; }, get W(){return W}, get H(){return H}, get S(){return sh()} };
+syncButtons();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
