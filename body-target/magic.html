@@ -63,6 +63,7 @@
 <div class="panel" id="pLoad" hidden><p id="loadMsg">じゅんび中…</p></div>
 
 <script type="module">
+import { FilesetResolver, PoseLandmarker } from "./lib/vision_bundle.mjs";
 import { recognize } from "./magic-shape.js";
 
 const Q = new URLSearchParams(location.search);
@@ -115,7 +116,6 @@ function sm(key, p){
   smooth[key] = q; return q;
 }
 async function loadModel(){
-  const { FilesetResolver, PoseLandmarker } = await import("./lib/vision_bundle.mjs");
   const fileset = await FilesetResolver.forVisionTasks("./lib/wasm");
   const base = { modelAssetPath: "./model/pose_landmarker_lite.task" };
   for(const delegate of ["GPU","CPU"]){
