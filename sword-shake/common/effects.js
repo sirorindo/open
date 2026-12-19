@@ -47,7 +47,8 @@ export function createEffects(scene, sword, labelEl, params) {
     labelEl._t = 0.7;
   }
 
-  return {
+  const api = {
+    onSlash: null,
     thresholds: th,
     get omega() { return omega; }, get peak() { return peak; },
     update(dt) {
@@ -63,7 +64,7 @@ export function createEffects(scene, sword, labelEl, params) {
       cooldown -= dt;
       if (cooldown <= 0) {
         const level = omega >= th[2] ? 2 : omega >= th[1] ? 1 : omega >= th[0] ? 0 : -1;
-        if (level >= 0 && haveTip) { spawn(level); cooldown = 0.45; }
+        if (level >= 0 && haveTip) { spawn(level); cooldown = 0.45; if (api.onSlash) api.onSlash({ level, dir: d.clone(), omega }); }
       }
       lastTip.copy(tipNow); haveTip = true;
       for (let i = slashes.length - 1; i >= 0; i--) {
@@ -77,4 +78,5 @@ export function createEffects(scene, sword, labelEl, params) {
       if (labelEl._t > 0) { labelEl._t -= dt; if (labelEl._t <= 0) labelEl.style.opacity = 0; }
     },
   };
+  return api;
 }

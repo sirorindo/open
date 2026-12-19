@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.js';
 import { createScene } from './sword-scene.js';
 import { yawOffsetFor } from './orientation.js';
 import { createEffects } from './effects.js';
+import { createGame } from './game.js';
 
 export async function startViewer({ connect, title }) {
   const $ = (id) => document.getElementById(id);
@@ -12,6 +13,17 @@ export async function startViewer({ connect, title }) {
   if (params.has('smooth')) scene.setSmooth(Number(params.get('smooth')));
 
   const fx = createEffects(scene.scene, scene.sword, $('skill'), params);
+  const game = createGame(scene.scene, {
+    hud: $('gamehud'), hearts: $('g-hearts'), stage: $('g-stage'), score: $('g-score'), gauge: $('g-gauge'), gaugeWrap: $('g-gaugewrap'),
+    msg: $('g-msg'), panel: $('g-panel'), panelText: $('g-paneltext'), flash: $('g-flash'),
+  });
+  fx.onSlash = (e) => game.slash(e);
+  $('gameBtn').onclick = () => game.toggle();
+  $('g-again').onclick = () => game.start();
+  $('g-quit').onclick = () => game.stop();
+  addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); game.state === 'play' ? 0 : game.start(); } });
+  if (params.has('game')) game.start();
+  if (params.has('debug')) window.__game = game;
   // なりすましモード: マウスを剣のかわりにする（iPhoneがなくても技を試せる）
   let mouse = params.has('mouse'), mx = 0, my = 0;
   const setMouse = (on) => { mouse = on; $('mouseBtn').textContent = on ? 'マウスで振る: オン' : 'マウスで振る: オフ'; };
@@ -60,6 +72,7 @@ export async function startViewer({ connect, title }) {
       scene.setTarget(mQ);
     }
     fx.update(dt);
+    game.update(dt);
     $('speed').textContent = `剣の速さ ${fx.omega.toFixed(1)}（最高 ${fx.peak.toFixed(1)}）  技のしきい値 ${fx.thresholds.join(' / ')}`;
     if (params.has('demo') && !haveData && !mouse) {      // つなぐ前の見本のうごき
       const t = now / 1000;

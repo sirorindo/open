@@ -8,8 +8,12 @@
 <div class="hud"><h1 id="title"></h1>
 <div>接続: <span id="conn">…</span></div><div id="stat"></div><div id="speed" class="mono"></div>
 <div class="mono">正面がずれたら「正面をあわせる」(または C キー)</div></div>
+<div id="gamehud" style="display:none"><div id="g-hearts"></div><div id="g-stage"></div><div id="g-score"></div>
+<div id="g-gaugewrap"><div id="g-gauge"></div><span>ひっさつゲージ（たまったら強くふる）</span></div></div>
+<div id="g-flash"></div><div id="g-msg"></div>
+<div id="g-panel" style="display:none"><div id="g-paneltext"></div><button id="g-again">もういちど</button> <button id="g-quit" class="sub">やめる</button></div>
 <div id="skill"></div>
-<div id="viewbtns"><button id="mouseBtn" class="sub">マウスで振る: オフ</button> <button id="cal" class="sub">正面をあわせる</button></div>
+<div id="viewbtns"><button id="gameBtn">ゲームスタート（スペース）</button> <button id="mouseBtn" class="sub">マウスで振る: オフ</button> <button id="cal" class="sub">正面をあわせる</button></div>
 <script type="module">
 import { startViewer } from '../common/viewer.js';
 import { connect } from './transport.js';
