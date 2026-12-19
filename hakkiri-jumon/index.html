@@ -28,6 +28,8 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:9/5;border-radius:10px;
 .bar{height:12px;background:#0e0c20;border:1px solid var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--bad);transition:width .25s}
 table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums}th,td{padding:3px 5px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
 .item{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:6px}
+#goParent{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#goParent.holding{border-color:var(--warn);background:#3a3470}
 [hidden]{display:none!important}
 </style></head><body><div class="wrap">
 
@@ -36,7 +38,8 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
   <p class="muted" id="envNote"></p>
   <div class="card" id="setupPlayers"></div>
   <button id="goPlay" class="big main" type="button">はじめる</button>
-  <button id="goParent" type="button">おうちの人の画面（2秒おす）</button>
+  <button id="goParent" type="button">おうちの人の画面（おしつづける）</button>
+  <p class="muted">入れないときは、ボタンを続けて5回すばやく押しても入れます。</p>
 </section>
 
 <section id="scTurn" class="wrap" hidden>
@@ -299,10 +302,18 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
   $("skip").addEventListener("click", function () { if (locked || !cur) return; locked = true; endQuestion(false); advance(); });
 
   /* ===== おうちの人の画面（2秒おして入る） ===== */
-  var holdT = null;
+  var holdT = null, taps = [];
   function hold(btn, fn) {
-    var go = function () { holdT = setTimeout(fn, 2000); }, stop = function () { clearTimeout(holdT); };
-    btn.addEventListener("pointerdown", go); ["pointerup", "pointerleave", "pointercancel"].forEach(function (e) { btn.addEventListener(e, stop); });
+    var label = btn.textContent;
+    var go = function (e) { clearTimeout(holdT); btn.classList.add("holding"); btn.textContent = "そのまま おしつづけて…"; holdT = setTimeout(function () { stop(); fn(); }, 1800); };
+    var stop = function () { clearTimeout(holdT); btn.classList.remove("holding"); btn.textContent = label; };
+    /* iOS の長押しは、文字選択やメニューで pointer が途切れることがある。メニューを止め、指が少しずれても続ける */
+    btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    btn.addEventListener("selectstart", function (e) { e.preventDefault(); });
+    btn.addEventListener("pointerdown", go);
+    ["pointerup", "pointercancel", "touchend", "touchcancel"].forEach(function (ev) { btn.addEventListener(ev, stop); });
+    /* 予備：4秒のあいだに5回すばやく押しても入れる */
+    btn.addEventListener("click", function () { var now = Date.now(); taps = taps.filter(function (t) { return now - t < 4000; }); taps.push(now); if (taps.length >= 5) { taps = []; stop(); fn(); } });
     btn.addEventListener("keydown", function (e) { if (e.key === "Enter") fn(); });
   }
   hold($("goParent"), function () { drawParent(); show("scParent"); });
