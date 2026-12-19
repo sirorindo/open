@@ -40,6 +40,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
 @keyframes pulse{to{transform:scale(1.12)}}
 .en .cd{font-size:.8rem;color:var(--bad);font-weight:700;min-height:1.1em}
 .en .pic{font-size:1.5rem;line-height:1;margin-top:4px}
+.rt{font-size:max(.72em,10px);font-weight:500;color:#cfc9ff;line-height:1.2}
 .en .w{font-weight:700;overflow-wrap:anywhere;line-height:1.25;background:#0e0c20cc;border-radius:6px;padding:2px 4px;margin-top:2px}
 .en .say{font-size:.8rem;padding:2px 8px;min-height:30px;margin-top:2px}
 .en.die{transition:opacity .3s,transform .3s;opacity:0;transform:scale(1.4)}
@@ -99,6 +100,13 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
     }
     return false;
   }
+  /* 言葉の表示：むずかしいは「漢字まじり＋上に小さく読み」。やさしいは、ひらがなだけ */
+  function renderWord(box, it, diff) {
+    box.textContent = "";
+    if (diff === "hard" && it.label && /[一-龠]/.test(it.label)) { box.appendChild(el("div", "rt", it.reading)); box.appendChild(el("div", "kj", it.label)); }
+    else box.textContent = it.reading;
+  }
+  function wordSize(it, diff) { var n = (diff === "hard" && it.label) ? String(it.label).length : len(it); return n > 24 ? 12 : (n > 14 ? 13 : (n > 6 ? 15 : 19)); }
   function len(it) { return String(it.reading).replace(/\s/g, "").length; }
 
   /* ===== お題：おうち版の保存データを読む（なければ内蔵の少数） ===== */
@@ -202,7 +210,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
     var lane = lanes[Math.floor(Math.random() * lanes.length)], it = pick(G.pool[kind]);
     var node = el("div", "en" + (kind === "s" ? " strong" : "") + (aggr ? " aggr" : ""));
     var cd = el("div", "cd", ""), mon = el("div", "mon"); mon.style.background = COLORS[Math.floor(Math.random() * 3)];
-    var w = el("div", "w", it.reading); w.style.fontSize = (len(it) > 14 ? 12 : (len(it) > 6 ? 15 : 19)) + "px";
+    var w = el("div", "w"); renderWord(w, it, G.diff); w.style.fontSize = wordSize(it, G.diff) + "px";
     node.appendChild(cd); node.appendChild(mon);
     if (G.diff === "easy" && it.pic) node.appendChild(el("div", "pic", it.pic));
     node.appendChild(w);
@@ -223,7 +231,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
   function updateBossInfo() { $("toBoss").textContent = G.boss ? 0 : Math.max(0, G.cfg.bossAt - G.kills); }
   function startBoss() {
     var c = G.cfg; G.boss = { it: pick(G.pool.b), hp: c.bossHp, t: c.bossEvery, warned: false };
-    $("boss").hidden = false; $("bossWord").textContent = G.boss.it.reading; bossDraw(); updateBossInfo(); say("ボスがあらわれた！", "var(--warn)");
+    $("boss").hidden = false; renderWord($("bossWord"), G.boss.it, G.diff); bossDraw(); updateBossInfo(); say("ボスがあらわれた！", "var(--warn)");
   }
   function bossDraw() { $("bossHp").firstElementChild.style.width = Math.max(0, G.boss.hp / G.cfg.bossHp * 100) + "%"; $("bossInfo").textContent = "言うと " + len(G.boss.it) + " ダメージ"; }
 
@@ -236,19 +244,35 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
     if (!G || G.paused || G.over || !G.boss) return;
     count(how); var d = len(G.boss.it); G.boss.hp -= d; say(d + " ダメージ！", "var(--good)");
     if (G.boss.hp <= 0) { G.boss.hp = 0; bossDraw(); end(true); return; }
-    G.boss.it = pick(G.pool.b); $("bossWord").textContent = G.boss.it.reading; bossDraw();
+    G.boss.it = pick(G.pool.b); renderWord($("bossWord"), G.boss.it, G.diff); bossDraw();
   }
   function count(how) { if (how === "voice") rec.voice++; else rec.manual++; saveRec(); }
   $("boss").addEventListener("click", function () { attackBoss("manual"); });
 
+  /* 発声の途中で言い直しても当たるように、まだ使っていない後ろの部分（tail）に、お題が「ふくまれている」かを見る */
+  function tailHit(it, tail) {
+    var sp = spellsOf(it), i, k, p, L;
+    for (i = 0; i < sp.length; i++) { var w = sp[i]; if (w.length <= 2 ? tail === w : tail.indexOf(w) >= 0) return true; }
+    for (i = 0; i < sp.length; i++) {
+      var w2 = sp[i]; if (w2.length < 6 || tail.length < w2.length * .8) continue;
+      for (k = -1; k <= 1; k++) { L = w2.length + k; for (p = 0; p + L <= tail.length; p++) if (1 - lev(w2, tail.substr(p, L)) / Math.max(w2.length, L) >= 0.8) return true; }
+    }
+    return false;
+  }
   function onHeard(alts, isFinal, idx) {
-    if (!G || G.over || G.paused || speaking || Date.now() < ignoreUntil || used[idx]) return;
-    $("heard").textContent = alts[0];
-    if (STRICT === "hard" && !isFinal) return;
+    if (!G || G.over || G.paused || speaking || Date.now() < ignoreUntil) return;
+    var t = norm(alts[0]); $("heard").textContent = alts[0];
+    if (STRICT === "hard") {   // きびしい：確定した1位だけ、全体がぴったり
+      if (!isFinal || used[idx]) return;
+      var c0 = G.en.slice().sort(function (a, b) { return b.y - a.y; });
+      for (var j = 0; j < c0.length; j++) if (matches(c0[j].it, alts.slice(0, 1), "hard")) { used[idx] = 1; attackEnemy(c0[j], "voice"); return; }
+      if (G.boss && matches(G.boss.it, alts.slice(0, 1), "hard")) { used[idx] = 1; attackBoss("voice"); }
+      return;
+    }
+    var from = Math.min(used[idx] || 0, t.length), tail = t.slice(from); if (!tail) return;
     var cand = G.en.slice().sort(function (a, b) { return b.y - a.y; }), i;
-    var use = (STRICT === "hard" || !isFinal) ? alts.slice(0, 1) : alts;
-    for (i = 0; i < cand.length; i++) if (matches(cand[i].it, use, STRICT)) { used[idx] = true; attackEnemy(cand[i], "voice"); return; }
-    if (G.boss && matches(G.boss.it, use, STRICT)) { used[idx] = true; attackBoss("voice"); }
+    for (i = 0; i < cand.length; i++) if (tailHit(cand[i].it, tail)) { used[idx] = t.length; attackEnemy(cand[i], "voice"); return; }
+    if (G.boss && tailHit(G.boss.it, tail)) { used[idx] = t.length; attackBoss("voice"); }
   }
 
   var last = 0;
@@ -311,7 +335,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
   $("micBtn").addEventListener("click", function () { micStop(); setTimeout(function () { micStart(); refreshMic(); }, 150); });
   document.addEventListener("visibilitychange", function () { if (document.hidden && G && !G.over && !G.paused) { G.paused = true; $("pause").textContent = "▶ つづける"; } });
 
-  window.__battle = { matches: matches, pools: pools, CFG: CFG };
+  window.__battle = { matches: matches, pools: pools, CFG: CFG, tailHit: tailHit, norm: norm };
   requestAnimationFrame(loop);
 })();
 </script></body></html>
