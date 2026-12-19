@@ -21,11 +21,11 @@
 | [mv-rhythm/](mv-rhythm/) | MV RHYTHM | — | https://sirorindo.github.io/open/mv-rhythm/ |
 | [claude-youtube/](claude-youtube/) | サークルリズム for YouTube | — | https://sirorindo.github.io/open/claude-youtube/ |
 | [gun-survive/](gun-survive/) | ガンサヴァイヴ（つくり中） | — | https://sirorindo.github.io/open/gun-survive/ |
-| [scan-motion/](scan-motion/) | カメラで見つかる図鑑（試作） | — | https://sirorindo.github.io/open/scan-motion/ |
+| [scan-motion/](scan-motion/) | うつして うごかそう（試作） | — | https://sirorindo.github.io/open/scan-motion/ |
+| [mitsukaru-zukan/](mitsukaru-zukan/) | カメラで見つかる図鑑（本番版・あそびばトップ） | — | https://sirorindo.github.io/open/mitsukaru-zukan/ |
 | [oshigoto-taiken/](oshigoto-taiken/) | おしごと たいけん ゲーム（試作） | — | https://sirorindo.github.io/open/oshigoto-taiken/ |
 | [engine-compare/](engine-compare/) | コインあつめ くらべ（エンジンのちがい試作） | — | https://sirorindo.github.io/open/engine-compare/ |
 | [body-target/](body-target/) | からだで パンチ（体を動かす的当て・試作） | — | https://sirorindo.github.io/open/body-target/ |
-| [body-target/magic.html](body-target/magic.html) | からだで まほう（空中に形を描く・試作） | — | https://sirorindo.github.io/open/body-target/magic.html |
 | [trash/](trash/) | 試作品、ごみ箱（あそびばに載せていないページのリンク集） | — | https://sirorindo.github.io/open/trash/ |
 
 `shots/` はあそびばのカードに使っている画面写真です。
