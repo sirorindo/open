@@ -23,6 +23,8 @@
   <a class="big" id="viewer" target="_blank" rel="noopener">① 画面を開く（PC・iPadなど）</a>
   <a class="big sub" id="phone" target="_blank" rel="noopener">② iPhoneを開く</a>
   <p class="small">iPhoneで開くには、②のリンクを自分に送る、または下のURLをコピーしてSafariで開きます。</p>
+  <div id="qr" style="text-align:center;margin:10px 0"></div>
+  <p class="small" style="text-align:center">↑ iPhoneのカメラで読むと、②が開きます</p>
   <input class="url" id="phoneUrl" readonly onclick="this.select()">
   <p><button id="copy" class="sub">iPhone用URLをコピー</button> <button id="renew" class="sub">コードを作り直す</button></p>
   <p class="small">ログインは要りません。画面側とiPhone側が、同じ6文字のコードを使います。</p>
@@ -34,7 +36,9 @@
   <a href="https://github.com/sirorindo/open/blob/main/sword-shake/README.md" style="color:#7fb0ff">README</a> を見てください。</p>
 </div>
 </div>
-<script>
+<script type="module">
+import qrcode from './lib/qrcode.mjs';
+function drawQR(el, text){ const q = qrcode(0,'M'); q.addData(text); q.make(); el.innerHTML = q.createSvgTag({cellSize:6,margin:4,scalable:true}); const svg=el.querySelector('svg'); svg.style.width='220px'; svg.style.height='220px'; svg.style.borderRadius='8px'; }
 const chars='abcdefghjkmnpqrstuvwxyz23456789';
 function randomCode(){const a=crypto.getRandomValues(new Uint8Array(6));return Array.from(a,v=>chars[v%chars.length]).join('');}
 function render(code){
@@ -44,6 +48,7 @@ function render(code){
   document.getElementById('viewer').href=v.href;
   document.getElementById('phone').href=p.href;
   document.getElementById('phoneUrl').value=p.href;
+  drawQR(document.getElementById('qr'), p.href);
   const u=new URL(location.href); u.searchParams.set('room',code); history.replaceState(null,'',u);
 }
 const re=/^[a-z0-9]{6}$/;

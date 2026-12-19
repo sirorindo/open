@@ -107,7 +107,7 @@ function ensureServerCert(ca, ips) {
 }
 
 // ---------- 画面やページを配る（sword-shake フォルダの中だけ） ----------
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png' };
 function serveStatic(req, res, caPem) {
   const u = new URL(req.url, 'http://x');
   let p = decodeURIComponent(u.pathname);

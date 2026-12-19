@@ -27,12 +27,16 @@
 <div class="card">
   <h2 style="margin-top:0">③ iPhone（コントローラ）</h2>
   <p class="small">iPhoneのSafariでこのURLを開く（https）。</p>
+  <div id="qr" style="text-align:center;margin:10px 0"></div>
+  <p class="small" style="text-align:center">↑ 証明書を入れたあと、iPhoneのカメラで読むと開きます</p>
   <input class="url" id="phoneUrl" readonly onclick="this.select()">
   <p><button id="copy" class="sub">URLをコピー</button></p>
 </div>
 <p class="small">インターネット版（どこでも遊べる）は <a href="https://sirorindo.github.io/open/sword-shake/" style="color:#7fb0ff">こちら</a>。</p>
 </div>
-<script>
+<script type="module">
+import qrcode from '../lib/qrcode.mjs';
+function drawQR(el, text){ const q = qrcode(0,'M'); q.addData(text); q.make(); el.innerHTML = q.createSvgTag({cellSize:6,margin:4,scalable:true}); const svg=el.querySelector('svg'); svg.style.width='220px'; svg.style.height='220px'; svg.style.borderRadius='8px'; }
 (async()=>{
   const info = await (await fetch('/info')).json();
   const ip = (location.hostname==='localhost'||location.hostname==='127.0.0.1') ? (info.ips[0]||'(見つかりません)') : location.hostname;
@@ -42,6 +46,7 @@
   document.getElementById('caUrl').value = 'http://'+ip+':'+info.httpPort+'/ca.crt';
   const p = 'https://'+ip+':'+info.httpsPort+'/own/phone.html';
   document.getElementById('phoneUrl').value = p;
+  drawQR(document.getElementById('qr'), p);
   document.getElementById('copy').onclick = async (e)=>{ try{ await navigator.clipboard.writeText(p); e.target.textContent='コピーした！'; }catch(_){ document.getElementById('phoneUrl').select(); } };
 })();
 </script></body></html>
