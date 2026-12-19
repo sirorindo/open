@@ -9,7 +9,7 @@ const LEVELS = [
 ];
 
 export function createEffects(scene, sword, labelEl, params) {
-  const th = [Number(params.get('t1') || 7), Number(params.get('t2') || 12), Number(params.get('t3') || 18)];
+  const th = [Number(params.get('t1') || 4), Number(params.get('t2') || 7.5), Number(params.get('t3') || 11)];
   const slashes = [];
   const prev = new THREE.Quaternion().copy(sword.quaternion);
   let omega = 0, peak = 0, cooldown = 0, lastTip = new THREE.Vector3(), haveTip = false;
