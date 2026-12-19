@@ -100,6 +100,19 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 #shBar{width:min(260px,64vw);height:14px;border-radius:7px;background:#e7dfc8;overflow:hidden}
 #shGauge{height:100%;width:0;background:linear-gradient(90deg,#ffb300,#ffe066)}
 #shLeft{font-weight:900;font-size:clamp(15px,2.6vw,20px)}
+#newrib{position:absolute;left:50%;top:15%;transform:translateX(-50%);z-index:7;pointer-events:none;white-space:nowrap;background:linear-gradient(180deg,#fff3b0,#ffd84d);color:#7a3b00;font-weight:900;font-size:clamp(22px,4.6vw,40px);padding:10px 26px 12px;border-radius:14px;box-shadow:0 0 0 3px #fff,0 0 0 6px #e8a200,0 8px 22px rgba(0,0,0,.35)}
+#newrib b{color:#d6281b;margin-right:.4em;letter-spacing:.05em}
+#rankup{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;pointer-events:none;text-align:center;background:linear-gradient(180deg,#fffbe8,#ffeaa0);color:#5a3200;padding:22px 34px 20px;border-radius:26px;box-shadow:0 0 0 4px #fff,0 0 0 8px #e8a200,0 0 60px 16px rgba(255,216,77,.75);max-width:86vw}
+#ruMedal{font-size:clamp(64px,14vw,110px);line-height:1.1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.3))}
+#ruHead{font-weight:900;font-size:clamp(16px,3vw,22px);letter-spacing:.08em}
+#ruTitle{font-weight:900;font-size:clamp(28px,6vw,48px);margin:4px 0}
+#ruCount{font-weight:800;font-size:clamp(14px,2.6vw,20px)}
+#confetti,.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}
+#confetti i,.confetti i{position:absolute;top:-4vh;display:block}
+.zkRank{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;font-weight:900}
+.zkRank .t{font-size:clamp(17px,3vw,22px);background:#fff;border-radius:99px;padding:4px 14px;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.zkRank .m{font-size:clamp(20px,3.6vw,28px);letter-spacing:.1em}
+.zkRank .m span.off{filter:grayscale(1);opacity:.25}
 #toast{position:absolute;left:50%;top:30%;transform:translateX(-50%);background:rgba(255,248,230,.95);color:#1d2b3a;font-weight:900;font-size:clamp(22px,4vw,34px);padding:14px 22px;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap}
 /* タブレット（指で持つ大きな画面）：スキャンボタンを右下寄りにして、右手の親指で押しやすくする。iPhone（小さい画面）はそのまま */
 @media (min-width:700px) and (min-height:600px) and (pointer:coarse){
@@ -130,6 +143,8 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
   <div id="big"></div>
   <button id="zkBtn" hidden aria-label="ずかん">📖<small>ずかん</small></button>
   <div id="toast" hidden></div>
+  <div id="newrib" hidden></div>
+  <div id="rankup" hidden><div id="ruMedal"></div><div id="ruHead">しょうごう アップ！</div><div id="ruTitle"></div><div id="ruCount"></div></div>
   <div id="shard" hidden><div id="shPic"><img id="shBase" alt=""><img id="shFill" alt=""></div><div id="shName"></div><div id="shBar"><div id="shGauge"></div></div><div id="shLeft"></div></div>
   <div id="msg"></div>
   <button class="btn" id="scan" hidden disabled>スキャン開始</button>
@@ -142,7 +157,7 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
     <div>絵を出す</div><div id="dbgItems"></div>
     <div>動きの型を試す</div><div id="dbgMotions"></div>
     <div>スキャン前の見はり（3秒の平均）：<span id="watchNow">-</span></div>
-    <div><button id="dbgAlert">アラートを試す（通常）</button> <button id="dbgAlertSp">アラートを試す（特殊）</button> <label><input type="checkbox" id="dbgMild"> 予兆を控えめにする</label> <button id="dbgSeen">「はじめて」の記録を消す</button> <button id="dbgSeenAll">ずかんを全部あける</button> <button id="dbgShard">カケラを試す</button> <button id="dbgShardClear">カケラの記録を消す</button></div>
+    <div><button id="dbgAlert">アラートを試す（通常）</button> <button id="dbgAlertSp">アラートを試す（特殊）</button> <label><input type="checkbox" id="dbgMild"> 予兆を控えめにする</label> <button id="dbgSeen">「はじめて」の記録を消す</button> <button id="dbgSeenAll">ずかんを全部あける</button> <button id="dbgShard">カケラを試す</button> <button id="dbgFresh">はじめて演出を試す</button> <button id="dbgRank">ごほうびを試す</button> <button id="dbgShardClear">カケラの記録を消す</button></div>
     <div><button id="dbgWords">候補の文字を試す（4色）</button></div>
     <label style="display:block;margin:4px 0 8px"><input type="checkbox" id="dbgSpecial"> 特別演出（60%超）にする</label>
     <div id="status" style="margin:4px 0"></div>
@@ -311,8 +326,8 @@ function showLog() { try {
 showLog();
 // 絵が実際に出たことのある項目（「はじめて」の判定に使う）。この端末の中に残す
 const SEEN_KEY = 'mitsukaru.seen';
-// 旧版「うつして うごかそう」の図鑑の記録を、最初の1回だけコピーして引き継ぐ（そのあとは別々。旧版には書き戻さない）
-try { if (localStorage.getItem(SEEN_KEY) === null) { const old = localStorage.getItem('scanMotion.seen'); if (old) localStorage.setItem(SEEN_KEY, old); } } catch (e) {}
+// 旧版「うつして うごかそう」の図鑑と設定を、最初の1回だけコピーして引き継ぐ（そのあとは別々。旧版には書き戻さない）
+try { if (localStorage.getItem('mitsukaru.migrated') === null) { const old = localStorage.getItem('scanMotion.seen'); if (old && localStorage.getItem(SEEN_KEY) === null) localStorage.setItem(SEEN_KEY, old); const om = localStorage.getItem('scanMotion.mild'); if (om !== null && localStorage.getItem('mitsukaru.mild') === null) localStorage.setItem('mitsukaru.mild', om); localStorage.setItem('mitsukaru.migrated', '1'); } } catch (e) {}
 let seen = new Set();
 try { const v = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); if (Array.isArray(v)) seen = new Set(v.filter(k => typeof k === 'string')); } catch (e) {}
 function markSeen(key) { if (key === 'mystery' || seen.has(key)) return false; seen.add(key); try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); } catch (e) {} return true; }
@@ -331,7 +346,10 @@ async function finishScan(sums, n, held) {
   try { saveScan(top, result, n, !!shard); } catch (e) {}
   if (shard) { await showShard(shard, held); return; }
   const isNew = result !== 'mystery' && markSeen(result);   // 絵が出たら、ずかんに入る
-  try { await play(result, held, special && sm.p >= POP_P); } finally { if (isNew) showToast(`ずかんに のったよ！（${artItems().filter(it => seen.has(it.key)).length}こ め）`); }
+  const count = artItems().filter(it => seen.has(it.key)).length, ri = isNew ? rankIdx(count) : -1, rankUp = ri > rankClaimed;
+  if (rankUp) { rankClaimed = ri; saveRank(); }   // お祝いの前に記録（途中で止まっても二重に出さない）
+  try { await play(result, held, special && sm.p >= POP_P, null, isNew); } finally { if (isNew && !rankUp) showToast(`ずかんに のったよ！（${count}こ め）`); }
+  if (rankUp) await celebrateRank(RANKS()[ri], count);
 }
 // カケラを見せる：その物の影絵が、たまった ぶんだけ色づく。名前も出す
 async function showShard(sh, held) {
@@ -496,8 +514,10 @@ $('dbgMild').checked = mild; $('dbgMild').addEventListener('change', e => { mild
 $('dbgAlert').addEventListener('click', () => { if (!busy) { unlockAudio(); startAlert('test', false); } });
 $('dbgAlertSp').addEventListener('click', () => { if (!busy) { unlockAudio(); startAlert('test', true); } });
 $('dbgShard').addEventListener('click', async () => { if (busy) return; const it = artItems()[0]; await showShard({ key: it.key, before: 20, after: 55 }, false); });
+$('dbgFresh').addEventListener('click', async () => { if (busy) return; busy = true; try { await play(artItems()[0].key, true, false, null, true); } finally { busy = false; $('scan').disabled = !live; } });
+$('dbgRank').addEventListener('click', async () => { if (busy) return; busy = true; try { const r = RANKS(); await celebrateRank(r[2], r[2].n); } finally { busy = false; $('scan').disabled = !live; } });
 $('dbgShardClear').addEventListener('click', () => { shards = {}; try { localStorage.removeItem(SHARD_KEY); } catch (e) {} $('status').textContent = 'カケラの記録を消しました'; if (!$('zukan').hidden) renderZukan(); });
-$('dbgSeen').addEventListener('click', () => { seen = new Set(); try { localStorage.removeItem(SEEN_KEY); } catch (e) {} $('status').textContent = '「はじめて」の記録を消しました'; if (!$('zukan').hidden) renderZukan(); });
+$('dbgSeen').addEventListener('click', () => { seen = new Set(); rankClaimed = -1; saveRank(); try { localStorage.setItem(SEEN_KEY, '[]'); } catch (e) {} $('status').textContent = '「はじめて」の記録を消しました'; if (!$('zukan').hidden) renderZukan(); });
 // 写真：カメラが使えないところ（claude.ai のページなど）。選んだ1枚を、1回だけ判定してスキャン扱いにする
 $('file').addEventListener('change', async e => {
   unlockAudio(); const f = e.target.files[0]; e.target.value = '';
@@ -713,7 +733,7 @@ function flash(special) {
     { duration: special ? 1800 : 700, easing: 'ease-out', fill: 'forwards' });
   a.finished.catch(() => {}).then(() => { g.hidden = true; });
 }
-async function play(kind, held, special, custom) {   // held：呼ぶ側がすでに busy にしている
+async function play(kind, held, special, custom, fresh) {   // held：呼ぶ側がすでに busy にしている
   if (busy && !held) return;
   const it = custom || ITEM[kind]; if (!it) return;
   busy = true; const m = MOTIONS[it.motion] || MOTIONS.drive; $('scan').disabled = true;
@@ -725,8 +745,8 @@ async function play(kind, held, special, custom) {   // held：呼ぶ側がす�
     const s = it.face === 'left' ? -1 : 1;
     // 注意：iPhone の「視差効果を減らす」がオンでも動かす（この遊びは絵が動くこと自体が中身。ふつうの画面の飾りではない）
     const anim = art.animate(m.frames(s), { duration: m.dur, easing: 'linear', fill: 'forwards' });   // 先に動きを仕込んでから見せる
-    art.hidden = false; flash(special);
-    try { (SOUNDS[it.sound] || SOUNDS[m.sound])(m.dur / 1000); if (special) fanfare(); } catch (e) {}
+    art.hidden = false; flash(special || (fresh && !mild));
+    try { (SOUNDS[it.sound] || SOUNDS[m.sound])(m.dur / 1000); if (fresh) { luxFanfare(); confetti(special ? 60 : 44); newRibbon(it); if (navigator.vibrate && !mild) navigator.vibrate([40, 30, 40]); } else if (special) fanfare(); else if (kind !== 'mystery' && !custom) tinySparkle(); } catch (e) {}
     await anim.finished.catch(() => {}); anim.cancel();
   } finally {
     art.hidden = true; frameEl.style.opacity = 1; art.style.width = ''; art.style.filter = '';
@@ -737,15 +757,59 @@ async function play(kind, held, special, custom) {   // held：呼ぶ側がす�
 }
 
 // ===== ずかん：出したことのある絵を集める（出していない物は「？」の影絵）=====
+
+// ===== ごうかな演出（はじめて出た絵）と、集めた数のごほうび（称号）=====
+function luxFanfare() {   // きらきらの和音とベル（今の特別ファンファーレより大きくしない）
+  if (!actx) return; const t0 = actx.currentTime;
+  const out = actx.createGain(); out.gain.value = 1; out.connect(actx.destination);
+  const dl = actx.createDelay(); dl.delayTime.value = 0.2; const fb = actx.createGain(); fb.gain.value = 0.3; out.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(actx.destination);
+  const tone = (fr, t, len, vol, type) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.value = fr;
+    g.gain.setValueAtTime(0, t0 + t); g.gain.linearRampToValueAtTime(vol, t0 + t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + t + len);
+    o.connect(g).connect(out); o.start(t0 + t); o.stop(t0 + t + len + 0.05); };
+  [523, 659, 784, 988, 1047, 1319, 1568].forEach((f, i) => { tone(f, i * 0.09, 0.9, 0.1, 'triangle'); tone(f * 2, i * 0.09, 0.5, 0.03, 'sine'); });
+  [523, 659, 784, 988].forEach(f => tone(f, 0.7, 1.7, 0.07, 'triangle'));
+  [2093, 2637, 3136, 2349, 3520].forEach((f, i) => tone(f, 0.75 + i * 0.16, 0.5, 0.035, 'sine'));
+}
+function tinySparkle() { if (!actx) return; const t0 = actx.currentTime; [1568, 2093, 2637].forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f;
+  g.gain.setValueAtTime(0, t0 + i * 0.07); g.gain.linearRampToValueAtTime(0.05, t0 + i * 0.07 + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t0 + i * 0.07 + 0.35); o.connect(g).connect(actx.destination); o.start(t0 + i * 0.07); o.stop(t0 + i * 0.07 + 0.4); }); }
+function confetti(n) {   // 紙吹雪（DOM をつくって、終わったら消す。最大60個）
+  n = Math.min(60, mild ? Math.ceil(n / 2.5) : n); const box = document.createElement('div'); box.className = 'confetti'; document.body.appendChild(box);
+  const cols = ['#ff4d4d', '#ffd84d', '#4dc3ff', '#6bdc6b', '#ff8ad8', '#ffffff']; let maxEnd = 0;
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('i'), w = 8 + Math.random() * 10; p.style.cssText = `left:${Math.random() * 100}%;width:${w}px;height:${w * (0.5 + Math.random() * 0.8)}px;background:${cols[i % cols.length]};border-radius:${Math.random() < .3 ? '50%' : '2px'}`;
+    box.appendChild(p); const dur = 1800 + Math.random() * 1600, dx = (Math.random() - .5) * 160; maxEnd = Math.max(maxEnd, dur);
+    p.animate([{ transform: 'translate(0,0) rotate(0deg)', opacity: 1 }, { transform: `translate(${dx}px,112vh) rotate(${(Math.random() - .5) * 1080}deg)`, opacity: 1 }], { duration: dur, easing: 'cubic-bezier(.3,.6,.5,1)', fill: 'forwards' });
+  }
+  setTimeout(() => box.remove(), maxEnd + 300);
+}
+function newRibbon(it) {
+  const el = $('newrib'); el.innerHTML = '<b>NEW！</b>' + esc(it.label); el.hidden = false;
+  const a = el.animate([{ transform: 'translateX(-50%) scale(.2)', opacity: 0 }, { transform: 'translateX(-50%) scale(1.12)', opacity: 1, offset: .25 }, { transform: 'translateX(-50%) scale(1)', opacity: 1, offset: .35 }, { transform: 'translateX(-50%) scale(1)', opacity: 1, offset: .85 }, { transform: 'translateX(-50%) scale(.9)', opacity: 0 }], { duration: 3000, fill: 'forwards' });
+  a.finished.catch(() => {}).then(() => { el.hidden = true; });
+}
+const RANKS = () => { const all = artItems().length; return [{ n: 5, t: 'カメラ ハンター', m: '🥉' }, { n: 15, t: 'さがし めいじん', m: '🥈' }, { n: 30, t: 'ずかん はかせ', m: '🥇' }, { n: 60, t: 'ふしぎ はかせ', m: '🌟' }, { n: 100, t: 'でんせつの ハンター', m: '👑' }].filter(r => r.n < all).concat([{ n: all, t: 'ずかん マスター', m: '🏆' }]); };   // 最後の段は、いつも『ぜんぶ』
+const RANK_KEY = 'mitsukaru.rank';
+function rankIdx(count) { let k = -1; RANKS().forEach((r, i) => { if (count >= r.n) k = i; }); return k; }
+let rankClaimed = -1;
+try { const raw = localStorage.getItem(RANK_KEY), v = parseInt(raw, 10);
+  if (raw !== null && Number.isFinite(v)) rankClaimed = v; else { rankClaimed = rankIdx(artItems().filter(it => seen.has(it.key)).length); localStorage.setItem(RANK_KEY, String(rankClaimed)); } } catch (e) {}   // はじめて開いたときは、いまの数の称号を『もらった』ことにする（引き継いだ図鑑で、昔の段のお祝いが出ないように）
+function saveRank() { try { localStorage.setItem(RANK_KEY, String(rankClaimed)); } catch (e) {} }
+async function celebrateRank(r, count) {
+  const el = $('rankup'); $('ruMedal').textContent = r.m; $('ruTitle').textContent = r.t; $('ruCount').textContent = `${count}こ あつめたよ！`; el.hidden = false;
+  const a = el.animate([{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.1)', opacity: 1, offset: .2 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: .3 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: .9 }, { transform: 'translate(-50%,-50%) scale(.9)', opacity: 0 }], { duration: 3600, fill: 'forwards' });
+  try { if (!mild) flash(true); luxFanfare(); confetti(60); if (navigator.vibrate && !mild) navigator.vibrate([60, 40, 60, 40, 140]); } catch (e) {}
+  await a.finished.catch(() => {}); el.hidden = true; a.cancel();
+}
 let toastTimer = 0;
 function showToast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2800); }
 const thumbOf = it => it.art.replace(/^art\//, 'art/thumb/').replace(/\.\w+$/, '.webp');
 function renderZukan() {
   const list = artItems(), got = list.filter(it => seen.has(it.key)).length;
   $('zkTitle').textContent = `ずかん　${got}こ / ${list.length}こ`;
+  const rk = RANKS(), ri = rankIdx(got), rankHtml = `<div class="zkRank"><span class="t">${ri >= 0 ? esc(rk[ri].m + ' ' + rk[ri].t) : 'みならい ハンター'}</span><span class="m">${rk.map((r, i) => `<span class="${i <= ri ? '' : 'off'}" title="${r.n}こ">${r.m}</span>`).join('')}</span></div>` + (ri < rk.length - 1 ? `<div style="font-weight:800;margin:0 0 6px">つぎの しょうごうまで あと ${rk[ri + 1].n - got}こ</div>` : '');
   const cats = [...new Set(list.map(it => it.cat || 'みのまわり'))];
   const order = ['のりもの', 'どうぶつ', 'たべもの', 'みのまわり']; cats.sort((a, b) => (order.indexOf(a) + 1 || 9) - (order.indexOf(b) + 1 || 9));
-  $('zkBody').innerHTML = cats.map(c => {
+  $('zkBody').innerHTML = rankHtml + cats.map(c => {
     const its = list.filter(it => (it.cat || 'みのまわり') === c), n = its.filter(it => seen.has(it.key)).length;
     return `<h3>${esc(c)}　${n} / ${its.length}</h3><div class="zg">` + its.map(it => seen.has(it.key)
       ? `<button class="zc" data-zk="${esc(it.key)}"><img src="${esc(thumbOf(it))}" alt="" loading="lazy" decoding="async">${esc(it.label)}</button>`
@@ -762,7 +826,7 @@ $('zkBody').addEventListener('click', e => {   // 出した絵をタップする
   const b = e.target.closest && e.target.closest('[data-zk]'); if (!b || busy) return;
   unlockAudio(); closeZukan(); play(b.dataset.zk, false, false);
 });
-$('dbgSeenAll').addEventListener('click', () => { artItems().forEach(it => seen.add(it.key)); try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); } catch (e) {} if (!$('zukan').hidden) renderZukan(); $('status').textContent = 'ずかんを ぜんぶ ひらきました'; });
+$('dbgSeenAll').addEventListener('click', () => { artItems().forEach(it => seen.add(it.key)); rankClaimed = rankIdx(artItems().length); saveRank(); try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); } catch (e) {} if (!$('zukan').hidden) renderZukan(); $('status').textContent = 'ずかんを ぜんぶ ひらきました'; });
 
 // おとな用：絵ごとの再生と、動きの型ごとの試し（絵は消防車の絵を使う）
 $('dbgWords').addEventListener('click', async () => {
