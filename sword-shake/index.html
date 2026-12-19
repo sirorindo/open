@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iPhoneをふって剣をうごかす</title>
+<link rel="stylesheet" href="common/style.css">
+<style>
+ body{overflow:auto}
+ .card{background:#111a33;border-radius:14px;padding:16px;margin:14px 0}
+ a.big{display:block;text-align:center;background:#3b82f6;color:#fff;text-decoration:none;border-radius:12px;padding:16px;font-size:18px;margin:10px 0}
+ a.big.sub{background:#334155}
+ .code{font-size:34px;letter-spacing:.2em;font-weight:800;text-align:center}
+ .small{font-size:13px;color:#9fb3d9;line-height:1.7}
+ input.url{width:100%;box-sizing:border-box;font-size:13px;padding:8px;border-radius:8px;border:0}
+</style></head><body>
+<div class="panel">
+<h1>iPhoneをふって、画面の剣をうごかす</h1>
+<p class="small">PC（や、画面が出せる端末）で「画面」を開き、iPhoneで「iPhone」を開きます。同じ部屋コードどうしがつながります。</p>
+
+<div class="card">
+  <h2 style="margin-top:0">インターネット版（Firebase・どこでも）</h2>
+  <p class="small">部屋コード</p>
+  <div class="code" id="code"></div>
+  <a class="big" id="viewer" target="_blank" rel="noopener">① 画面を開く（PC・iPadなど）</a>
+  <a class="big sub" id="phone" target="_blank" rel="noopener">② iPhoneを開く</a>
+  <p class="small">iPhoneで開くには、②のリンクを自分に送る、または下のURLをコピーしてSafariで開きます。</p>
+  <input class="url" id="phoneUrl" readonly onclick="this.select()">
+  <p><button id="copy" class="sub">iPhone用URLをコピー</button> <button id="renew" class="sub">コードを作り直す</button></p>
+  <p class="small">ログインは要りません。画面側とiPhone側が、同じ6文字のコードを使います。</p>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">自前サーバー版（家のWi-Fiだけ）</h2>
+  <p class="small">PCでNode.jsのサーバーを動かす版です。遅れが少ない代わりに、準備（証明書など）が要ります。手順は
+  <a href="https://github.com/sirorindo/open/blob/main/sword-shake/README.md" style="color:#7fb0ff">README</a> を見てください。</p>
+</div>
+</div>
+<script>
+const chars='abcdefghjkmnpqrstuvwxyz23456789';
+function randomCode(){const a=crypto.getRandomValues(new Uint8Array(6));return Array.from(a,v=>chars[v%chars.length]).join('');}
+function render(code){
+  const v=new URL('firebase/viewer.html',location.href); v.searchParams.set('room',code);
+  const p=new URL('firebase/phone.html',location.href); p.searchParams.set('room',code);
+  document.getElementById('code').textContent=code;
+  document.getElementById('viewer').href=v.href;
+  document.getElementById('phone').href=p.href;
+  document.getElementById('phoneUrl').value=p.href;
+  const u=new URL(location.href); u.searchParams.set('room',code); history.replaceState(null,'',u);
+}
+const re=/^[a-z0-9]{6}$/;
+render(re.test(new URLSearchParams(location.search).get('room')||'')?new URLSearchParams(location.search).get('room'):randomCode());
+document.getElementById('renew').onclick=()=>render(randomCode());
+document.getElementById('copy').onclick=async(e)=>{try{await navigator.clipboard.writeText(document.getElementById('phoneUrl').value);e.target.textContent='コピーした！';}catch(_){document.getElementById('phoneUrl').select();}};
+</script></body></html>

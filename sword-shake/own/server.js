@@ -111,7 +111,11 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 function serveStatic(req, res, caPem) {
   const u = new URL(req.url, 'http://x');
   let p = decodeURIComponent(u.pathname);
-  if (p === '/') { res.writeHead(302, { Location: '/own/viewer.html' }); return res.end(); }
+  if (p === '/') { res.writeHead(302, { Location: '/own/start.html' }); return res.end(); }
+  if (p === '/info') {   // 入口ページ(start.html)が、PCのIPアドレスを知るための情報
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify({ ips: lanIPs(), httpPort: HTTP_PORT, httpsPort: HTTPS_PORT }));
+  }
   if (p === '/ca.crt') {   // iPhoneに入れる「認証局」の証明書
     res.writeHead(200, { 'Content-Type': 'application/x-x509-ca-cert', 'Content-Disposition': 'attachment; filename="sword-shake-ca.crt"' });
     return res.end(caPem);
@@ -154,6 +158,7 @@ httpServer.listen(HTTP_PORT, '0.0.0.0', () => {
   httpsServer.listen(HTTPS_PORT, '0.0.0.0', () => {
     const ip = ips[0] || '(IPが見つかりません。Wi-Fiにつながっていますか？)';
     console.log('\n===== 版1: 自前サーバー 起動しました =====');
+    console.log('★ まとめページ（ここから全部開ける）: http://localhost:' + HTTP_PORT + '/\n');
     console.log('① PCのブラウザで開く（画面）:   http://localhost:' + HTTP_PORT + '/own/viewer.html');
     console.log('② iPhoneのSafariで1回だけ開く（証明書）: http://' + ip + ':' + HTTP_PORT + '/ca.crt');
     console.log('③ iPhoneのSafariで開く（コントローラ）:  https://' + ip + ':' + HTTPS_PORT + '/own/phone.html');
