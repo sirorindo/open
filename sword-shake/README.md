@@ -76,44 +76,20 @@ Safari で黒い窓の③のURL（`https://192.168.x.x:8443/own/phone.html`）�
 
 # 版2「Firebase版」の手順
 
-> やること: ①Firebase でプロジェクトをつくる（本人） ②設定を Claude に貼る ③ページを公開 ④遊ぶ
-> ※ 公開（`open` の main に入れる）は、本人のOKが出てからやります。
+ログインなしで、**6文字の合言葉（部屋コード）**でつなぐ方式です。誰でも（Googleアカウントがなくても）遊べます。
 
-### STEP 1 Firebase のプロジェクトをつくる
-1. https://console.firebase.google.com を開き、いつものGoogleアカウントでログイン →「プロジェクトを作成」
-2. 名前は `sword-shake`（何でもOK）。Googleアナリティクスは**オフ** →「プロジェクトを作成」
-3. 料金プランは **Spark（無料）のまま**。クレジットカードは入れない。
+### 遊び方
+1. PCのブラウザで https://sirorindo.github.io/open/sword-shake/firebase/viewer.html を開く。剣と「部屋コード」（6文字）、iPhone用のURLが出る。
+2. iPhoneのSafariで https://sirorindo.github.io/open/sword-shake/firebase/phone.html を開き、6文字のコードを入れる（コード入りURLを開けば入力は不要）。
+3. 「はじめる」→ モーションの許可。振ると剣が動く。
 
-### STEP 2 Googleログインを有効にする
-左メニュー「構築」→「Authentication」→「始める」→「Sign-in method」→「Google」→ 有効にする → サポートメールを自分のアドレスにして「保存」。
-次に「設定」タブ →「承認済みドメイン」→「ドメインを追加」→ `sirorindo.github.io`
+### 守りの仕組み
+裏では Firebase の「匿名ログイン」（名前も何も聞かない自動ログイン）を使い、データベースの「ルール」（`database.rules.json`）で、部屋の中の形・大きさ・数を制限しています。コードを知らなくても書き込みはできるため、安全策は弱めです（無料枠のSparkなので、使いすぎても課金はされず、止まるだけ）。
 
-### STEP 3 データベースをつくる
-「構築」→「Realtime Database」→「データベースを作成」→ ロケーション **シンガポール（asia-southeast1）** → **ロックモード**で開始。
-
-### STEP 4 本人だけが使えるルールを入れる
-Realtime Database の「ルール」タブに下を貼って「公開」（`あなたのGmail` は自分のGoogleのメールアドレスに書き換える）:
-```json
-{
-  "rules": {
-    "swordShake": {
-      ".read":  "auth != null && auth.token.email_verified === true && auth.token.email === 'あなたのGmail@gmail.com'",
-      ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'あなたのGmail@gmail.com'"
-    }
-  }
-}
-```
-これで、本人以外は読み書きできません（ページのコードが公開されていても安全）。
-
-### STEP 5 設定を Claude に貼る
-プロジェクトの設定（歯車）→「全般」→「マイアプリ」→ ウェブ（`</>`）→ ニックネーム `sword` →「アプリを登録」（Firebase Hosting はチェックしない）。
-出てきた `firebaseConfig = { ... }` の中身（`apiKey` `authDomain` `databaseURL` `projectId` `appId`）を **チャットに貼る** → Claude が `firebase/firebase-config.js` に入れます。
-（この設定は鍵ではなく「住所」なので、貼っても大丈夫です。）
-
-### STEP 6 遊ぶ（公開後）
-- PCのブラウザ: `https://sirorindo.github.io/open/sword-shake/firebase/viewer.html`
-- iPhoneのSafari: `https://sirorindo.github.io/open/sword-shake/firebase/phone.html`
-どちらも最初に「Googleでログイン」（同じアカウント）。iPhone は ログイン →「はじめる」→ 許可。
+### Firebase側の設定（済み・参考）
+- プロジェクトは無料のSpark。Authentication で「匿名」と「Google」を有効、承認済みドメインに `sirorindo.github.io`。
+- Realtime Database（シンガポール）に `database.rules.json` のルールを設定。`あなたのGmail` の部分は、管理者本人のメールに置き換えて使う。
+- 設定値は `firebase-config.js`（公開されて問題ない「住所」）。
 
 ---
 

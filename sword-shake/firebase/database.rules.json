@@ -1,0 +1,43 @@
+{
+  "rules": {
+    "swordShake": {
+      ".read": "auth != null && auth.token.email_verified === true && auth.token.email === 'あなたのGmail@gmail.com'",
+      ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'あなたのGmail@gmail.com'",
+      "rooms": {
+        "$room": {
+          ".read": "auth != null && $room.matches(/^[a-z0-9]{6}$/)",
+          ".write": "auth != null && $room.matches(/^[a-z0-9]{6}$/)",
+          "$type": {
+            ".validate": "($type == 'q' || $type == 'ping' || $type == 'pong' || $type == 'cal') && newData.hasChild('from')",
+            "from": {
+              ".validate": "newData.isString() && newData.val().length < 10"
+            },
+            "type": {
+              ".validate": "newData.isString() && newData.val().length < 10"
+            },
+            "q": {
+              "$i": {
+                ".validate": "($i == '0' || $i == '1' || $i == '2' || $i == '3') && newData.isNumber() && newData.val() >= -1.01 && newData.val() <= 1.01"
+              }
+            },
+            "seq": {
+              ".validate": "newData.isNumber()"
+            },
+            "t": {
+              ".validate": "newData.isNumber()"
+            },
+            "id": {
+              ".validate": "newData.isNumber()"
+            },
+            "n": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    }
+  }
+}
