@@ -4,6 +4,7 @@ import { createScene } from './sword-scene.js';
 import { yawOffsetFor } from './orientation.js';
 import { createEffects } from './effects.js';
 import { createGame } from './game.js';
+import { createDuel } from './duel.js';
 
 export async function startViewer({ connect, title }) {
   const $ = (id) => document.getElementById(id);
@@ -19,7 +20,7 @@ export async function startViewer({ connect, title }) {
       fx: createEffects(scene.scene, swordObj.sword, labelEl, params), lastCalN: -1, first: true, haveData: false };
     P.apply = () => { P.out.copy(P.yaw).multiply(P.rawQ); P.sw.setTarget(P.out); };
     P.calibrate = () => { P.yaw.copy(yawOffsetFor(P.rawQ)); P.apply(); };
-    P.fx.onSlash = (e) => game.slash(e);
+    P.fx.onSlash = (e) => (duel.state === 'play' ? duel.slash(e) : game.slash(e));
     players[id] = P;
     return P;
   }
@@ -27,6 +28,15 @@ export async function startViewer({ connect, title }) {
     hud: $('gamehud'), hearts: $('g-hearts'), stage: $('g-stage'), score: $('g-score'), gauge: $('g-gauge'), gaugeWrap: $('g-gaugewrap'),
     msg: $('g-msg'), panel: $('g-panel'), panelText: $('g-paneltext'), flash: $('g-flash'),
   });
+  // (duel は下で作る)
+  const gameUi = {
+    hud: $('gamehud'), hearts: $('g-hearts'), stage: $('g-stage'), score: $('g-score'), gauge: $('g-gauge'), gaugeWrap: $('g-gaugewrap'),
+    msg: $('g-msg'), panel: $('g-panel'), panelText: $('g-paneltext'), flash: $('g-flash'),
+  };
+  const duel = createDuel(scene.scene, gameUi, () => Object.values(players).map((P) => ({ sword: P.sw.sword, fx: P.fx })));
+  let mode = params.has('duel') ? 'duel' : 'game';       // いま遊んでいるモード
+  const cur = () => (mode === 'duel' ? duel : game);
+  const startMode = (m) => { game.stop(); duel.stop(); mode = m; cur().start(); };
   const P1 = makePlayer('1', { sword: scene.sword, setTarget: (q) => scene.setTarget(q) }, $('skill'));
   function ensureP2() {
     if (players['2']) return players['2'];
@@ -35,12 +45,19 @@ export async function startViewer({ connect, title }) {
     return makePlayer('2', so, $('skill'));
   }
   if (params.get('players') === '2') ensureP2();
-  $('gameBtn').onclick = () => game.toggle();
-  $('g-again').onclick = () => game.start();
-  $('g-quit').onclick = () => game.stop();
-  addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); game.state === 'play' ? 0 : game.start(); } });
-  if (params.has('game')) game.start();
-  if (params.has('debug')) { window.__game = game; window.__players = players; }
+  $('gameBtn').onclick = () => (game.state === 'off' ? startMode('game') : game.stop());
+  $('duelBtn').onclick = () => (duel.state === 'off' ? startMode('duel') : duel.stop());
+  $('g-again').onclick = () => startMode(mode);
+  $('g-quit').onclick = () => { game.stop(); duel.stop(); };
+  addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); if (cur().state !== 'play') startMode(mode); }
+    if (e.key === 'd' || e.key === 'D') { if (duel.state === 'off') startMode('duel'); }
+    if (e.key === 'b' || e.key === 'B') duel.setKeyBlock(true);      // なりすまし: Bをおしている間「うけ」
+  });
+  addEventListener('keyup', (e) => { if (e.key === 'b' || e.key === 'B') duel.setKeyBlock(false); });
+  if (params.has('game')) startMode('game');
+  if (params.has('duel')) startMode('duel');
+  if (params.has('debug')) { window.__game = game; window.__duel = duel; window.__players = players; }
   // なりすましモード: マウスを剣のかわりにする（1人目の剣。iPhoneがなくても技を試せる）
   let mouse = params.has('mouse'), mx = 0, my = 0;
   const setMouse = (on) => { mouse = on; $('mouseBtn').textContent = on ? 'マウスで振る: オン' : 'マウスで振る: オフ'; };
@@ -88,7 +105,7 @@ export async function startViewer({ connect, title }) {
       scene.setTarget(mQ);
     }
     for (const P of Object.values(players)) P.fx.update(dt);
-    game.update(dt);
+    game.update(dt); duel.update(dt);
     const fx = P1.fx;
     $('speed').textContent = `剣の速さ ${fx.omega.toFixed(1)}（最高 ${fx.peak.toFixed(1)}）  技のしきい値 ${fx.thresholds.join(' / ')}` + (players['2'] ? `  ／ 2人目 ${players['2'].fx.omega.toFixed(1)}` : '');
     if (params.has('demo') && !haveData && !mouse) {      // つなぐ前の見本のうごき
