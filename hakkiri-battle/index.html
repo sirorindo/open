@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>はっきり呪文バトル</title>
+<style>
+:root{color-scheme:dark;--bg:#14122b;--panel:#211d45;--line:#3a3470;--fg:#f1eeff;--muted:#a9a3d6;--good:#7be495;--bad:#ff5d7a;--warn:#ffd23d;--fire:#ff6a3d}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.4 -apple-system,"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.wrap{max-width:820px;margin:0 auto;display:grid;gap:10px}
+h1{font-size:1.4rem;margin:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.muted{color:var(--muted);font-size:.85rem}
+button,select{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:46px;cursor:pointer;touch-action:manipulation}
+button.big{font-weight:700;font-size:1.1rem}button.main{background:var(--fire);border-color:var(--fire);color:#1a0d08}
+select{background:#0e0c20;border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bar{height:12px;background:#0e0c20;border:1px solid var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;transition:width .2s}
+#hpBar i{background:var(--good)}#bossHp i{background:var(--bad)}
+.hud{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#boss{text-align:center;border:2px solid var(--line);border-radius:12px;padding:6px 10px;min-height:92px;background:#1c1840}
+#boss.warn{border-color:var(--bad);background:#4a1830;animation:blink .25s infinite alternate}
+@keyframes blink{to{background:#7a2040}}
+#boss .face{font-size:2.4rem;line-height:1}
+#bossWord{font-weight:700;font-size:clamp(.95rem,3.2vw,1.35rem);overflow-wrap:anywhere}
+#field{position:relative;height:min(60vh,560px);min-height:340px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:linear-gradient(#2b2562,#18153a)}
+.lane{position:absolute;top:0;bottom:0;width:20%;border-left:1px dashed #ffffff22}
+.lane:first-child{border-left:none}
+#goal{position:absolute;left:0;right:0;bottom:0;height:10px;background:#ff5d7a55}
+.en{position:absolute;width:20%;padding:2px 3px;text-align:center;cursor:pointer;touch-action:manipulation}
+.en .mon{position:relative;margin:0 auto;width:46px;height:40px;border-radius:10px 10px 8px 8px}
+.en .mon::before,.en .mon::after{content:"";position:absolute;top:12px;width:9px;height:11px;background:#fff;border-radius:2px}
+.en .mon::before{left:9px}.en .mon::after{right:9px}
+.en.strong .mon{width:62px;height:54px;border:3px solid var(--warn);box-shadow:0 0 12px #ffd23d88}
+.en.strong .mon::before,.en.strong .mon::after{top:17px}
+.en.aggr .mon{animation:pulse .6s infinite alternate;box-shadow:0 0 0 3px #ff5d7a,0 0 14px #ff5d7a}
+@keyframes pulse{to{transform:scale(1.12)}}
+.en .cd{font-size:.8rem;color:var(--bad);font-weight:700;min-height:1.1em}
+.en .pic{font-size:1.5rem;line-height:1;margin-top:4px}
+.en .w{font-weight:700;overflow-wrap:anywhere;line-height:1.25;background:#0e0c20cc;border-radius:6px;padding:2px 4px;margin-top:2px}
+.en .say{font-size:.8rem;padding:2px 8px;min-height:30px;margin-top:2px}
+.en.die{transition:opacity .3s,transform .3s;opacity:0;transform:scale(1.4)}
+#msg{position:absolute;left:0;right:0;top:8px;text-align:center;font-weight:700;font-size:1.1rem;pointer-events:none;text-shadow:0 2px 0 #0008}
+#flash{position:absolute;inset:0;pointer-events:none;background:#ff5d7a;opacity:0;transition:opacity .25s}
+#overlay{position:absolute;inset:0;z-index:10;display:grid;place-content:center;gap:12px;text-align:center;background:#14122bee;padding:16px}
+#overlay[hidden],[hidden]{display:none!important}
+#overlay h2{margin:0;font-size:1.8rem}
+.muted b{color:var(--fg)}
+</style></head><body><div class="wrap">
+
+<section id="scTitle" class="wrap">
+  <h1>はっきり呪文バトル</h1>
+  <p class="muted">敵の頭の上の言葉を、声ではっきり言うと攻撃！ 下まで来た敵にぶつかられると、体力が減ります。声が使えないときは、敵をタップしても攻撃できます。</p>
+  <div class="card">
+    <label>だれがあそぶ？<select id="who"></select></label>
+    <label>むずかしさ<select id="diff"><option value="easy">★ やさしい（小さい子向け：短い言葉。絵つき）</option><option value="hard">★★ むずかしい（大きい子向け：早口ことば）</option></select></label>
+  </div>
+  <button id="start" class="big main" type="button">はじめる</button>
+  <p class="muted" id="envNote"></p>
+  <div class="card muted" id="recBox"></div>
+</section>
+
+<section id="scPlay" class="wrap" hidden>
+  <div class="hud"><div class="muted">ボスまで あと <b id="toBoss">0</b> 体　／　たおした <b id="kills">0</b></div>
+    <div><button id="pause" type="button">⏸ とめる</button> <button id="quit" type="button">おわる</button></div></div>
+  <div id="boss" hidden><div class="face">👹</div><div class="bar" id="bossHp"><i style="width:100%"></i></div>
+    <div id="bossWord"></div><div class="muted" id="bossInfo"></div></div>
+  <div id="field">
+    <div class="lane" style="left:0"></div><div class="lane" style="left:20%"></div><div class="lane" style="left:40%"></div><div class="lane" style="left:60%"></div><div class="lane" style="left:80%"></div>
+    <div id="goal"></div><div id="msg"></div><div id="flash"></div>
+    <div id="overlay" hidden><h2 id="ovT"></h2><p id="ovP"></p><button id="retry" class="big main" type="button">もう一度（同じむずかしさ）</button><button id="toTitle" type="button">さいしょにもどる</button></div>
+  </div>
+  <div class="card"><div class="hud"><span>🧙 じぶんの体力 <b id="hpN"></b></span><span class="muted">聞こえた声：<b id="heard">（まだ）</b></span></div>
+    <div class="bar" id="hpBar"><i style="width:100%"></i></div></div>
+  <button id="micBtn" type="button" hidden>🎤 声をもう一度ひらく</button>
+  <p class="muted" id="micNote"></p>
+</section>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  /* ===== 文字の照合（おうち版と同じ考え方） ===== */
+  function norm(s) { return String(s).toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }).replace(/[ーっ\s、。,.!！?？・「」]/g, ""); }
+  function lev(a, b) { var p = [], i, j, c; for (j = 0; j <= b.length; j++) p[j] = j; for (i = 1; i <= a.length; i++) { var prev = p[0]; p[0] = i; for (j = 1; j <= b.length; j++) { c = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = c; } } return p[b.length]; }
+  function spellsOf(it) { return [it.reading, it.label].concat(it.spell || []).map(norm).filter(function (s) { return s; }); }
+  function matches(it, alts, mode) {
+    var sp = spellsOf(it), i, j, list = mode === "hard" ? alts.slice(0, 1) : alts.slice(0, 3);
+    for (i = 0; i < list.length; i++) {
+      var t = norm(list[i]); if (!t) continue;
+      for (j = 0; j < sp.length; j++) { if (mode === "easy" ? (sp[j].length <= 1 ? t === sp[j] : t.indexOf(sp[j]) >= 0) : t === sp[j]) return true; }
+      if (mode !== "hard") for (j = 0; j < sp.length; j++) if (sp[j].length >= 6 && 1 - lev(sp[j], t) / Math.max(sp[j].length, t.length) >= 0.8) return true;
+      if (mode === "normal") for (j = 0; j < sp.length; j++) if (sp[j].length > 1 && t.indexOf(sp[j]) >= 0 && t.length <= sp[j].length + 2) return true;
+    }
+    return false;
+  }
+  function len(it) { return String(it.reading).replace(/\s/g, "").length; }
+
+  /* ===== お題：おうち版の保存データを読む（なければ内蔵の少数） ===== */
+  var HOME_KEY = "hakkiri-jumon-home-v1", REC_KEY = "hakkiri-battle-v1";
+  var home = null; try { var r0 = localStorage.getItem(HOME_KEY); if (r0) home = JSON.parse(r0); } catch (e) {}
+  function mini() {
+    var a = [], n = 0;
+    function add(level, reading, label, pic, spell) { a.push({ id: "m" + (n++), level: level, reading: reading, label: label || "", pic: pic || "", spell: spell || [] }); }
+    add(1, "ファイア", "", "🔥", ["ふぁいや", "炎", "火"]); add(1, "ウォーター", "", "💧", ["みず", "水"]); add(1, "サンダー", "", "⚡", ["雷"]);
+    add(2, "ちゃいろ", "茶色", "🟤"); add(2, "ちょうちょ", "蝶々", "🦋"); add(2, "きゅうり", "", "🥒"); add(2, "きゃべつ", "", "🥬"); add(2, "ごりら", "", "🦍"); add(2, "らっぱ", "", "📯");
+    add(2, "きゅうきゅうしゃ", "救急車", "🚑"); add(2, "しょうぼうしゃ", "消防車", "🚒"); add(2, "きょうりゅう", "恐竜", "🦖");
+    add(3, "なまむぎ なまごめ なまたまご", "生麦生米生卵"); add(3, "ろうにゃく なんにょ", "老若男女"); add(3, "とうきょう とっきょ きょかきょく", "東京特許許可局"); add(3, "すもももももももものうち", "李も桃も桃のうち");
+    add(3, "まじゅつし しゅじゅつ ちゅう", "魔術師手術中"); add(3, "あかまきがみ あおまきがみ きまきがみ", "赤巻紙青巻紙黄巻紙"); add(3, "となりの きゃくは よくかきくう きゃくだ", "隣の客はよく柿食う客だ");
+    add(3, "ぼうずが びょうぶに じょうずに ぼうずの えをかいた", "坊主が屏風に上手に坊主の絵を描いた"); add(3, "かえる ぴょこぴょこ みぴょこぴょこ あわせて ぴょこぴょこ むぴょこぴょこ", "");
+    add(3, "となりの たけがきに たけたてかけたのは たけたてかけたかったから たけたてかけた", "隣の竹垣に竹立てかけたのは竹立てかけたかったから竹立てかけた");
+    add(3, "うたうたいが きて うたうたえと いうが うたうたいくらい うたうたえれば うたうたうが うたうたいくらい うたうたえぬから うたうたわぬ", "歌唄いが来て歌唄えというが歌唄いくらい歌唄えれば歌唄うが歌唄いくらい歌唄えぬから歌唄わぬ");
+    return a;
+  }
+  var REP = (home && Array.isArray(home.rep) && home.rep.length) ? home.rep.filter(function (x) { return x && x.reading; }) : mini();
+  var STRICT = (home && home.strict) || "normal";
+  function lv(levels) { return REP.filter(function (x) { return levels.indexOf(+x.level) >= 0; }); }
+  /* むずかしさごとの言葉の溜まり。足りなければ全体で補う */
+  function pools(diff) {
+    var P;
+    if (diff === "easy") { var e = lv([1, 2]); P = { z: e.filter(function (x) { return len(x) <= 5; }), s: e.filter(function (x) { return len(x) >= 6; }), b: lv([2, 3]).filter(function (x) { return len(x) >= 6 && len(x) <= 16; }) }; }
+    else { var h = lv([3]); P = { z: h.filter(function (x) { return len(x) < 20; }), s: h.filter(function (x) { return len(x) >= 20; }), b: h.filter(function (x) { return len(x) >= 20; }) }; }
+    ["z", "s", "b"].forEach(function (k) { if (!P[k].length) P[k] = (diff === "easy" ? lv([1, 2, 3]) : (lv([3]).length ? lv([3]) : REP)).slice(); });
+    return P;
+  }
+
+  /* ===== 数値（仕様書のとおり） ===== */
+  var CFG = {
+    easy: { hp: 120, speed: 1 / 30, touchZ: 8, touchS: 16, interval: 8, max: 3, aggrT: 20, aggrD: 8, bossAt: 6, bossHp: 40, bossEvery: 14, bossD: 8 },
+    hard: { hp: 100, speed: 1 / 16, touchZ: 10, touchS: 20, interval: 5, max: 4, aggrT: 14, aggrD: 12, bossAt: 8, bossHp: 100, bossEvery: 10, bossD: 15 }
+  };
+  var COLORS = ["#58c46a", "#ff7a45", "#4aa8ff"];
+
+  /* ===== 記録 ===== */
+  var rec = { wins: 0, losses: 0, voice: 0, manual: 0 };
+  try { var rr = localStorage.getItem(REC_KEY); if (rr) rec = Object.assign(rec, JSON.parse(rr)); } catch (e) {}
+  function saveRec() { try { localStorage.setItem(REC_KEY, JSON.stringify(rec)); } catch (e) {} }
+  function drawRec() { $("recBox").textContent = "きろく：勝ち " + rec.wins + " ／ 負け " + rec.losses + " ／ 声で当てた " + rec.voice + " 回 ／ タップで当てた " + rec.manual + " 回（この端末のブラウザだけに保存）"; }
+
+  /* ===== 声 ===== */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var recg = null, want = false, startedAt = 0, quick = 0, listening = false, graceUntil = 0, used = {}, speaking = false, spkId = 0, ignoreUntil = 0;
+  function micNote(t) { $("micNote").textContent = t; }
+  function refreshMic() {
+    var playing = !$("scPlay").hidden;
+    var grace = want && !listening && Date.now() < graceUntil;
+    $("micBtn").hidden = !(SR && playing && !listening) || grace;
+    if (playing) micNote(!SR ? "声の入力は使えません。敵をタップして攻撃してね。" : (listening ? "声を聞いています。敵の言葉をはっきり言ってね。" : (grace ? "マイクを準備しています…" : "声の聞き取りが止まっています。下の「🎤 声をもう一度ひらく」を押してね。")));
+  }
+  function makeRec() {
+    var r = new SR(); r.lang = "ja-JP"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
+    r.onstart = function () { startedAt = Date.now(); listening = true; used = {}; refreshMic(); };
+    r.onerror = function (e) { if (e.error === "not-allowed" || e.error === "service-not-allowed") { want = false; micNote("マイクが許可されていません。敵をタップして遊べます。"); } };
+    r.onresult = function (e) {
+      for (var i = e.resultIndex; i < e.results.length; i++) {
+        var res = e.results[i], alts = []; for (var k = 0; k < res.length; k++) alts.push(res[k].transcript);
+        onHeard(alts, res.isFinal, i);
+      }
+    };
+    r.onend = function () {
+      listening = false; refreshMic();
+      var sec = (Date.now() - startedAt) / 1000; quick = sec < 1 ? quick + 1 : 0;
+      if (want && quick >= 4) want = false;
+      if (want) setTimeout(function () { if (!want) return; try { r.start(); } catch (e) { want = false; refreshMic(); } }, 250); else refreshMic();
+    };
+    return r;
+  }
+  function micStart() { if (!SR) return; want = true; quick = 0; graceUntil = Date.now() + 3000; setTimeout(refreshMic, 3100); recg = makeRec(); try { recg.start(); } catch (e) { want = false; } }
+  function micStop() { want = false; try { recg && recg.stop(); } catch (e) {} }
+  function speak(text) {
+    try {
+      if (!window.speechSynthesis) return;
+      speechSynthesis.cancel(); var my = ++spkId, u = new SpeechSynthesisUtterance(text); u.lang = "ja-JP"; u.rate = .8; speaking = true;
+      var rel = function () { if (my !== spkId || !speaking) return; speaking = false; ignoreUntil = Date.now() + 500; };
+      u.onend = u.onerror = function () { setTimeout(rel, 300); }; setTimeout(rel, 1500 + text.length * 450); speechSynthesis.speak(u);
+    } catch (e) { speaking = false; }
+  }
+
+  /* ===== ゲーム ===== */
+  var G = null, uid = 0;
+  function activeWords() { var a = []; G.en.forEach(function (e) { a.push(norm(e.it.reading)); }); if (G.boss) a.push(norm(G.boss.it.reading)); return a; }
+  function pick(list) {
+    var taken = activeWords(), ok = list.filter(function (x) { return taken.indexOf(norm(x.reading)) < 0; });
+    var src = ok.length ? ok : list; return src[Math.floor(Math.random() * src.length)];
+  }
+  function say(t, c) { var m = $("msg"); m.textContent = t; m.style.color = c || "var(--fg)"; clearTimeout(say.t); say.t = setTimeout(function () { m.textContent = ""; }, 1300); }
+  function flash() { var f = $("flash"); f.style.opacity = .5; setTimeout(function () { f.style.opacity = 0; }, 180); }
+  function hpDraw() { $("hpBar").firstElementChild.style.width = Math.max(0, G.hp / G.cfg.hp * 100) + "%"; $("hpN").textContent = Math.max(0, Math.round(G.hp)); }
+  function hurt(d, why) { G.hp -= d; hpDraw(); flash(); say(why, "var(--bad)"); if (G.hp <= 0) end(false); }
+
+  function spawn() {
+    var c = G.cfg, strongOn = G.en.some(function (e) { return e.kind === "s"; });
+    var kind = "z"; if (!strongOn && G.spawned >= 2 && Math.random() < .25) kind = "s";
+    var aggr = kind === "z" && G.spawned >= 2 && Math.random() < .2;
+    var occ = {}; G.en.forEach(function (e) { if (e.y < .25) occ[e.lane] = 1; });
+    var lanes = [0, 1, 2, 3, 4].filter(function (l) { return !occ[l]; }); if (!lanes.length) return;
+    var lane = lanes[Math.floor(Math.random() * lanes.length)], it = pick(G.pool[kind]);
+    var node = el("div", "en" + (kind === "s" ? " strong" : "") + (aggr ? " aggr" : ""));
+    var cd = el("div", "cd", ""), mon = el("div", "mon"); mon.style.background = COLORS[Math.floor(Math.random() * 3)];
+    var w = el("div", "w", it.reading); w.style.fontSize = (len(it) > 14 ? 12 : (len(it) > 6 ? 15 : 19)) + "px";
+    node.appendChild(cd); node.appendChild(mon);
+    if (G.diff === "easy" && it.pic) node.appendChild(el("div", "pic", it.pic));
+    node.appendChild(w);
+    var e = { id: ++uid, kind: kind, aggr: aggr, it: it, lane: lane, y: 0, node: node, wEl: w, cdEl: cd, atk: aggr ? c.aggrT : 0, dead: false };
+    if (G.diff === "easy") { var b = el("button", "say", "🔊"); b.type = "button"; b.addEventListener("click", function (ev) { ev.stopPropagation(); speak(e.it.reading); }); node.appendChild(b); }
+    node.style.left = lane * 20 + "%";
+    node.addEventListener("click", function () { attackEnemy(e, "manual"); });
+    $("field").appendChild(node); G.en.push(e); G.spawned++;
+  }
+  function killEnemy(e, byPlayer) {
+    e.dead = true; e.node.classList.add("die");
+    if (byPlayer) { G.kills++; $("kills").textContent = G.kills; }
+    setTimeout(function () { if (e.node.parentNode) e.node.parentNode.removeChild(e.node); }, 320);
+    G.en = G.en.filter(function (x) { return x !== e; });
+    updateBossInfo();
+    if (byPlayer && !G.boss && !G.over && G.kills >= G.cfg.bossAt) startBoss();
+  }
+  function updateBossInfo() { $("toBoss").textContent = G.boss ? 0 : Math.max(0, G.cfg.bossAt - G.kills); }
+  function startBoss() {
+    var c = G.cfg; G.boss = { it: pick(G.pool.b), hp: c.bossHp, t: c.bossEvery, warned: false };
+    $("boss").hidden = false; $("bossWord").textContent = G.boss.it.reading; bossDraw(); updateBossInfo(); say("ボスがあらわれた！", "var(--warn)");
+  }
+  function bossDraw() { $("bossHp").firstElementChild.style.width = Math.max(0, G.boss.hp / G.cfg.bossHp * 100) + "%"; $("bossInfo").textContent = "言うと " + len(G.boss.it) + " ダメージ"; }
+
+  /* 攻撃：how = "voice" | "manual" */
+  function attackEnemy(e, how) {
+    if (!G || G.paused || G.over || e.dead) return;
+    count(how); killEnemy(e, true); say("こうげき！", "var(--good)");
+  }
+  function attackBoss(how) {
+    if (!G || G.paused || G.over || !G.boss) return;
+    count(how); var d = len(G.boss.it); G.boss.hp -= d; say(d + " ダメージ！", "var(--good)");
+    if (G.boss.hp <= 0) { G.boss.hp = 0; bossDraw(); end(true); return; }
+    G.boss.it = pick(G.pool.b); $("bossWord").textContent = G.boss.it.reading; bossDraw();
+  }
+  function count(how) { if (how === "voice") rec.voice++; else rec.manual++; saveRec(); }
+  $("boss").addEventListener("click", function () { attackBoss("manual"); });
+
+  function onHeard(alts, isFinal, idx) {
+    if (!G || G.over || G.paused || speaking || Date.now() < ignoreUntil || used[idx]) return;
+    $("heard").textContent = alts[0];
+    if (STRICT === "hard" && !isFinal) return;
+    var cand = G.en.slice().sort(function (a, b) { return b.y - a.y; }), i;
+    var use = (STRICT === "hard" || !isFinal) ? alts.slice(0, 1) : alts;
+    for (i = 0; i < cand.length; i++) if (matches(cand[i].it, use, STRICT)) { used[idx] = true; attackEnemy(cand[i], "voice"); return; }
+    if (G.boss && matches(G.boss.it, use, STRICT)) { used[idx] = true; attackBoss("voice"); }
+  }
+
+  var last = 0;
+  function loop(ts) {
+    var dt = Math.min(.1, (ts - last) / 1000 || 0); last = ts;
+    if (G && !G.over && !G.paused) step(dt);
+    if (G) draw();
+    requestAnimationFrame(loop);
+  }
+  function step(dt) {
+    var c = G.cfg; G.t += dt;
+    G.spawnT -= dt; if (G.spawnT <= 0 && G.en.length < c.max) { spawn(); G.spawnT = c.interval * (G.boss ? 2 : 1); }
+    G.en.slice().every(function (e) {
+      if (G.over) return false;
+      e.y += c.speed * (e.kind === "s" ? .7 : 1) * dt;
+      if (e.aggr) { e.atk -= dt; if (e.atk <= 0) { e.atk = c.aggrT; hurt(c.aggrD, e.it.reading.slice(0, 4) + "…の攻撃！"); } }
+      if (e.y >= 1) { killEnemy(e, false); hurt(e.kind === "s" ? c.touchS : c.touchZ, "ぶつかられた！"); }
+      return true;
+    });
+    if (G.boss && !G.over) {
+      G.boss.t -= dt;
+      var warn = G.boss.t <= 1.5; if (warn !== G.boss.warned) { G.boss.warned = warn; $("boss").className = warn ? "warn" : ""; }
+      if (G.boss.t <= 0) { G.boss.t = c.bossEvery; G.boss.warned = false; $("boss").className = ""; hurt(c.bossD, "ボスの攻撃！"); }
+    }
+  }
+  function draw() {
+    var H = $("field").clientHeight;
+    G.en.forEach(function (e) {
+      var h = e.node.offsetHeight; e.node.style.top = Math.max(0, e.y * (H - h)) + "px";
+      e.cdEl.textContent = e.aggr ? "⏳ " + Math.max(0, Math.ceil(e.atk)) : "";
+    });
+  }
+  function end(win) {
+    if (G.over) return; G.over = true; if (win) rec.wins++; else rec.losses++; saveRec(); drawRec();
+    $("ovT").textContent = win ? "かった！" : "やられた…"; $("ovP").textContent = win ? "ボスをたおした！ たおしたざこ：" + G.kills + " 体" : "ボスまで あと " + Math.max(0, G.cfg.bossAt - G.kills) + " 体だった。もう一度やってみよう";
+    $("overlay").hidden = false;
+  }
+
+  function begin() {
+    var diff = $("diff").value; cleanup();
+    G = { diff: diff, cfg: CFG[diff], pool: pools(diff), hp: CFG[diff].hp, en: [], boss: null, kills: 0, spawned: 0, spawnT: 1, t: 0, over: false, paused: false };
+    $("kills").textContent = 0; $("boss").hidden = true; $("boss").className = ""; $("overlay").hidden = true; $("heard").textContent = "（まだ）"; $("pause").textContent = "⏸ とめる";
+    hpDraw(); updateBossInfo(); used = {}; show("scPlay"); refreshMic(); say("敵の言葉を言って、こうげき！");
+  }
+  function cleanup() { var f = $("field"); Array.prototype.slice.call(f.querySelectorAll(".en")).forEach(function (n) { f.removeChild(n); }); G = null; }
+  function show(id) { ["scTitle", "scPlay"].forEach(function (s) { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
+
+  /* ===== はじめの画面 ===== */
+  (function () {
+    var s = $("who"), names = (home && home.players ? home.players : []).map(function (p) { return p && p.name ? String(p.name).trim() : ""; }).filter(Boolean);
+    if (!names.length) names = ["プレイヤー"]; names.forEach(function (n) { var o = el("option", "", n); o.value = n; s.appendChild(o); });
+    $("envNote").textContent = SR ? "声の入力：使えます。はじめるを押すとマイクの許可を聞かれます。" : "このブラウザでは声の入力が使えません。敵をタップして遊べます。";
+    drawRec();
+  })();
+  $("start").addEventListener("click", function () { begin(); if (SR) micStart(); });
+  $("retry").addEventListener("click", begin);
+  $("toTitle").addEventListener("click", function () { micStop(); cleanup(); show("scTitle"); });
+  $("quit").addEventListener("click", function () { micStop(); cleanup(); show("scTitle"); drawRec(); });
+  $("pause").addEventListener("click", function () { if (!G || G.over) return; G.paused = !G.paused; $("pause").textContent = G.paused ? "▶ つづける" : "⏸ とめる"; say(G.paused ? "ストップ中" : "さいかい！"); });
+  $("micBtn").addEventListener("click", function () { micStop(); setTimeout(function () { micStart(); refreshMic(); }, 150); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden && G && !G.over && !G.paused) { G.paused = true; $("pause").textContent = "▶ つづける"; } });
+
+  window.__battle = { matches: matches, pools: pools, CFG: CFG };
+  requestAnimationFrame(loop);
+})();
+</script></body></html>
