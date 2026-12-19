@@ -5,7 +5,7 @@ import * as THREE from '../lib/three.module.js';
 const LEVELS = [
   { name: 'ざんっ！', color: 0x66e0ff, size: 1.0, life: 0.35 },
   { name: 'はやい！！', color: 0xffe14d, size: 1.5, life: 0.45 },
-  { name: 'ひっさつ！！！', color: 0xff4df0, size: 2.3, life: 0.65 },
+  { name: 'すごい！！！', color: 0xff4df0, size: 2.3, life: 0.65 },
 ];
 
 export function createEffects(scene, sword, labelEl, params) {
@@ -64,7 +64,7 @@ export function createEffects(scene, sword, labelEl, params) {
       cooldown -= dt;
       if (cooldown <= 0) {
         const level = omega >= th[2] ? 2 : omega >= th[1] ? 1 : omega >= th[0] ? 0 : -1;
-        if (level >= 0 && haveTip) { spawn(level); cooldown = 0.45; if (api.onSlash) api.onSlash({ level, dir: d.clone(), omega }); }
+        if (level >= 0 && haveTip) { spawn(level); cooldown = 0.45; if (api.onSlash) api.onSlash({ level, dir: d.clone(), omega, x: tmp.x }); }
       }
       lastTip.copy(tipNow); haveTip = true;
       for (let i = slashes.length - 1; i >= 0; i--) {

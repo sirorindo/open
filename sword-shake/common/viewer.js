@@ -12,19 +12,36 @@ export async function startViewer({ connect, title }) {
   if (params.has('debug')) window.__sword = scene;
   if (params.has('smooth')) scene.setSmooth(Number(params.get('smooth')));
 
-  const fx = createEffects(scene.scene, scene.sword, $('skill'), params);
+  // プレイヤー(1人目=右の剣、2人目=左の剣)。2人目はiPhoneがつながったときだけ出る。
+  const players = {};
+  function makePlayer(id, swordObj, labelEl) {
+    const P = { id, sw: swordObj, rawQ: new THREE.Quaternion(), yaw: new THREE.Quaternion(), out: new THREE.Quaternion(),
+      fx: createEffects(scene.scene, swordObj.sword, labelEl, params), lastCalN: -1, first: true, haveData: false };
+    P.apply = () => { P.out.copy(P.yaw).multiply(P.rawQ); P.sw.setTarget(P.out); };
+    P.calibrate = () => { P.yaw.copy(yawOffsetFor(P.rawQ)); P.apply(); };
+    P.fx.onSlash = (e) => game.slash(e);
+    players[id] = P;
+    return P;
+  }
   const game = createGame(scene.scene, {
     hud: $('gamehud'), hearts: $('g-hearts'), stage: $('g-stage'), score: $('g-score'), gauge: $('g-gauge'), gaugeWrap: $('g-gaugewrap'),
     msg: $('g-msg'), panel: $('g-panel'), panelText: $('g-paneltext'), flash: $('g-flash'),
   });
-  fx.onSlash = (e) => game.slash(e);
+  const P1 = makePlayer('1', { sword: scene.sword, setTarget: (q) => scene.setTarget(q) }, $('skill'));
+  function ensureP2() {
+    if (players['2']) return players['2'];
+    const so = scene.addSword(-0.28, 0xbfd7ff, 0xd94a4a);
+    so.sword.visible = true;
+    return makePlayer('2', so, $('skill'));
+  }
+  if (params.get('players') === '2') ensureP2();
   $('gameBtn').onclick = () => game.toggle();
   $('g-again').onclick = () => game.start();
   $('g-quit').onclick = () => game.stop();
   addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); game.state === 'play' ? 0 : game.start(); } });
   if (params.has('game')) game.start();
-  if (params.has('debug')) window.__game = game;
-  // なりすましモード: マウスを剣のかわりにする（iPhoneがなくても技を試せる）
+  if (params.has('debug')) { window.__game = game; window.__players = players; }
+  // なりすましモード: マウスを剣のかわりにする（1人目の剣。iPhoneがなくても技を試せる）
   let mouse = params.has('mouse'), mx = 0, my = 0;
   const setMouse = (on) => { mouse = on; $('mouseBtn').textContent = on ? 'マウスで振る: オン' : 'マウスで振る: オフ'; };
   $('mouseBtn').onclick = () => setMouse(!mouse);
@@ -32,33 +49,32 @@ export async function startViewer({ connect, title }) {
   addEventListener('pointermove', (e) => { mx = (e.clientX / innerWidth) * 2 - 1; my = (e.clientY / innerHeight) * 2 - 1; });
   const mEuler = new THREE.Euler(), mQ = new THREE.Quaternion();
 
-  const rawQ = new THREE.Quaternion();
-  const yaw = new THREE.Quaternion();
-  const out = new THREE.Quaternion();
-  let haveData = false, lastRx = 0, rxCount = 0, rxRate = 0, lastCalN = -1, firstSample = true;
+  let haveData = false, lastRx = 0, rxCount = 0, rxRate = 0;
   let intervals = [], prevArrive = 0;
-
-  function applyQ() { out.copy(yaw).multiply(rawQ); scene.setTarget(out); }
-  function calibrate() { yaw.copy(yawOffsetFor(rawQ)); applyQ(); }
-  $('cal').onclick = calibrate;
-  addEventListener('keydown', (e) => { if (e.key === 'c' || e.key === 'C') calibrate(); });
+  $('cal').onclick = () => Object.values(players).forEach((P) => P.calibrate());
+  addEventListener('keydown', (e) => { if (e.key === 'c' || e.key === 'C') Object.values(players).forEach((P) => P.calibrate()); });
 
   const link = await connect({
     role: 'viewer',
     onStatus: (s) => { $('conn').textContent = s; },
     onMessage: (m) => {
+      const id = String(m.p || '1');
       if (m.type === 'q') {
-        if (mouse) return;
-        rawQ.set(m.q[0], m.q[1], m.q[2], m.q[3]);
-        if (firstSample) { firstSample = false; calibrate(); }
-        applyQ();
-        const now = performance.now();
-        if (prevArrive) { intervals.push(now - prevArrive); if (intervals.length > 120) intervals.shift(); }
-        prevArrive = now; lastRx = now; rxCount++; haveData = true;
+        const P = id === '2' ? ensureP2() : P1;
+        if (mouse && id === '1') return;
+        P.rawQ.set(m.q[0], m.q[1], m.q[2], m.q[3]);
+        if (P.first) { P.first = false; P.calibrate(); }
+        P.apply(); P.haveData = true;
+        if (id === '1') {
+          const now = performance.now();
+          if (prevArrive) { intervals.push(now - prevArrive); if (intervals.length > 120) intervals.shift(); }
+          prevArrive = now; lastRx = now; rxCount++; haveData = true;
+        }
       } else if (m.type === 'ping') {
-        link.send({ type: 'pong', id: m.id, t: m.t });
+        link.send({ type: 'pong', id: m.id, t: m.t, p: id });
       } else if (m.type === 'cal') {
-        if (m.n !== lastCalN) { lastCalN = m.n; calibrate(); }
+        const P = players[id];
+        if (P && m.n !== P.lastCalN) { P.lastCalN = m.n; P.calibrate(); }
       }
     },
   });
@@ -71,9 +87,10 @@ export async function startViewer({ connect, title }) {
       mQ.setFromEuler(mEuler);
       scene.setTarget(mQ);
     }
-    fx.update(dt);
+    for (const P of Object.values(players)) P.fx.update(dt);
     game.update(dt);
-    $('speed').textContent = `剣の速さ ${fx.omega.toFixed(1)}（最高 ${fx.peak.toFixed(1)}）  技のしきい値 ${fx.thresholds.join(' / ')}`;
+    const fx = P1.fx;
+    $('speed').textContent = `剣の速さ ${fx.omega.toFixed(1)}（最高 ${fx.peak.toFixed(1)}）  技のしきい値 ${fx.thresholds.join(' / ')}` + (players['2'] ? `  ／ 2人目 ${players['2'].fx.omega.toFixed(1)}` : '');
     if (params.has('demo') && !haveData && !mouse) {      // つなぐ前の見本のうごき
       const t = now / 1000;
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(t * 2) * 0.6, 0, Math.sin(t * 1.3) * 0.8));

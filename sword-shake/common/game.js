@@ -98,7 +98,7 @@ export function createGame(scene, ui) {
 
   // 斬撃 → 前にとぶ波
   const waveGeo = new THREE.RingGeometry(0.5, 0.6, 40, 1, 0, Math.PI * 0.9);
-  function slash({ level, dir }) {
+  function slash({ level, dir, x = 0.28 }) {
     if (state !== 'play') return;
     let lv = level;
     const ult = level >= 1 && gauge >= GAUGE_MAX;      // ゲージがたまった強い斬撃 = ひっさつ(ぜんたいこうげき)
@@ -112,7 +112,7 @@ export function createGame(scene, ui) {
     const dx = Math.max(-1, Math.min(1, (dir ? dir.x : 0))) * 0.5;
     const v = new THREE.Vector3(dx, 0, -1).normalize().multiplyScalar(13);
     const mesh = new THREE.Mesh(waveGeo, new THREE.MeshBasicMaterial({ color: [0x66e0ff, 0xffe14d, 0xff4df0][Math.min(lv, 2)], transparent: true, opacity: 0.9, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
-    mesh.position.set(0.28, 1.0, -1.3); mesh.scale.setScalar(spec.radius * 1.4); mesh.rotation.x = -Math.PI / 2 + 0.15; mesh.rotation.z = Math.PI / 2;
+    mesh.position.set(x, 1.0, -1.3); mesh.scale.setScalar(spec.radius * 1.4); mesh.rotation.x = -Math.PI / 2 + 0.15; mesh.rotation.z = Math.PI / 2;
     group.add(mesh);
     waves.push({ mesh, v, spec, age: 0, hit: new Set() });
   }

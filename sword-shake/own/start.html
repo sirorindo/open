@@ -36,7 +36,7 @@
 </div>
 <script type="module">
 import qrcode from '../lib/qrcode.mjs';
-function drawQR(el, text){ const q = qrcode(0,'M'); q.addData(text); q.make(); el.innerHTML = q.createSvgTag({cellSize:6,margin:4,scalable:true}); const svg=el.querySelector('svg'); svg.style.width='220px'; svg.style.height='220px'; svg.style.borderRadius='8px'; }
+function drawQR(el, text){ const q = qrcode(0,'M'); q.addData(text); q.make(); el.innerHTML = q.createSvgTag({cellSize:6,margin:4,scalable:true}); const svg=el.querySelector('svg'); svg.style.width='160px'; svg.style.height='160px'; svg.style.borderRadius='8px'; }
 (async()=>{
   const info = await (await fetch('/info')).json();
   const ip = (location.hostname==='localhost'||location.hostname==='127.0.0.1') ? (info.ips[0]||'(見つかりません)') : location.hostname;

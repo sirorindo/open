@@ -21,10 +21,12 @@
   <p class="small">部屋コード</p>
   <div class="code" id="code"></div>
   <a class="big" id="viewer" target="_blank" rel="noopener">① 画面を開く（PC・iPadなど）</a>
-  <a class="big sub" id="phone" target="_blank" rel="noopener">② iPhoneを開く</a>
-  <p class="small">iPhoneで開くには、②のリンクを自分に送る、または下のURLをコピーしてSafariで開きます。</p>
-  <div id="qr" style="text-align:center;margin:10px 0"></div>
-  <p class="small" style="text-align:center">↑ iPhoneのカメラで読むと、②が開きます</p>
+  <p class="small">iPhoneで開く（1台でも、2台で一緒でもOK）</p>
+  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+    <div style="text-align:center"><b>1人目</b><div id="qr1" style="margin:6px 0"></div><a class="big sub" id="phone1" target="_blank" rel="noopener" style="padding:8px 14px;font-size:15px">リンク</a></div>
+    <div style="text-align:center"><b>2人目（きょうりょく）</b><div id="qr2" style="margin:6px 0"></div><a class="big sub" id="phone2" target="_blank" rel="noopener" style="padding:8px 14px;font-size:15px">リンク</a></div>
+  </div>
+  <p class="small" style="text-align:center">↑ iPhoneのカメラで読むと開きます。2人目がつながると、画面に2本目の剣（左）が出ます。</p>
   <input class="url" id="phoneUrl" readonly onclick="this.select()">
   <p><button id="copy" class="sub">iPhone用URLをコピー</button> <button id="renew" class="sub">コードを作り直す</button></p>
   <p class="small">ログインは要りません。画面側とiPhone側が、同じ6文字のコードを使います。</p>
@@ -38,7 +40,7 @@
 </div>
 <script type="module">
 import qrcode from './lib/qrcode.mjs';
-function drawQR(el, text){ const q = qrcode(0,'M'); q.addData(text); q.make(); el.innerHTML = q.createSvgTag({cellSize:6,margin:4,scalable:true}); const svg=el.querySelector('svg'); svg.style.width='220px'; svg.style.height='220px'; svg.style.borderRadius='8px'; }
+function drawQR(el, text){ const q = qrcode(0,'M'); q.addData(text); q.make(); el.innerHTML = q.createSvgTag({cellSize:6,margin:4,scalable:true}); const svg=el.querySelector('svg'); svg.style.width='160px'; svg.style.height='160px'; svg.style.borderRadius='8px'; }
 const chars='abcdefghjkmnpqrstuvwxyz23456789';
 function randomCode(){const a=crypto.getRandomValues(new Uint8Array(6));return Array.from(a,v=>chars[v%chars.length]).join('');}
 function render(code){
@@ -46,9 +48,10 @@ function render(code){
   const p=new URL('firebase/phone.html',location.href); p.searchParams.set('room',code);
   document.getElementById('code').textContent=code;
   document.getElementById('viewer').href=v.href;
-  document.getElementById('phone').href=p.href;
-  document.getElementById('phoneUrl').value=p.href;
-  drawQR(document.getElementById('qr'), p.href);
+  const p2=new URL(p.href); p2.searchParams.set('p','2'); const p1=new URL(p.href); p1.searchParams.set('p','1');
+  document.getElementById('phone1').href=p1.href; document.getElementById('phone2').href=p2.href;
+  document.getElementById('phoneUrl').value=p1.href;
+  drawQR(document.getElementById('qr1'), p1.href); drawQR(document.getElementById('qr2'), p2.href);
   const u=new URL(location.href); u.searchParams.set('room',code); history.replaceState(null,'',u);
 }
 const re=/^[a-z0-9]{6}$/;

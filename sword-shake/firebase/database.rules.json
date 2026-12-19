@@ -8,7 +8,7 @@
           ".read": "auth != null && $room.matches(/^[a-z0-9]{6}$/)",
           ".write": "auth != null && $room.matches(/^[a-z0-9]{6}$/)",
           "$type": {
-            ".validate": "($type == 'q' || $type == 'ping' || $type == 'pong' || $type == 'cal') && newData.hasChild('from')",
+            ".validate": "$type.matches(/^(q|ping|pong|cal)[12]$/) && newData.hasChild('from')",
             "from": {
               ".validate": "newData.isString() && newData.val().length < 10"
             },
@@ -34,6 +34,9 @@
             },
             "$other": {
               ".validate": false
+            },
+            "p": {
+              ".validate": "newData.isString() && newData.val().length < 3"
             }
           }
         }

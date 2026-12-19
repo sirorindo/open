@@ -83,7 +83,7 @@ export function connect({ role, onMessage, onStatus }) {
       onStatus('つながった（Firebase・部屋 ' + code + '）');
       resolve({
         send(m) {
-          set(ref(db, base + '/' + m.type), { ...m, from: role })
+          set(ref(db, base + '/' + m.type + (m.p || '1')), { ...m, from: role })
             .catch((e) => onStatus('書き込みエラー: ' + e.message));
         },
       });
