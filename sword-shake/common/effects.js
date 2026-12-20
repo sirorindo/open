@@ -13,6 +13,9 @@ export function createEffects(scene, sword, labelEl, params) {
   const slashes = [];
   const prev = new THREE.Quaternion().copy(sword.quaternion);
   let omega = 0, peak = 0, cooldown = 0, lastTip = new THREE.Vector3(), haveTip = false;
+  let armed = true;                        // 1回振るごとに1回だけ技を出す（振りおわって速さが落ちるまで次は出さない）
+  const vel = new THREE.Vector3();         // 剣先の動きの向き（少しならして、1コマのぶれに引っぱられないようにする）
+  const instV = new THREE.Vector3();
   const tmp = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3(), x = new THREE.Vector3();
   const arcGeo = new THREE.RingGeometry(0.55, 0.62, 48, 1, 0, Math.PI * 0.9);
 
@@ -61,10 +64,19 @@ export function createEffects(scene, sword, labelEl, params) {
       sword.getWorldPosition(tmp);
       b.set(0, 1, 0).applyQuaternion(sword.quaternion);
       const tipNow = tmp.clone().addScaledVector(b, 0.88);
+      if (haveTip && dt > 0) { instV.copy(tipNow).sub(lastTip).divideScalar(dt); vel.lerp(instV, 1 - Math.exp(-dt * 30)); }
       cooldown -= dt;
-      if (cooldown <= 0) {
+      if (omega < th[0] * 0.55) armed = true;          // 速さが落ちたら、つぎの1振りを受けつける
+      if (cooldown <= 0 && armed) {
         const level = omega >= th[2] ? 2 : omega >= th[1] ? 1 : omega >= th[0] ? 0 : -1;
-        if (level >= 0 && haveTip) { spawn(level); cooldown = 0.45; if (api.onSlash) api.onSlash({ level, dir: d.clone(), omega, x: tmp.x }); }
+        if (level >= 0 && haveTip) {
+          d.copy(vel).normalize();                     // spawn() が使う向き
+          spawn(level); cooldown = 0.3; armed = false;
+          // 横ぎり/たてぎり: 剣先が左右に動いたなら「よこ」、上下・前後(ふりおろし)に動いたなら「たて」
+          const ax = Math.abs(vel.x), ay = Math.hypot(vel.y, vel.z);
+          const axis = ax > ay ? 'h' : 'v';
+          if (api.onSlash) api.onSlash({ level, dir: vel.clone().normalize(), omega, x: tmp.x, axis });
+        }
       }
       lastTip.copy(tipNow); haveTip = true;
       for (let i = slashes.length - 1; i >= 0; i--) {

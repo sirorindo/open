@@ -1,21 +1,20 @@
 // 1対1の決闘モード。
-//  ・てきの「弱点」がひかる。矢じるしの向きに斬ると大ダメージ（ちがう向きはカチンとはじかれて小ダメージ）
-//  ・てきが構えたら（赤くひかる）、剣を「横にねかせて」受ける。構えがとけるタイミングでぴったり受けると「はじき返し」で大ダメージ＋てきがよろける
+//  ・てきの「弱点」がひかる。「よこ斬り(↔)」か「たて斬り(↕)」かが出るので、同じ向きに斬ると大ダメージ（ちがうとカチンと小ダメージ）
+//  ・てきが構えたら（赤くひかる）、剣を「よこにねかせて」受ける（スマホをよこ向きにする）。
+//    構えの終わりぎわ（ゲージの緑のところ）で受けはじめると「はじき返し」で大ダメージ＋てきがよろける
 //  ・ずっと受けっぱなしだと、3回目でガードがくずれる（ダメージ）
 import * as THREE from '../lib/three.module.js';
 
 const DIRS = {
-  right: { arrow: '→', v: [1, 0], name: 'みぎ' },
-  left: { arrow: '←', v: [-1, 0], name: 'ひだり' },
-  down: { arrow: '↓', v: [0, -1], name: 'した' },
-  up: { arrow: '↑', v: [0, 1], name: 'うえ' },
+  h: { arrow: '↔', name: 'よこ', long: 'よこ斬り', v: [1, 0] },
+  v: { arrow: '↕', name: 'たて', long: 'たて斬り', v: [0, 1] },
 };
 const DIR_KEYS = Object.keys(DIRS);
 const ENEMY_NAMES = ['かげの騎士', 'あかい騎士', 'くろい騎士', 'こおりの騎士', 'ほのおの騎士', 'まおう騎士'];
 const ENEMY_COLORS = [0x6b7aa8, 0xc0504d, 0x333844, 0x5fb8e0, 0xe0773c, 0x9b59e0];
 
 const ENEMY_Z = -4.2;
-const PARRY_WINDOW = 0.5;   // 受けはじめてから、この秒数いないに当たると「はじき返し」
+const PARRY_WINDOW = 0.6;   // 受けはじめてから、この秒数いないに当たると「はじき返し」
 const GUARD_LIMIT = 2;      // ふつうのガードをつづけて受けられる回数
 
 function arrowTexture(char) {
@@ -31,17 +30,23 @@ export function createDuel(scene, ui, getSwords) {
   const group = new THREE.Group(); scene.add(group);
   let state = 'off', stage = 0, hearts = 5, score = 0, msgT = 0;
   let enemy = null;
-  let spotDir = 'right', stunT = 0, guards = 0;
+  let spotDir = 'h', stunT = 0, guards = 0;
   let blockSince = -1, now = 0, keyBlock = false;
   const best = () => Number(localStorage.getItem('sword-duel-best') || 0);
 
   const blockEl = document.createElement('div');
   blockEl.textContent = '🛡 受けている';
-  blockEl.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);padding:6px 16px;border-radius:20px;background:rgba(80,160,255,.8);color:#fff;font-weight:800;opacity:0;pointer-events:none;transition:opacity .08s';
+  blockEl.style.cssText = 'position:fixed;left:50%;bottom:232px;transform:translateX(-50%);padding:6px 16px;border-radius:20px;background:rgba(80,160,255,.8);color:#fff;font-weight:800;opacity:0;pointer-events:none;transition:opacity .08s';
   document.body.appendChild(blockEl);
   const guideEl = document.createElement('div');
-  guideEl.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);max-width:88vw;text-align:center;padding:10px 20px;border-radius:14px;background:rgba(10,16,32,.82);border:2px solid #ffe14d;color:#fff;font-size:22px;font-weight:800;line-height:1.5;pointer-events:none;display:none';
+  guideEl.id = 'duel-guide';
+  guideEl.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);max-width:88vw;text-align:center;padding:10px 20px;border-radius:14px;background:rgba(10,16,32,.82);border:2px solid #ffe14d;color:#fff;font-size:20px;font-weight:800;line-height:1.4;pointer-events:none;display:none';
   document.body.appendChild(guideEl);
+  const timingEl = document.createElement('div'); timingEl.id = 'duel-timing';
+  timingEl.style.cssText = 'position:fixed;left:50%;bottom:196px;transform:translateX(-50%);width:min(70vw,420px);height:22px;border-radius:11px;background:rgba(0,0,0,.6);border:2px solid #fff;overflow:hidden;display:none;pointer-events:none';
+  const timingZone = document.createElement('div'); timingZone.style.cssText = 'position:absolute;top:0;bottom:0;background:rgba(77,255,176,.55)';
+  const timingFill = document.createElement('div'); timingFill.style.cssText = 'position:absolute;left:0;top:0;bottom:0;background:rgba(255,80,80,.85);width:0';
+  timingEl.append(timingZone, timingFill); document.body.appendChild(timingEl);
   let tut = 0, tutHits = 0, sparks = [];
   const arrowTex = {}; for (const k of DIR_KEYS) arrowTex[k] = arrowTexture(DIRS[k].arrow);
 
@@ -88,9 +93,9 @@ export function createDuel(scene, ui, getSwords) {
 
     g.position.set(0, 0, ENEMY_Z);
     group.add(g);
-    const maxHp = 10 + 4 * (n - 1);
+    const maxHp = 20 + 5 * (n - 1);
     return { name: ENEMY_NAMES[(n - 1) % ENEMY_NAMES.length], g, armor, bladeMat: blade.material, eyes, eyeMat, arm, bar, spot, ring, arrow,
-      hp: maxHp, maxHp, phase: 'idle', t: 1.2, windup: Math.max(0.8, 1.5 - 0.12 * n), flash: 0, dead: 0, shake: 0 };
+      hp: maxHp, maxHp, phase: 'idle', t: 1.2, windup: Math.max(1.7, 2.4 - 0.12 * n), flash: 0, dead: 0, shake: 0 };
   }
   function setSpot(dir) {
     spotDir = dir; if (!enemy) return;
@@ -98,7 +103,7 @@ export function createDuel(scene, ui, getSwords) {
     const p = [[-0.35, 1.7], [0.35, 1.3], [0, 1.55], [-0.2, 2.3], [0.3, 1.9]][Math.floor(Math.random() * 5)];
     enemy.spot.position.set(p[0], p[1], 0.75);
   }
-  function nextDir() { let d; do { d = DIR_KEYS[Math.floor(Math.random() * 4)]; } while (d === spotDir && Math.random() < 0.7); return d; }
+  function nextDir() { return Math.random() < 0.75 ? (spotDir === 'h' ? 'v' : 'h') : spotDir; }
 
   function spawnEnemy() {
     if (enemy) group.remove(enemy.g);
@@ -114,10 +119,10 @@ export function createDuel(scene, ui, getSwords) {
   }
   function stop() {
     if (enemy) { group.remove(enemy.g); enemy = null; }
-    state = 'off'; ui.panel.style.display = 'none'; ui.msg.style.opacity = 0; blockEl.style.opacity = 0; guideEl.style.display = 'none'; refresh();
+    state = 'off'; ui.panel.style.display = 'none'; ui.msg.style.opacity = 0; blockEl.style.opacity = 0; guideEl.style.display = 'none'; timingEl.style.display = 'none'; refresh();
   }
   function gameOver() {
-    state = 'over'; guideEl.style.display = 'none';
+    state = 'over'; guideEl.style.display = 'none'; timingEl.style.display = 'none';
     const b = best(); const isBest = score > b;
     if (isBest) localStorage.setItem('sword-duel-best', String(score));
     ui.panel.style.display = 'block';
@@ -126,10 +131,6 @@ export function createDuel(scene, ui, getSwords) {
   }
 
   // ---- こうげき ----
-  function classify(dir) {
-    if (!dir) return null;
-    return Math.abs(dir.x) >= Math.abs(dir.y) ? (dir.x >= 0 ? 'right' : 'left') : (dir.y >= 0 ? 'up' : 'down');
-  }
   function addSpark(dirKey, color) {
     const v = DIRS[dirKey].v;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.12), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
@@ -137,7 +138,8 @@ export function createDuel(scene, ui, getSwords) {
     sparks.push({ m, t: 0.3, dx: v[0], dy: v[1] });
   }
   function hurtEnemy(d, label, color) {
-    enemy.hp -= d; enemy.knock = 0.3; enemy.flash = 0.2; enemy.shake = 0.2;
+    enemy.hp -= d; enemy.knock = 0.3;
+    if (tut < 2) enemy.hp = Math.max(enemy.hp, 2);     // 練習のあいだは、てきは倒れない enemy.flash = 0.2; enemy.shake = 0.2;
     const s = Math.max(0.001, enemy.hp / enemy.maxHp);
     enemy.bar.scale.x = s; enemy.bar.position.x = -(1 - s) * 0.9;
     say(label, color, 0.8);
@@ -145,20 +147,20 @@ export function createDuel(scene, ui, getSwords) {
       enemy.dead = 0.8; score += 100 + stage * 30; say('たおした！！', '#7ee787', 1.6); refresh();
     }
   }
-  function slash({ level, dir }) {
+  function slash({ level, axis }) {
     if (state !== 'play' || !enemy || enemy.dead) return;
     if (isBlocking()) return;     // 受けているとちゅうの動きは攻撃にしない
-    const c = classify(dir);
+    const c = axis === 'h' || axis === 'v' ? axis : null;
     if (c === spotDir) {
       if (tut === 0) { tutHits += 1; if (tutHits >= 2) tut = 1; }
       addSpark(c, 0xffe14d);
-      const d = (3 + level) * (stunT > 0 ? 2 : 1);
+      const d = (2 + (level >= 1 ? 1 : 0)) * (stunT > 0 ? 2 : 1);
       score += d * 5; guards = 0;
       hurtEnemy(d, stunT > 0 ? `チャンス！ ${d}ダメージ！` : `${d}ダメージ！`, '#ffe14d');
       setSpot(nextDir());
     } else {
       score += 2; if (c) addSpark(c, 0x99aacc);
-      hurtEnemy(1, `カチン！（${DIRS[spotDir].name}むきだよ）`, '#aab4c8');
+      hurtEnemy(1, `カチン！（${DIRS[spotDir].long}だよ）`, '#aab4c8');
     }
   }
 
@@ -173,7 +175,9 @@ export function createDuel(scene, ui, getSwords) {
     return false;
   }
 
+  let lastImpact = null;
   function enemyImpact() {
+    lastImpact = { blocking: isBlocking(), held: blockSince < 0 ? null : +(now - blockSince).toFixed(2), tut };
     if (!isBlocking()) {
       if (tut === 1) { say('ざんねん！ 剣を「よこ」にねかせて受けよう', '#ffb84d', 1.4); return; }
       hearts -= 1; guards = 0; hurtFlash(); say('いたっ！ 横にねかせて受けよう', '#ff6b6b', 1.0); refresh();
@@ -224,7 +228,9 @@ export function createDuel(scene, ui, getSwords) {
     if (e.phase === 'idle') {
       armRot = -0.4 + Math.sin(now * 2) * 0.1;
       if (tut === 0) e.t = Math.max(e.t, 0.5);        // れんしゅう中は、まだ攻撃してこない
-      if (e.t <= 0) { e.phase = 'windup'; e.t = tut === 1 ? 3.2 : e.windup; e.wTotal = e.t; say('くるぞ！ 剣を横にねかせて！', '#ff6b6b', e.windup); }
+      const swinging = getSwords().some((s) => s.fx.omega > 3);
+      if (e.t <= 0 && swinging && (e.hold = (e.hold || 0) + dt) < 1.2) { /* 振っている最中は、構えをはじめるのを少しまつ */ }
+      else if (e.t <= 0) { e.hold = 0; e.phase = 'windup'; e.t = tut === 1 ? 3.2 : e.windup; e.wTotal = e.t; say('くるぞ！', '#ff6b6b', 0.8); }
     } else if (e.phase === 'windup') {
       const k = 1 - Math.max(0, e.t) / e.wTotal;            // 0→1
       lean = -k * 0.25; lunge = -k * 0.25;
@@ -256,11 +262,24 @@ export function createDuel(scene, ui, getSwords) {
     // いま何をすればいいか、いつも画面に出す
     let g;
     const d = DIRS[spotDir];
-    if (tut === 0) g = `① 光る輪の「${d.arrow}」の向きに、剣をさっと振って斬ろう！<br><span style="font-size:16px;font-weight:600">（あと ${Math.max(0, 2 - tutHits)} 回。PCはマウスをすばやく${d.name}${d.name === 'うえ' || d.name === 'した' ? 'へ' : 'へ'}動かす）</span>`;
-    else if (e.phase === 'windup') g = '🛡 くるぞ！ 剣を「よこ」にねかせて受けよう！<br><span style="font-size:16px;font-weight:600">（PC: Bキーを押す／マウスを画面の左右のはしへ）</span>';
-    else if (e.phase === 'stun') g = `⚡ チャンス！ 「${d.arrow}」の向きに斬ろう（ダメージ2倍）`;
-    else if (tut === 1) g = '② てきが剣をふりあげたら、剣を「よこ」にねかせて受ける練習！<br><span style="font-size:16px;font-weight:600">（PC: Bキーを押す）</span>';
-    else g = `「${d.arrow}」の向きに斬ろう ／ てきが赤くなったら、よこにねかせて受ける<br><span style="font-size:16px;font-weight:600">受けはじめてすぐに当たると「はじき返し」！</span>`;
+    const sm = (t) => `<br><span style="font-size:15px;font-weight:600">${t}</span>`;
+    const hint = d.name === 'よこ' ? '剣を左右にさっと振る（PC: マウスを左右にすばやく）' : '剣をたてにさっと振る（PC: マウスを上下にすばやく）';
+    if (tut === 0) g = `① 光る輪の「${d.arrow} ${d.long}」で斬ろう！` + sm(`${hint}／あと ${Math.max(0, 2 - tutHits)} 回`);
+    else if (e.phase === 'windup') {
+      const left = Math.max(0, e.t);
+      g = left <= PARRY_WINDOW ? '🛡 いま！ 剣をよこにねかせて受けよう！' : '🛡 くるぞ！ もうすこし… 緑のところで受けはじめよう' ;
+      g += sm('スマホをよこ向きにする（PC: Bキーを押す／マウスを画面の左右のはしへ）');
+    }
+    else if (e.phase === 'stun') g = `⚡ チャンス！ 「${d.arrow} ${d.long}」で斬ろう（ダメージ2倍）`;
+    else if (tut === 1) g = '② てきが剣をふりあげたら、剣を「よこ」にねかせて受ける練習！' + sm('スマホをよこ向きにする（PC: Bキーを押す）');
+    else g = `「${d.arrow} ${d.long}」で斬ろう` + sm('てきが赤くなったら、よこにねかせて受ける。受けはじめがぴったりだと「はじき返し」！');
+    // はじき返しのタイミングゲージ
+    if (e.phase === 'windup') {
+      const k = 1 - Math.max(0, e.t) / e.wTotal, z = 1 - PARRY_WINDOW / e.wTotal;
+      timingEl.style.display = 'block';
+      timingFill.style.width = (k * 100) + '%';
+      timingZone.style.left = (z * 100) + '%'; timingZone.style.width = ((1 - z) * 100) + '%';
+    } else timingEl.style.display = 'none';
     guideEl.innerHTML = g; guideEl.style.display = 'block';
   }
 
@@ -269,7 +288,7 @@ export function createDuel(scene, ui, getSwords) {
     start, stop, slash, update, get state() { return state; },
     toggle() { state === 'off' ? start() : stop(); },
     setKeyBlock(on) { keyBlock = on; },
-    get info() { return enemy ? { phase: enemy.phase, hp: enemy.hp, spot: spotDir, guards, hearts, stun: stunT, stage } : null; },
+    get info() { return enemy ? { phase: enemy.phase, hp: enemy.hp, spot: spotDir, guards, hearts, stun: stunT, stage, lastImpact } : null; },
     _force: { impact: () => enemyImpact(), setSpot },
   };
 }

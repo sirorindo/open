@@ -100,7 +100,8 @@ export async function startViewer({ connect, title }) {
   setInterval(() => { rxRate = rxCount; rxCount = 0; }, 1000);
   scene.onFrame = (dt, now) => {
     if (mouse) {   // マウス位置 → 剣の傾き（左右 = 横にたおす、上下 = 前後にたおす）
-      mEuler.set(-my * 1.3, 0, -mx * 1.6, 'XYZ');
+      const cl = (x, m) => Math.max(-m, Math.min(m, x));       // マウスは動ける幅がせまいので、大きめに倒れるようにする（スマホの振りに近い速さになる）
+      mEuler.set(cl(-my * 2.6, 1.3), 0, cl(-mx * 3.2, 1.57), 'XYZ');
       mQ.setFromEuler(mEuler);
       scene.setTarget(mQ);
     }
