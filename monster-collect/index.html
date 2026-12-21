@@ -502,7 +502,7 @@ function useMove(att, def, mv) { // 返り値：メッセージ
   return `${an} の ${M.n}！ ${d} の ダメージ！` + (mu >= 1.25 ? '\nこうかばつぐん！' : mu <= .85 ? '\nいまひとつ…' : '') + (def.guard ? '（まもられて へった）' : '');
 }
 async function turn(mv) {
-  if (!B || B.over || B.busy) return; B.busy = true;
+  if (!B || B.over || B.busy) return; B.busy = true; const b = B;
   const foeMv = rnd(['tackle', 'tackle', 'skill', 'guard']);
   B.me.guard = false; B.foe.guard = false;
   const order = (B.me.st.eva + B.me.st.acc + R(0, 20) >= B.foe.st.eva + B.foe.st.acc + R(0, 20)) ? ['me', 'foe'] : ['foe', 'me'];
@@ -515,6 +515,7 @@ async function turn(mv) {
     const ai = $('img-' + who); if (ai) { ai.classList.remove('go'); void ai.offsetWidth; ai.classList.add('go'); }
     if (m !== 'guard') { const di = $('img-' + (who === 'me' ? 'foe' : 'me')); if (di) { di.classList.remove('hit'); void di.offsetWidth; di.classList.add('hit'); } }
     renderBattleKeepAnim(); await sleep(TEST.fast ? 0 : 900);
+    if (B !== b) return; // にげた／ほかの バトルに かわった
     if (def.hp <= 0) break;
   }
   B.busy = false; endCheck();
@@ -580,7 +581,7 @@ $('tp-nolimit').addEventListener('change', e => TEST.nolimit = e.target.checked)
 $('tp-lv').addEventListener('change', e => TEST.xp10 = e.target.checked);
 $('tp-reset').addEventListener('click', () => { localStorage.removeItem(SAVE_KEY); S = load(); toast('けしたよ'); go('home'); });
 document.addEventListener('keydown', e => {
-  if (cur === 'battle' && '123'.includes(e.key)) { turn(['tackle', 'skill', 'guard'][+e.key - 1]); return; }
+  if (cur === 'battle' && '123'.includes(e.key) && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { turn(['tackle', 'skill', 'guard'][+e.key - 1]); return; }
   if (!['home', 'scan', 'enc'].includes(cur) || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   const k = e.key;
   if (k >= '1' && k <= '8') testFam(FAMILIES[+k - 1].id); else if (k === '9') testComp(); else if (k === '0') testRand();

@@ -28,7 +28,7 @@ window.MONSTERS=[
 },
 {
 "key": "tsubasa1-tenton",
-"name": "テントン",
+"name": "マルテン",
 "fam": [
 "tsubasa"
 ],
@@ -686,7 +686,7 @@ window.MONSTERS=[
 },
 {
 "key": "c17-2-keromaru",
-"name": "ケロマル",
+"name": "ケロベエ",
 "fam": [
 "mizu",
 "kakuto"
@@ -1006,7 +1006,7 @@ window.MONSTERS=[
 },
 {
 "key": "c28-1-pippii",
-"name": "ピッピー",
+"name": "ホイッスン",
 "fam": [
 "kakuto",
 "akuma"
