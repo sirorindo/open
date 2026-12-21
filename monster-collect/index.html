@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>モンスター あつめ（試作）</title>
+<style>
+:root{--bg:#141a33;--panel:#1f2850;--panel2:#2a3566;--ink:#fff;--sub:#aab4e0;--gold:#ffd24a;--ok:#3ccf91}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;overflow:hidden}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));overflow:auto}
+.screen.on{display:flex}
+h1{font-size:clamp(26px,6vw,44px);margin:6px 0;text-align:center;letter-spacing:.05em}
+h2{font-size:22px;margin:4px 0}
+.sub{color:var(--sub);text-align:center;margin:2px 0 10px}
+button{font:inherit;color:var(--ink);background:var(--panel2);border:0;border-radius:16px;padding:14px 18px;font-size:20px;min-height:56px;cursor:pointer}
+button:active{transform:scale(.97)}
+button.main{background:linear-gradient(#ffb000,#ff7a00);color:#2a1500;font-weight:bold}
+button.ok{background:var(--ok);color:#06281a;font-weight:bold}
+button.small{font-size:15px;min-height:40px;padding:8px 12px;border-radius:12px}
+button:disabled{opacity:.4}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:560px;width:100%;margin:12px auto}
+.menu .main{grid-column:1/3;font-size:28px;min-height:84px}
+.stat{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:14px;color:#fff;font-weight:bold}
+.pill{background:var(--panel);padding:6px 14px;border-radius:999px}
+.hero{text-align:center;margin:8px auto;flex:0 0 auto}
+.hero img,.hero video{width:min(60vw,46vh,340px);height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 8px 10px #0008)}
+.idle{animation:idle 2.2s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes idle{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-8px) scale(1.03,.97)}}
+.pop{animation:pop .7s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{0%{transform:scale(0) rotate(-20deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+.catch{animation:catch .6s ease-in forwards}
+@keyframes catch{to{transform:scale(0) rotate(360deg);opacity:0}}
+.shake{animation:shake .12s linear 6}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.name{font-size:clamp(28px,7vw,44px);font-weight:bold;text-align:center}
+.note{max-width:560px;margin:6px auto;text-align:center;color:var(--sub);font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:8px 0}
+.card{background:var(--panel);border-radius:14px;padding:6px;text-align:center;font-size:13px;position:relative;cursor:pointer;border:3px solid transparent}
+.card img{width:100%;aspect-ratio:1;object-fit:contain}
+.card.sel{border-color:var(--gold)}
+.card.unseen img{filter:brightness(0);opacity:.35}
+.card .lv{color:var(--gold);font-size:12px}
+.bar{height:14px;background:#0006;border-radius:8px;overflow:hidden;max-width:420px;margin:6px auto}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#3ccf91,#ffd24a)}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.top h2{flex:1}
+#cam{position:relative;flex:1;min-height:200px;background:#000;border-radius:18px;overflow:hidden}
+#cam video{width:100%;height:100%;object-fit:cover}
+#cam .hud{position:absolute;left:0;right:0;bottom:0;padding:10px;background:linear-gradient(#0000,#000a);text-align:center}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .4s}
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#000c;padding:10px 18px;border-radius:14px;display:none;z-index:9;max-width:90vw;text-align:center}
+#testp{position:fixed;right:8px;bottom:8px;width:min(360px,94vw);max-height:46vh;overflow:auto;background:#000d;border:2px solid var(--gold);border-radius:14px;padding:10px;font-size:14px;display:none;z-index:8}
+#testp select,#testp input[type=text]{width:100%;font:inherit;padding:6px;border-radius:8px;border:0;margin:3px 0}
+#testp .row{justify-content:flex-start;margin:4px 0}
+.hint{font-size:13px;color:var(--sub);text-align:center;margin-top:6px}
+.tapzone{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;user-select:none;touch-action:manipulation}
+.big{font-size:56px;font-weight:bold;color:var(--gold)}
+</style>
+</head>
+<body>
+
+<!-- ホーム -->
+<section id="s-home" class="screen on">
+  <h1>モンスター あつめ</h1>
+  <p class="sub">おうちの ものを カメラで うつすと、モンスターが あらわれる！</p>
+  <div class="stat"><span class="pill" id="h-rank"></span><span class="pill" id="h-today"></span><span class="pill" id="h-zukan"></span></div>
+  <div class="menu">
+    <button class="main" id="b-scan">📷 モンスターを さがす</button>
+    <button id="b-box">🎒 なかま</button>
+    <button id="b-zukan">📖 ずかん</button>
+    <button id="b-synth" style="grid-column:1/3">🌀 モンスター がったい</button>
+  </div>
+  <p class="hint">カメラの えいぞうは この たんまつの そとには でません。<br>まだ つくりかけの しさくひんです。</p>
+  <div class="row" style="margin-top:auto"><button class="small" id="b-test">てすと（おとな用）</button></div>
+</section>
+
+<!-- さがす -->
+<section id="s-scan" class="screen">
+  <div class="top"><button class="small" data-go="home">← もどる</button><h2>さがす</h2></div>
+  <div id="cam"><video id="video" playsinline muted autoplay></video>
+    <div class="hud"><div id="scan-msg">じゅんびちゅう…</div><div class="bar"><i id="scan-bar" style="width:0"></i></div></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="main" id="b-shot" disabled>いま うつす！</button>
+    <label class="small"><button class="small" onclick="document.getElementById('photo').click()">🖼 しゃしんで さがす</button></label>
+    <input type="file" id="photo" accept="image/*" hidden>
+  </div>
+  <img id="photoimg" alt="" style="display:none">
+</section>
+
+<!-- であう -->
+<section id="s-enc" class="screen">
+  <div class="top"><button class="small" data-go="home">← もどる</button><h2 id="enc-title">あらわれた！</h2></div>
+  <div class="hero" id="enc-hero"></div>
+  <div class="name" id="enc-name"></div>
+  <div class="row" id="enc-chips" style="margin:6px 0"></div>
+  <div class="note" id="enc-note"></div>
+  <div class="row" style="margin-top:12px"><button class="ok" id="b-catch">なかまに する！</button><button id="b-leave">にがす</button></div>
+  <div class="hint" id="enc-hint"></div>
+</section>
+
+<!-- なかま -->
+<section id="s-box" class="screen">
+  <div class="top"><button class="small" data-go="home">← もどる</button><h2 id="box-title">なかま</h2></div>
+  <div class="grid" id="box-grid"></div>
+</section>
+
+<!-- なかまの くわしく -->
+<section id="s-detail" class="screen">
+  <div class="top"><button class="small" data-go="box">← なかま</button><h2>くわしく</h2></div>
+  <div class="hero" id="d-hero"></div>
+  <div class="name" id="d-name"></div>
+  <div class="row" id="d-chips" style="margin:6px 0"></div>
+  <div class="stat"><span class="pill" id="d-lv"></span><span class="pill" id="d-size"></span></div>
+  <div class="bar"><i id="d-bar"></i></div>
+  <div class="note" id="d-note"></div>
+  <div class="row" style="margin-top:12px"><button class="main" id="b-train">💪 とっくん</button><button class="small" id="b-free">にがす</button></div>
+</section>
+
+<!-- とっくん -->
+<section id="s-train" class="screen">
+  <div class="top"><h2>とっくん！ 10びょう で れんだ！</h2></div>
+  <div class="tapzone" id="tapzone">
+    <div class="hero" id="t-hero"></div>
+    <div class="big" id="t-count">0</div>
+    <div id="t-time" class="sub"></div>
+  </div>
+</section>
+
+<!-- がったい -->
+<section id="s-synth" class="screen">
+  <div class="top"><button class="small" data-go="home">← もどる</button><h2>がったい</h2></div>
+  <p class="note" id="sy-help">2たい えらんでね。ちがう ぞくの 2たい（または おなじ ふくごうの 2たい）を あわせると、うえの ランクが うまれる。つかった 2たいは きえるよ。</p>
+  <div class="row" id="sy-pick" style="min-height:130px;align-items:center"></div>
+  <div class="row"><button class="main" id="b-fuse" disabled>がったい！</button></div>
+  <div class="note" id="sy-msg"></div>
+  <div class="grid" id="sy-grid"></div>
+</section>
+
+<!-- ずかん -->
+<section id="s-zukan" class="screen">
+  <div class="top"><button class="small" data-go="home">← もどる</button><h2 id="z-title">ずかん</h2></div>
+  <div id="z-body"></div>
+</section>
+
+<div id="flash"></div><div id="toast"></div>
+
+<!-- てすと（おとな用）：カメラも しゃしんも なしで うごかせる -->
+<div id="testp">
+  <b>てすと（カメラなしで ためす）</b>
+  <div class="hint" style="text-align:left">キー：1〜8＝ぞく（ケモノ/ツバサ/ミズ/マシン/ゴーレム/ツクモ/カクトウ/アクマ）、9＝ふくごう1だんめ、0＝ランダム。カメラの はんていの かわりです。</div>
+  <div class="row" id="tp-fams"></div>
+  <div class="row"><button class="small" id="tp-comp">ふくごう</button><button class="small" id="tp-rand">ランダム</button></div>
+  はんていの なまえ（MobileNet）で だす：
+  <input type="text" id="tp-class" list="tp-classes" placeholder="例: ladybug / teddy"><datalist id="tp-classes"></datalist>
+  <div class="row"><button class="small" id="tp-class-go">この はんていで</button></div>
+  この モンスターを だす：
+  <select id="tp-mon"></select>
+  <div class="row"><button class="small" id="tp-mon-go">だす</button><button class="small" id="tp-add">なかまに すぐ いれる</button></div>
+  <label><input type="checkbox" id="tp-nolimit"> 1日5たいの せいげんを はずす</label><br>
+  <label><input type="checkbox" id="tp-lv"> とっくんで けいけんち 10ばい</label>
+  <div class="row"><button class="small" id="tp-reset">セーブを けす</button><button class="small" id="tp-close">とじる</button></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" integrity="sha384-vE8hbVJ4lezako5rlvE7bY0BVzWlFhZncPlckrqNwcUQpVtgbENTgZ8TBbnPjZre" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js" integrity="sha384-oBAqwJ0tv9zzKlbIZyBhhXlEvU/PMrSMqDyOHlEZVC8xWHx4yPySuS7vRikRcYFq" crossorigin="anonymous"></script>
+<script src="monsters.js"></script>
+<script src="classmap.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const FCOL = {kemono:'#b5835a',tsubasa:'#3aa6e0',mizu:'#2f6fd6',machine:'#d44a4a',golem:'#7d838f',tsukumo:'#8e5bd0',kakuto:'#f08a24',akuma:'#e65aa7'};
+const FNAME = Object.fromEntries(FAMILIES.map(f => [f.id, f.name]));
+const BY_KEY = Object.fromEntries(MONSTERS.map(m => [m.key, m]));
+const DAILY_MAX = 5, STEP = 5, MAXLV = 100;
+const VIDEOS = new Set(); // 動画（Wan）ができた子の key をここに足す。video/<key>.mp4 を絵のかわりに流す
+const TEST = { nolimit:false, xp10:false };
+
+/* ---------- 保存 ---------- */
+const SAVE_KEY = 'monsterCollect.v1';
+let S = load();
+function load() {
+  try { const j = JSON.parse(localStorage.getItem(SAVE_KEY)); if (j && j.mons) return j; } catch (e) {}
+  return { mons: [], seen: {}, day: '', today: 0, nextId: 1 };
+}
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+function today() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function rollDay() { if (S.day !== today()) { S.day = today(); S.today = 0; save(); } }
+
+/* ---------- 表の引き方 ---------- */
+const pairKey = f => f.slice().sort().join('+');
+const PAIRS = []; // 複合の番号(1..28) -> [族,族]
+for (let n = 1; n <= 28; n++) { const m = BY_KEY[findKey('c' + String(n).padStart(2, '0') + '-1-')]; PAIRS[n] = m.fam; }
+function findKey(prefix) { return MONSTERS.find(m => m.key.startsWith(prefix)).key; }
+const PAIR_NO = Object.fromEntries(PAIRS.map((f, n) => f ? [pairKey(f), n] : []).filter(x => x.length));
+function single(fam, tier) { return MONSTERS.find(m => m.fam.length === 1 && m.fam[0] === fam && m.tier === tier); }
+function compound(n, tier) { return BY_KEY[findKey('c' + String(n).padStart(2, '0') + '-' + tier + '-')]; }
+function rank() { const lv = S.mons.reduce((a, m) => a + (m.lv - 1) / STEP, 0); return Math.min(10, 1 + Math.floor(lv / 5)); }
+function pickTier() {
+  const r = rank(), p3 = Math.max(0, (r - 5) * 0.1), p2 = Math.max(0, (r - 2) * 0.15), x = Math.random();
+  return x < p3 ? 3 : x < p3 + p2 ? 2 : 1;
+}
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+// カメラの判定名 → モンスター
+function resolve(className) {
+  if (DIRECT[className]) return compound(DIRECT[className], 1);
+  const fam = FAMILY_OF[className] || 'tsukumo';
+  if (Math.random() < 0.12) { // ときどき その ぞくの ふくごう（1だんめ）
+    const ns = PAIRS.map((f, n) => f && f.includes(fam) ? n : 0).filter(Boolean);
+    return compound(rnd(ns), 1);
+  }
+  return single(fam, pickTier());
+}
+function levelNeed(lv) { return 20 + 10 * ((lv - 1) / STEP); }
+
+/* ---------- 画面 ---------- */
+let cur = 'home';
+function go(name) {
+  stopCam(); cur = name;
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + name));
+  ({ home: showHome, box: showBox, zukan: showZukan, synth: showSynth, scan: startScan }[name] || (() => {}))();
+}
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+function toast(t, ms = 2200) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', ms); }
+function art(key, cls = '') {
+  if (VIDEOS.has(key)) return `<video class="${cls}" src="video/${key}.mp4" poster="art/${key}.webp" autoplay loop muted playsinline></video>`;
+  return `<img class="${cls}" src="art/${key}.webp" alt="${BY_KEY[key].name}">`;
+}
+function chips(m) { return m.fam.map(f => `<span class="chip" style="background:${FCOL[f]}">${FNAME[f]}族</span>`).join('') + `<span class="chip" style="background:#444">${'★'.repeat(m.tier)}</span>`; }
+function showHome() {
+  rollDay();
+  $('h-rank').textContent = 'ランク ' + rank();
+  $('h-today').textContent = `きょうの なかま ${S.today}/${DAILY_MAX}`;
+  $('h-zukan').textContent = `ずかん ${Object.keys(S.seen).length}/108`;
+}
+
+/* ---------- であう ---------- */
+let enc = null;
+function encounter(m, how) {
+  enc = m; S.seen[m.key] = S.seen[m.key] || 1; save();
+  go('enc'); // go は カメラを とめる
+  cur = 'enc';
+  $('enc-title').textContent = how || 'あらわれた！';
+  $('enc-hero').innerHTML = art(m.key, 'pop');
+  setTimeout(() => { const i = $('enc-hero').firstElementChild; if (i) i.className = 'idle'; }, 800);
+  $('enc-name').textContent = m.name;
+  $('enc-chips').innerHTML = chips(m);
+  $('enc-note').textContent = m.note || '';
+  rollDay();
+  const full = S.today >= DAILY_MAX && !TEST.nolimit;
+  $('b-catch').disabled = full; $('b-catch').style.display = '';
+  $('enc-hint').textContent = full ? `きょうは もう ${DAILY_MAX}たい あつめたよ。また あした！` : `きょうの なかま ${S.today}/${DAILY_MAX}（ランク ${rank()}）`;
+  $('flash').style.opacity = .9; setTimeout(() => $('flash').style.opacity = 0, 80);
+}
+function addMon(m) { const o = { id: S.nextId++, key: m.key, lv: 1, xp: 0 }; S.mons.push(o); S.seen[m.key] = 1; save(); return o; }
+$('b-catch').addEventListener('click', () => {
+  if (!enc) return; rollDay();
+  if (S.today >= DAILY_MAX && !TEST.nolimit) return;
+  const h = $('enc-hero').firstElementChild; if (h) h.className = 'catch';
+  const m = enc; enc = null; S.today++; addMon(m);
+  $('b-catch').disabled = true;
+  setTimeout(() => { toast(m.name + ' が なかまに なった！'); go('home'); }, 650);
+});
+$('b-leave').addEventListener('click', () => { enc = null; go('home'); });
+
+/* ---------- カメラ / はんてい ---------- */
+let model = null, stream = null, loopId = 0, JA = {};
+fetch('../scan-motion/labels-ja.json').then(r => r.ok ? r.json() : {}).then(j => JA = j || {}).catch(() => {});
+const ja = n => (JA[n] || n.split(',')[0]);
+async function loadModel() {
+  if (model) return model;
+  const h = tf.io.browserHTTPRequest('../scan-motion/model/model.json', { onProgress: f => $('scan-msg').textContent = `じゅんびちゅう… ${Math.round(f * 100)}%` });
+  model = await mobilenet.load({ version: 2, alpha: 1.0, modelUrl: h });
+  return model;
+}
+function stopCam() { loopId++; if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } $('video').srcObject = null; }
+let last = null, hits = 0;
+async function startScan() {
+  const my = ++loopId; last = null; hits = 0;
+  $('b-shot').disabled = true; $('scan-bar').style.width = 0; $('scan-msg').textContent = 'じゅんびちゅう…';
+  try { await loadModel(); } catch (e) { $('scan-msg').textContent = 'よみこめなかった（てすとモードなら あそべるよ）'; return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    if (my !== loopId) { stopCam(); return; }
+    const v = $('video'); v.srcObject = stream; await v.play();
+  } catch (e) { $('scan-msg').textContent = 'カメラが つかえないよ。「しゃしんで さがす」か てすとモードで ためしてね'; return; }
+  $('b-shot').disabled = false; $('scan-msg').textContent = 'ものを まんなかに うつしてね';
+  while (my === loopId) {
+    let p = [];
+    try { p = await model.classify($('video'), 3); } catch (e) {}
+    if (my !== loopId) return;
+    const top = p[0]; if (!top) { await sleep(500); continue; }
+    $('scan-bar').style.width = Math.round(top.probability * 100) + '%';
+    $('scan-msg').textContent = `${ja(top.className)}？  ${Math.round(top.probability * 100)}%`;
+    if (top.probability >= .25 && last === top.className) hits++; else hits = top.probability >= .25 ? 1 : 0;
+    last = top.className;
+    if (hits >= 2) { found(top.className); return; }
+    await sleep(450);
+  }
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+$('b-shot').addEventListener('click', async () => {
+  if (!model || !stream) return;
+  const p = await model.classify($('video'), 1); if (p[0]) found(p[0].className);
+});
+$('photo').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { await loadModel(); } catch (x) { toast('よみこめなかった'); return; }
+  const img = $('photoimg'); img.src = URL.createObjectURL(f); await img.decode().catch(() => {});
+  const p = await model.classify(img, 1); URL.revokeObjectURL(img.src); e.target.value = '';
+  if (p[0]) found(p[0].className);
+});
+function found(className) { encounter(resolve(className), `${ja(className)} から あらわれた！`); }
+
+/* ---------- なかま ---------- */
+function cardHtml(o, sel) {
+  const m = BY_KEY[o.key];
+  return `<div class="card ${sel ? 'sel' : ''}" data-id="${o.id}"><img src="art/thumb/${o.key}.webp" alt=""><div>${m.name}</div><div class="lv">Lv${o.lv} ${'★'.repeat(m.tier)}</div></div>`;
+}
+function showBox() {
+  $('box-title').textContent = `なかま（${S.mons.length}たい）`;
+  $('box-grid').innerHTML = S.mons.length ? S.mons.map(o => cardHtml(o)).join('') : '<p class="note">まだ いないよ。「さがす」で ものを うつしてみよう！</p>';
+  $('box-grid').querySelectorAll('.card').forEach(c => c.addEventListener('click', () => openDetail(+c.dataset.id)));
+}
+let curMon = null;
+function openDetail(id) {
+  curMon = S.mons.find(o => o.id === id); if (!curMon) return;
+  go('detail'); renderDetail();
+}
+function renderDetail() {
+  const o = curMon, m = BY_KEY[o.key];
+  $('d-hero').innerHTML = art(o.key, 'idle'); $('d-name').textContent = m.name; $('d-chips').innerHTML = chips(m);
+  $('d-lv').textContent = 'Lv ' + o.lv + (o.lv >= MAXLV ? '（さいだい）' : '');
+  $('d-size').textContent = '';
+  $('d-bar').style.width = (o.lv >= MAXLV ? 100 : Math.round(o.xp / levelNeed(o.lv) * 100)) + '%';
+  $('d-note').textContent = m.note || '';
+  $('b-train').disabled = o.lv >= MAXLV;
+  $('b-free').textContent = 'にがす'; $('b-free').dataset.sure = '';
+}
+$('b-free').addEventListener('click', () => {
+  const b = $('b-free');
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'ほんとうに にがす？'; return; }
+  S.mons = S.mons.filter(o => o !== curMon); save(); toast('ばいばい！'); go('box');
+});
+$('b-train').addEventListener('click', () => startTrain());
+let trainTimer = 0;
+function startTrain() {
+  go('train'); cur = 'train'; const o = curMon;
+  $('t-hero').innerHTML = art(o.key, ''); let n = 0, t = 10; $('t-count').textContent = 0; $('t-time').textContent = 'のこり 10びょう';
+  const z = $('tapzone'), img = $('t-hero').firstElementChild;
+  const tap = () => { n++; $('t-count').textContent = n; img.classList.remove('shake'); void img.offsetWidth; img.classList.add('shake'); };
+  z.onpointerdown = tap;
+  const key = e => { if (e.key === ' ' || e.key === 'Enter') tap(); }; document.addEventListener('keydown', key);
+  clearInterval(trainTimer);
+  trainTimer = setInterval(() => {
+    t--; $('t-time').textContent = 'のこり ' + t + 'びょう';
+    if (t <= 0) { clearInterval(trainTimer); z.onpointerdown = null; document.removeEventListener('keydown', key); finishTrain(n); }
+  }, 1000);
+}
+function finishTrain(n) {
+  const o = curMon; let gain = Math.round(n / 2) * (TEST.xp10 ? 10 : 1), ups = 0; o.xp += gain;
+  while (o.lv < MAXLV && o.xp >= levelNeed(o.lv)) { o.xp -= levelNeed(o.lv); o.lv = Math.min(MAXLV, o.lv + STEP); ups++; }
+  if (o.lv >= MAXLV) o.xp = 0;
+  save(); go('detail'); renderDetail();
+  toast(ups ? `けいけんち +${gain}！ レベルが あがった！ Lv${o.lv}` : `けいけんち +${gain}`, 3000);
+}
+
+/* ---------- がったい ---------- */
+let pick = [];
+function fuseResult(a, b) {
+  const ma = BY_KEY[a.key], mb = BY_KEY[b.key], t = Math.min(3, Math.floor((ma.tier + mb.tier) / 2) + 1);
+  if (ma.fam.length === 1 && mb.fam.length === 1 && ma.fam[0] !== mb.fam[0]) return { m: compound(PAIR_NO[pairKey([ma.fam[0], mb.fam[0]])], t) };
+  if (ma.fam.length === 2 && pairKey(ma.fam) === pairKey(mb.fam)) {
+    if (ma.tier === 3 && mb.tier === 3) return { err: 'もう いちばん うえの ランクだよ' };
+    return { m: compound(PAIR_NO[pairKey(ma.fam)], t) };
+  }
+  return { err: 'この くみあわせは まだ できないよ' };
+}
+function showSynth() { pick = []; renderSynth(); }
+function renderSynth() {
+  $('sy-grid').innerHTML = S.mons.map(o => cardHtml(o, pick.includes(o.id))).join('') || '<p class="note">なかまが 2たい いると がったいできるよ</p>';
+  $('sy-grid').querySelectorAll('.card').forEach(c => c.addEventListener('click', () => {
+    const id = +c.dataset.id; pick = pick.includes(id) ? pick.filter(x => x !== id) : [...pick, id].slice(-2); renderSynth();
+  }));
+  const [a, b] = pick.map(id => S.mons.find(o => o.id === id));
+  $('sy-pick').innerHTML = [a, b].map(o => o ? `<div class="card" style="width:110px">${cardHtml(o).replace('class="card ', 'data-x="1" class="x ')}</div>` : `<div class="card" style="width:110px;min-height:110px;display:flex;align-items:center;justify-content:center;opacity:.5">？</div>`).join('<span style="font-size:30px">＋</span>');
+  let msg = '', ok = false;
+  if (a && b) { const r = fuseResult(a, b); if (r.err) msg = r.err; else { ok = true; const t = r.m; msg = `できるのは…… ${'★'.repeat(t.tier)} ふくごうの ${FNAME[t.fam[0]]}×${FNAME[t.fam[1]]} ぞく（なにが うまれるかは おたのしみ！）`; } }
+  $('sy-msg').textContent = msg; $('b-fuse').disabled = !ok;
+}
+$('b-fuse').addEventListener('click', () => {
+  const [a, b] = pick.map(id => S.mons.find(o => o.id === id)); if (!a || !b) return;
+  const r = fuseResult(a, b); if (!r.m) return;
+  S.mons = S.mons.filter(o => o !== a && o !== b); save();
+  const o = addMon(r.m); pick = [];
+  encounter(r.m, 'がったい せいこう！'); enc = null;
+  $('b-catch').style.display = 'none'; $('enc-hint').textContent = 'なかまに くわわったよ！（きょうの 1日5たいには ふくまれないよ）';
+});
+
+/* ---------- ずかん ---------- */
+function showZukan() {
+  const have = Object.keys(S.seen).length; $('z-title').textContent = `ずかん ${have}/108`;
+  let h = '';
+  const cell = m => `<div class="card ${S.seen[m.key] ? '' : 'unseen'}"><img src="art/thumb/${m.key}.webp" loading="lazy" alt=""><div>${S.seen[m.key] ? m.name : '？？？'}</div></div>`;
+  for (const f of FAMILIES) h += `<h2 style="color:${FCOL[f.id]}">${f.name}族</h2><div class="grid">${[1, 2, 3].map(t => cell(single(f.id, t))).join('')}</div>`;
+  h += '<h2>ふくごう</h2><div class="grid">';
+  for (let n = 1; n <= 28; n++) for (let t = 1; t <= 3; t++) h += cell(compound(n, t));
+  $('z-body').innerHTML = h + '</div>';
+}
+
+/* ---------- てすと ---------- */
+$('b-test').addEventListener('click', () => $('testp').style.display = 'block');
+$('tp-close').addEventListener('click', () => $('testp').style.display = 'none');
+$('tp-fams').innerHTML = FAMILIES.map((f, i) => `<button class="small" data-fam="${f.id}" style="background:${FCOL[f.id]}">${i + 1} ${f.name}</button>`).join('');
+$('tp-fams').querySelectorAll('button').forEach(b => b.addEventListener('click', () => testFam(b.dataset.fam)));
+$('tp-classes').innerHTML = Object.keys(FAMILY_OF).map(n => `<option value="${n.split(',')[0]}">`).join('');
+$('tp-mon').innerHTML = MONSTERS.map(m => `<option value="${m.key}">${m.name}（${m.fam.map(f => FNAME[f]).join('×')} ${m.tier}だんめ）</option>`).join('');
+function testFam(f) { encounter(Math.random() < 0 ? null : single(f, pickTier()), 'てすと：あらわれた！'); }
+function testComp() { encounter(compound(1 + Math.floor(Math.random() * 28), 1), 'てすと：あらわれた！'); }
+function testRand() { const names = Object.keys(FAMILY_OF); found(rnd(names)); }
+$('tp-comp').addEventListener('click', testComp); $('tp-rand').addEventListener('click', testRand);
+$('tp-class-go').addEventListener('click', () => {
+  const q = $('tp-class').value.trim().toLowerCase(); if (!q) return;
+  const n = Object.keys(FAMILY_OF).find(k => k.toLowerCase() === q || k.toLowerCase().startsWith(q + ',') || k.toLowerCase().includes(q));
+  if (n) found(n); else toast('みつからない');
+});
+$('tp-mon-go').addEventListener('click', () => encounter(BY_KEY[$('tp-mon').value], 'てすと：あらわれた！'));
+$('tp-add').addEventListener('click', () => { addMon(BY_KEY[$('tp-mon').value]); toast('いれたよ'); showHome(); });
+$('tp-nolimit').addEventListener('change', e => TEST.nolimit = e.target.checked);
+$('tp-lv').addEventListener('change', e => TEST.xp10 = e.target.checked);
+$('tp-reset').addEventListener('click', () => { localStorage.removeItem(SAVE_KEY); S = load(); toast('けしたよ'); go('home'); });
+document.addEventListener('keydown', e => {
+  if (!['home', 'scan', 'enc'].includes(cur) || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  const k = e.key;
+  if (k >= '1' && k <= '8') testFam(FAMILIES[+k - 1].id); else if (k === '9') testComp(); else if (k === '0') testRand();
+});
+$('b-scan').addEventListener('click', () => go('scan'));
+$('b-box').addEventListener('click', () => go('box'));
+$('b-zukan').addEventListener('click', () => go('zukan'));
+$('b-synth').addEventListener('click', () => go('synth'));
+if (/[?&]test=1/.test(location.search)) { $('testp').style.display = 'block'; }
+window.__mc = { S: () => S, encounter, resolve, single, compound, fuseResult, TEST, go, addMon, BY_KEY };
+showHome();
+</script>
+</body>
+</html>

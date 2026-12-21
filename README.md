@@ -27,6 +27,7 @@
 | [engine-compare/](engine-compare/) | コインあつめ くらべ（エンジンのちがい試作） | — | https://sirorindo.github.io/open/engine-compare/ |
 | [body-target/](body-target/) | からだで パンチ（体を動かす的当て・試作） | — | https://sirorindo.github.io/open/body-target/ |
 | [sword-shake/](sword-shake/) | iPhoneを振ると剣が動く（つなぎ方くらべ・試作） | — | https://sirorindo.github.io/open/sword-shake/ |
+| [monster-collect/](monster-collect/) | モンスター あつめ（試作） | — | https://sirorindo.github.io/open/monster-collect/ |
 | [trash/](trash/) | 試作品、ごみ箱（あそびばに載せていないページのリンク集） | — | https://sirorindo.github.io/open/trash/ |
 
 `shots/` はあそびばのカードに使っている画面写真です。
