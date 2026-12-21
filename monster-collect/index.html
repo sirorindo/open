@@ -65,6 +65,8 @@ button:disabled{opacity:.4}
 .hp.low>i{background:#ff6b4a}
 .hit{animation:hit .35s}@keyframes hit{25%{transform:translateX(-10px);filter:brightness(2)}75%{transform:translateX(10px)}}
 .go{animation:lunge .3s}@keyframes lunge{50%{transform:translateY(-16px) scale(1.1)}}
+.vs{display:inline-block;padding:2px 10px;border-radius:999px;font-size:14px;font-weight:bold;margin-top:2px}.vs.up{background:#ffd24a;color:#2a1500}.vs.dn{background:#5a5f8a}
+.fx{font-size:26px;font-weight:bold;color:#ffd24a}
 </style>
 </head>
 <body>
@@ -144,12 +146,19 @@ button:disabled{opacity:.4}
   <div class="grid" id="bp-grid"></div>
 </section>
 
+<!-- あいしょう -->
+<section id="s-ring" class="screen">
+  <div class="top"><button class="small" id="ring-back">← もどる</button><h2>ぞくの あいしょう</h2></div>
+  <p class="note">▶ は「つよい」。ぞくは わになっていて、となりの ぞくに つよいよ。</p>
+  <div class="row" id="ring-body" style="flex-direction:column;align-items:center"></div>
+</section>
+
 <!-- バトル -->
 <section id="s-battle" class="screen">
-  <div class="top"><button class="small" id="bt-quit">にげる</button><h2 id="bt-title">バトル</h2></div>
+  <div class="top"><button class="small" id="bt-quit">にげる</button><h2 id="bt-title" style="flex:1">バトル</h2><button class="small" id="bt-ring">あいしょう</button></div>
   <div class="bt-side" id="bt-foe"></div>
   <div class="bt-side" id="bt-me"></div>
-  <div class="note" id="bt-log" style="min-height:48px;font-size:18px;color:#fff"></div>
+  <div class="note" id="bt-log" style="min-height:72px;font-size:18px;color:#fff;white-space:pre-line"></div>
   <div class="row" id="bt-cmds">
     <button class="main" data-mv="tackle">たいあたり</button>
     <button data-mv="skill" style="background:#6a4bd6">とくぎ</button>
@@ -199,6 +208,7 @@ button:disabled{opacity:.4}
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js" integrity="sha384-oBAqwJ0tv9zzKlbIZyBhhXlEvU/PMrSMqDyOHlEZVC8xWHx4yPySuS7vRikRcYFq" crossorigin="anonymous"></script>
 <script src="monsters.js"></script>
 <script src="classmap.js"></script>
+<script src="matchup.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -474,7 +484,11 @@ function sideHtml(f, id) {
   const m = BY_KEY[f.key], p = Math.max(0, f.hp / f.st.hp * 100);
   return `${art(f.key, 'idle').replace('class="idle"', 'class="idle" id="img-' + id + '"')}<div class="info"><div class="nm">${m.name} <span style="font-size:14px;color:var(--gold)">Lv${f.lv} ${'★'.repeat(m.tier)}</span></div><div>${chips(m).replace(/<span class="chip" style="background:#444">.*?<\/span>/, '')}</div><div class="hp ${p < 30 ? 'low' : ''}"><i style="width:${p}%"></i></div><div style="font-size:14px">HP ${Math.max(0, f.hp)}/${f.st.hp}</div></div>`;
 }
-function renderBattle() { $('bt-foe').innerHTML = sideHtml(B.foe, 'foe'); $('bt-me').innerHTML = sideHtml(B.me, 'me'); }
+function vsTag(f, other) { // fのこうげきが otherに どうか
+  const m = matchupMul(BY_KEY[f.key].fam, BY_KEY[other.key].fam);
+  return m >= 1.25 ? `<span class="vs up">▲ こっちが つよい</span>` : m <= .85 ? `<span class="vs dn">▼ こっちが よわい</span>` : '';
+}
+function renderBattle() { renderBattleKeepAnim(); }
 function log(t) { $('bt-log').textContent = t; }
 const MV = { tackle: { n: 'たいあたり', pow: 35, acc: 1, a: 'atk', d: 'def' }, skill: { n: 'とくぎ', pow: 46, acc: .85, a: 'int', d: 'sdef' } };
 function useMove(att, def, mv) { // 返り値：メッセージ
@@ -482,9 +496,10 @@ function useMove(att, def, mv) { // 返り値：メッセージ
   if (mv === 'guard') { att.guard = true; return `${an} は みを まもった！`; }
   const M = MV[mv], hitP = Math.min(.98, Math.max(.35, att.st.acc / (att.st.acc + def.st.eva) * 1.1)) * M.acc;
   if (Math.random() > hitP) return `${an} の ${M.n}！ …はずれた！`;
-  let d = M.pow * att.st[M.a] / (def.st[M.d] + 20) * R(.85, 1.15); if (def.guard) d *= .4;
+  const mu = matchupMul(BY_KEY[att.key].fam, BY_KEY[def.key].fam);
+  let d = M.pow * att.st[M.a] / (def.st[M.d] + 20) * R(.85, 1.15) * mu; if (def.guard) d *= .4;
   d = Math.max(1, Math.round(d)); def.hp = Math.max(0, def.hp - d);
-  return `${an} の ${M.n}！ ${d} の ダメージ！` + (def.guard ? '（まもられて へった）' : '');
+  return `${an} の ${M.n}！ ${d} の ダメージ！` + (mu >= 1.25 ? '\nこうかばつぐん！' : mu <= .85 ? '\nいまひとつ…' : '') + (def.guard ? '（まもられて へった）' : '');
 }
 async function turn(mv) {
   if (!B || B.over || B.busy) return; B.busy = true;
@@ -504,7 +519,10 @@ async function turn(mv) {
   }
   B.busy = false; endCheck();
 }
-function renderBattleKeepAnim() { $('bt-foe').innerHTML = sideHtml(B.foe, 'foe'); $('bt-me').innerHTML = sideHtml(B.me, 'me'); }
+function renderBattleKeepAnim() {
+  $('bt-foe').innerHTML = sideHtml(B.foe, 'foe').replace('<div class="hp', vsTag(B.me, B.foe).replace('こっちが', 'こうげきが').replace('つよい', 'きく').replace('よわい', 'きかない') + '<div class="hp');
+  $('bt-me').innerHTML = sideHtml(B.me, 'me').replace('<div class="hp', vsTag(B.foe, B.me).replace('こっちが つよい', 'あいてが つよい').replace('こっちが よわい', 'あいてが よわい').replace('▲', '▼').replace('up', 'dn') + '<div class="hp');
+}
 function endCheck() {
   if (B.me.hp > 0 && B.foe.hp > 0) { log(($('bt-log').textContent || '') + '\nつぎは どうする？'); return; }
   B.over = true; $('bt-cmds').style.display = 'none'; $('bt-end').style.display = '';
@@ -514,6 +532,13 @@ function endCheck() {
     log(`かった！ けいけんち +${gain}` + (ups ? `　レベルが あがった！ Lv${B.mon.lv}` : '')); B.won = true;
   } else { log('まけちゃった…。とっくんして また ちょうせん！'); B.won = false; }
 }
+let ringFrom = 'bpick';
+function showRing() {
+  const R8 = MATCH.ring;
+  $('ring-body').innerHTML = R8.map((x, i) => `<div style="display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:14px;padding:8px 12px;margin:3px;width:min(520px,94vw)"><span class="chip" style="background:${FCOL[x.fam]};min-width:84px;text-align:center">${FNAME[x.fam]}族</span><span style="font-size:22px">▶</span><span class="chip" style="background:${FCOL[R8[(i + 1) % 8].fam]};min-width:84px;text-align:center">${FNAME[R8[(i + 1) % 8].fam]}族</span><span style="font-size:13px;color:var(--sub);flex:1">${x.why}</span></div>`).join('') + '<div class="hint">つよい あいてには ダメージ 1.5ばい、よわい あいてには 0.75ばい</div>';
+}
+$('bt-ring').addEventListener('click', () => { ringFrom = 'battle'; $('s-battle').classList.remove('on'); $('s-ring').classList.add('on'); showRing(); });
+$('ring-back').addEventListener('click', () => { $('s-ring').classList.remove('on'); $('s-battle').classList.add('on'); });
 document.querySelectorAll('#bt-cmds [data-mv]').forEach(b => b.addEventListener('click', () => turn(b.dataset.mv)));
 $('bt-quit').addEventListener('click', () => { B = null; go('home'); });
 $('bt-home').addEventListener('click', () => { B = null; go('home'); });
@@ -565,7 +590,7 @@ $('b-box').addEventListener('click', () => go('box'));
 $('b-zukan').addEventListener('click', () => go('zukan'));
 $('b-synth').addEventListener('click', () => go('synth'));
 if (/[?&]test=1/.test(location.search)) { $('testp').style.display = 'block'; }
-window.__mc = { startBattle, makeFighter, statsOf, B: () => B, S: () => S, encounter, resolve, single, compound, fuseResult, TEST, go, addMon, BY_KEY };
+window.__mc = { matchupMul, startBattle, makeFighter, statsOf, B: () => B, S: () => S, encounter, resolve, single, compound, fuseResult, TEST, go, addMon, BY_KEY };
 showHome();
 </script>
 </body>
