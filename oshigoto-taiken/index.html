@@ -49,6 +49,7 @@ button{font-family:inherit;cursor:pointer}
 #tb-action{width:108px;height:108px;right:26px;bottom:34px;background:#2fa84f;font-size:21px}
 #tb-ride{width:84px;height:84px;right:146px;bottom:24px;background:#2f6fd0}
 #tb-run{width:84px;height:84px;right:40px;bottom:156px;background:#e58a1f}
+#tb-cuff{width:96px;height:96px;right:244px;bottom:40px;background:#c9772a;font-size:19px}
 #tb-tool{width:80px;height:80px;right:140px;bottom:124px;background:#d0402f;font-size:14px}
 #tb-camera{width:64px;height:64px;right:22px;bottom:256px;background:#556;font-size:14px}
 #tb-siren{width:64px;height:64px;right:98px;bottom:226px;background:#a02c7a;font-size:13px}
@@ -107,6 +108,7 @@ body.touch #toast{bottom:auto;top:28%}
   <button class="tb" id="tb-action" data-b="action">はなす</button>
   <button class="tb" id="tb-ride" data-b="ride">のる<br>おりる</button>
   <button class="tb" id="tb-run" data-b="run">はしる</button>
+  <button class="tb hidden glow" id="tb-cuff" data-b="cuff">てじょう</button>
   <button class="tb hidden" id="tb-tool" data-b="tool">ハンド<br>ガン</button>
   <button class="tb" id="tb-camera" data-b="camera">してん</button>
   <button class="tb" id="tb-siren" data-b="siren">サイレン</button>
@@ -134,11 +136,11 @@ body.touch #toast{bottom:auto;top:28%}
   <table>
     <tr><th>すること</th><th>キーボード</th><th>Switch</th><th>PlayStation</th><th>iPad</th></tr>
     <tr><td>うごく・うんてん</td><td>W A S D／やじるし</td><td>ひだりスティック</td><td>ひだりスティック</td><td>ひだりの スティック</td></tr>
-    <tr><td>はなす・てじょう</td><td>E／スペース</td><td>A</td><td>○</td><td>はなす</td></tr>
+    <tr><td>はなす・てじょう・はしご・はいる</td><td>E／スペース</td><td>A</td><td>○</td><td>はなす（てじょう）</td></tr>
     <tr><td>のる・おりる</td><td>F</td><td>B</td><td>×</td><td>のる おりる</td></tr>
     <tr><td>はしる</td><td>シフト</td><td>R／ZR</td><td>R1／R2</td><td>はしる</td></tr>
     <tr><td>バック（くるま）</td><td>S／↓</td><td>ZL／スティック した</td><td>L2／スティック した</td><td>スティック した</td></tr>
-    <tr><td>ハンドガン（レベル4）</td><td>Q</td><td>Y</td><td>□</td><td>ハンドガン</td></tr>
+    <tr><td>どうぐ（ホースは おしつづける／ハンドガン）</td><td>Q</td><td>Y</td><td>□</td><td>ホース／ハンドガン</td></tr>
     <tr><td>してんを かえる</td><td>C</td><td>X</td><td>△</td><td>してん</td></tr>
     <tr><td>サイレン</td><td>H</td><td>L</td><td>L1</td><td>サイレン</td></tr>
     <tr><td>メニュー</td><td>Esc</td><td>＋</td><td>OPTIONS</td><td>≡</td></tr>
@@ -158,7 +160,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 /* =========================================================
    きほんの せってい
    ========================================================= */
-const NB = 5, ROAD = 12, BLK = 40, PITCH = ROAD + BLK, ORIGIN = -NB * PITCH / 2;
+const NB = 6, ROAD = 12, BLK = 40, PITCH = ROAD + BLK, ORIGIN = -NB * PITCH / 2;
 const roadC = i => ORIGIN + i * PITCH;             // みちの まんなか
 const blkC  = i => ORIGIN + i * PITCH + PITCH / 2; // ブロックの まんなか
 const EDGE = -ORIGIN + ROAD / 2;                    // まちの はし
@@ -337,6 +339,7 @@ function pushOut(e, r) {
     const d = Math.hypot(dx, dz);
     if (d < rr && d > 1e-4) { e.x = c.x + dx / d * rr; e.z = c.z + dz / d * rr; hit = true; }
   }
+  if (e.z > 400) return hit;
   const ox = e.x, oz = e.z;
   e.x = clamp(e.x, -LIMIT, LIMIT); e.z = clamp(e.z, -LIMIT, LIMIT);
   return hit || ox !== e.x || oz !== e.z;
@@ -361,8 +364,13 @@ ST.zone = { x0: ST.cx - 17, x1: ST.cx + 17, z0: ST.cz - 5.5, z1: ST.cz + 20 };
 ST.spawnA = { x: ST.cx + 5, z: ST.cz + 7 }; ST.spawnB = { x: ST.cx - 5, z: ST.cz + 7 };
 ST.door = { x: ST.cx, z: ST.cz - 5.2 };
 ST.goal = { x: ST.cx, z: ST.cz + 7 };
+const FS = { i: 3, j: 1 }; FS.cx = blkC(FS.i); FS.cz = blkC(FS.j); FS.x = FS.cx; FS.z = FS.cz;
+FS.spawnA = { x: FS.cx - 3, z: FS.cz + 7 }; FS.spawnB = { x: FS.cx - 9, z: FS.cz + 7 };
+FS.door = { x: FS.cx + 10, z: FS.cz - 5.2 };
+const HOSP = { i: 4, j: 4 }; HOSP.cx = blkC(HOSP.i); HOSP.cz = blkC(HOSP.j);
+const REST = { i: 1, j: 4 }; REST.cx = blkC(REST.i); REST.cz = blkC(REST.j);
 const PARK = { i: 1, j: 1 }; PARK.cx = blkC(PARK.i); PARK.cz = blkC(PARK.j);
-const blockType = (i, j) => (i === ST.i && j === ST.j) ? 'station' : (i === PARK.i && j === PARK.j) ? 'park' : 'town';
+const blockType = (i, j) => (i === ST.i && j === ST.j) ? 'station' : (i === FS.i && j === FS.j) ? 'fire' : (i === HOSP.i && j === HOSP.j) ? 'hospital' : (i === REST.i && j === REST.j) ? 'restaurant' : (i === PARK.i && j === PARK.j) ? 'park' : 'town';
 const inStation = (x, z) => x > ST.zone.x0 && x < ST.zone.x1 && z > ST.zone.z0 && z < ST.zone.z1;
 
 function instanced(geo, material, list, cast = true) {
@@ -382,7 +390,8 @@ function addMesh(geo, material, x, y, z, opt = {}) {
   m.castShadow = opt.cast !== false; m.receiveShadow = true; scene.add(m); return m;
 }
 
-const trees = [], lamps = [];
+const trees = [], lamps = [], buildings = [];
+const isFacility = (i, j) => ['station', 'fire', 'hospital', 'restaurant'].includes(blockType(i, j));
 function buildTown() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), bigGrass);
   ground.position.y = -0.03; ground.receiveShadow = true; scene.add(ground);
@@ -412,15 +421,18 @@ function buildTown() {
       const ox = side < 2 ? t : (side === 2 ? 19.3 : -19.3), oz = side < 2 ? (side === 0 ? 19.3 : -19.3) : t;
       const x = cx + ox, z = cz + oz;
       if (t === 0) {
-        if (type === 'station' && side === 0) continue;
+        if (type !== 'town' && type !== 'park' && side === 0) continue;
         lamps.push({ x, z, ry: Math.atan2(ox === 0 ? 0 : Math.sign(ox), oz === 0 ? 0 : Math.sign(oz)) });
         staticCircles.push({ x, z, r: 0.18 });
       } else { trees.push({ x, z, s: rand(0.85, 1.15) }); staticCircles.push({ x, z, r: 0.3 }); }
     }
     if (type === 'park') { buildPark(cx, cz); continue; }
     if (type === 'station') { buildStation(cx, cz); continue; }
+    if (type === 'fire') { buildFireStation(cx, cz); continue; }
+    if (type === 'hospital') { buildHospital(cx, cz); continue; }
+    if (type === 'restaurant') { buildRestaurant(cx, cz); continue; }
     addMesh(new THREE.PlaneGeometry(32, 32).rotateX(-Math.PI / 2), M.lot, cx, 0.16, cz, { cast: false });
-    const downtown = Math.max(Math.abs(i - 2), Math.abs(j - 2)) <= 1;
+    const downtown = Math.hypot(i - (NB - 1) / 2, j - (NB - 1) / 2) <= 1.6;
     if (downtown && Math.random() < 0.3) {
       addBuilding(cx, cz, 28, 28, randi(7, 12) * 3.2, pick(facadeMats.office), true);
       continue;
@@ -475,6 +487,88 @@ function buildTown() {
   instanced(poleGeo, mat(0x5a5f66, { metalness: 0.6, roughness: 0.4 }), L);
   instanced(armGeo, mat(0x5a5f66, { metalness: 0.6, roughness: 0.4 }), L);
   instanced(headGeo, mat(0xeeeeee, { emissive: 0xfff3c0, emissiveIntensity: 0.4 }), L, false);
+  buildStationInterior();
+  buildFireInterior();
+}
+
+/* ---------- けいさつしょの なか（まちから はなれた ばしょに つくる）---------- */
+const IN = { x: 0, z: 600, W: 24, D: 16, H: 4.2 };
+const IN_DOOR = { x: IN.x, z: IN.z + 6.8 };
+const CELL = { x: IN.x + 9.1, z: IN.z - 1.6 };
+const LOCKER = { x: IN.x - 10.6, z: IN.z - 5.4 };
+const SHELF = { x: IN.x - 5.5, z: IN.z - 6.5 };
+function buildStationInterior() {
+  const { W, D, H } = IN, X = IN.x, Z = IN.z;
+  const floorTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#ddd7ca'; g.fillRect(0, 0, w, h); speckle(g, w, h, 600, 0.05); g.strokeStyle = 'rgba(120,110,95,.45)'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); }, true);
+  floorTex.repeat.set(12, 8);
+  const wallTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#eef1f3'; g.fillRect(0, 0, w, h); speckle(g, w, h, 300, 0.04); g.fillStyle = '#3d5f8f'; g.fillRect(0, 98, w, 30); g.fillStyle = '#2c4a73'; g.fillRect(0, 95, w, 4); }, true);
+  wallTex.repeat.set(6, 1);
+  const wallM = new THREE.MeshStandardMaterial({ map: wallTex, side: THREE.BackSide, roughness: 0.8 });
+  const ceilM = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, side: THREE.BackSide });
+  const floorM = new THREE.MeshStandardMaterial({ map: floorTex, side: THREE.BackSide, roughness: 0.55 });
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), [wallM, wallM, ceilM, floorM, wallM, wallM]);
+  shell.position.set(X, H / 2, Z); shell.receiveShadow = true; scene.add(shell);
+  const wb = (x0, x1, z0, z1) => staticBoxes.push({ x0: X + x0, x1: X + x1, z0: Z + z0, z1: Z + z1 });
+  wb(-W / 2 - 1, -W / 2, -D / 2 - 1, D / 2 + 1); wb(W / 2, W / 2 + 1, -D / 2 - 1, D / 2 + 1); wb(-W / 2, W / 2, -D / 2 - 1, -D / 2); wb(-W / 2, W / 2, D / 2, D / 2 + 1);
+  const plane = (w, h, m, x, y, z, ry = 0) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(X + x, y, Z + z); me.rotation.y = ry; scene.add(me); return me; };
+  const box = (w, h, d, m, x, y, z, col = true) => { const me = addMesh(new THREE.BoxGeometry(w, h, d), m, X + x, y, Z + z); if (col) wb(x - w / 2, x + w / 2, z - d / 2, z + d / 2); return me; };
+  const sign = (text, bg, w, h, x, y, z, ry = 0) => plane(w, h, new THREE.MeshStandardMaterial({ map: textTex(text, bg, '#ffffff', 512, Math.round(512 * h / w), Math.min(Math.round(512 * h / w * 0.62), Math.floor(470 / text.length))), roughness: 0.6 }), x, y, z, ry);
+  // ドア・まど・かんばん
+  const daylight = new THREE.MeshStandardMaterial({ color: 0xbfe3ff, emissive: 0x9fd3ff, emissiveIntensity: 0.7, roughness: 0.1 });
+  plane(3.2, 2.7, daylight, 0, 1.35, D / 2 - 0.02, Math.PI);
+  plane(0.12, 2.8, mat(0x9aa3ad), -1.66, 1.4, D / 2 - 0.03, Math.PI); plane(0.12, 2.8, mat(0x9aa3ad), 1.66, 1.4, D / 2 - 0.03, Math.PI);
+  sign('でぐち', '#2e7d32', 1.6, 0.5, 0, 3.05, D / 2 - 0.03, Math.PI);
+  addMesh(new THREE.PlaneGeometry(3.2, 1.6).rotateX(-Math.PI / 2), mat(0x3b3f45), X, 0.01, Z + D / 2 - 1.1, { cast: false });
+  for (const z of [-4, 0, 4]) { plane(2.4, 1.4, daylight, -W / 2 + 0.02, 2.2, z, Math.PI / 2); }
+  for (const z of [1, 5]) { plane(2.4, 1.4, daylight, W / 2 - 0.02, 2.2, z, -Math.PI / 2); }
+  sign('けいさつしょ', '#1f3f7a', 5, 1.1, 0, 3.35, -D / 2 + 0.03);
+  sign('まちの あんぜんを まもろう', '#c0392b', 3.4, 0.9, 3.6, 2.2, -D / 2 + 0.03);
+  for (const [x, z] of [[-6, -3], [6, -3], [-6, 3], [6, 3]]) { const l = plane(2.6, 0.6, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfffbe8, emissiveIntensity: 0.9 }), x, H - 0.03, z); l.rotation.x = Math.PI / 2; }
+  // うけつけ
+  const wood = mat(0x9b7a55, { roughness: 0.6 }), woodDark = mat(0x6b4a2f, { roughness: 0.55 });
+  box(5, 1.1, 1, wood, -6, 0.55, 3); box(5.2, 0.06, 1.15, mat(0xe8e2d6), -6, 1.13, 3, false);
+  box(0.6, 0.4, 0.06, mat(0x111111), -5, 1.36, 2.8, false);
+  sign('うけつけ', '#3b6fb6', 1.4, 0.45, -6, 0.75, 3.52, 0);
+  staticCircles.push({ x: X - 6, z: Z + 2, r: 0.4 });
+  // しょちょうの つくえ
+  box(3, 0.78, 1.3, woodDark, 0, 0.39, -5.5); box(0.8, 1.1, 0.7, mat(0x222222), 0, 0.55, -7.4);
+  sign('しょちょう', '#6b4a2f', 1.2, 0.35, 0, 0.5, -4.84, 0);
+  addMesh(new THREE.PlaneGeometry(0.5, 0.32), mat(0x2255aa, { side: THREE.DoubleSide }), X - 1.2, 1.25, Z - 5.8);
+  addMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 6), mat(0xcccccc), X - 1.45, 1.03, Z - 5.8);
+  staticCircles.push({ x: X, z: Z - 6.8, r: 0.45 });
+  // じむの つくえ
+  for (const x of [6.5, 9.8]) { box(2, 0.75, 1, mat(0xcfd3d8, { metalness: 0.3, roughness: 0.5 }), x, 0.375, 4); box(0.7, 0.45, 0.06, mat(0x111111), x, 1.0, 4.2, false); box(0.55, 0.9, 0.55, mat(0x2b2b2b), x, 0.45, 5.0); }
+  // ベンチ・うえき
+  box(3, 0.45, 0.6, mat(0x3b6fb6), -7, 0.23, 7.3); box(3, 0.6, 0.12, mat(0x3b6fb6), -7, 0.75, 7.6, false);
+  for (const [x, z] of [[-11, 7], [11, 7], [-2.6, -7.2]]) { box(0.6, 0.6, 0.6, mat(0x8b5a2b), x, 0.3, z); addMesh(new THREE.IcosahedronGeometry(0.6, 1), mat(0x3f7d34, { flatShading: true }), X + x, 1.1, Z + z); }
+  // ロッカー
+  for (let k = 0; k < 4; k++) {
+    const z = -6.75 + k * 0.9;
+    addMesh(new THREE.BoxGeometry(0.6, 2, 0.86), mat([0x7f8fa6, 0x8796ab][k % 2], { metalness: 0.5, roughness: 0.45 }), X - 11.65, 1, Z + z);
+    addMesh(new THREE.BoxGeometry(0.02, 0.5, 0.3), mat(0x333a44), X - 11.34, 1.6, Z + z);
+  }
+  wb(-12, -11.3, -7.2, -3.6);
+  sign('ロッカー（きがえ）', '#556', 2.6, 0.5, -11.97, 2.5, -5.4, Math.PI / 2);
+  // トロフィーだな
+  const shelfM = mat(0x7a5a3a, { roughness: 0.5 });
+  for (const y of [0.9, 1.8, 2.7]) addMesh(new THREE.BoxGeometry(5, 0.05, 0.5), shelfM, X - 5.5, y, Z - 7.5);
+  for (const x of [-8, -3]) addMesh(new THREE.BoxGeometry(0.06, 2.8, 0.5), shelfM, X + x, 1.4, Z - 7.5);
+  wb(-8, -3, -8, -7.2);
+  sign('トロフィー', '#b8860b', 2.2, 0.5, -5.5, 3.3, -D / 2 + 0.03);
+  // ろうや
+  addMesh(new THREE.PlaneGeometry(5.4, 5.5).rotateX(-Math.PI / 2), mat(0x9a9ea5), X + 9.2, 0.012, Z - 5.25, { cast: false });
+  const bars = [];
+  for (let x = 6.5; x <= 11.95; x += 0.3) if (x < 8.5 || x > 9.7) bars.push({ x: X + x, z: Z - 2.5, y: 1.3 });
+  for (let z = -7.95; z <= -2.5; z += 0.3) bars.push({ x: X + 6.5, z: Z + z, y: 1.3 });
+  const barM = mat(0x55595f, { metalness: 0.8, roughness: 0.35 });
+  instanced(new THREE.CylinderGeometry(0.035, 0.035, 2.6, 8), barM, bars);
+  addMesh(new THREE.BoxGeometry(5.5, 0.1, 0.1), barM, X + 9.25, 2.6, Z - 2.5); addMesh(new THREE.BoxGeometry(0.1, 0.1, 5.5), barM, X + 6.5, 2.6, Z - 5.25);
+  const door = new THREE.Group(); door.position.set(X + 8.5, 0, Z - 2.5);
+  for (let x = 0.15; x < 1.2; x += 0.3) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.5, 8), barM); b.position.set(x, 1.3, 0); door.add(b); }
+  door.rotation.y = Math.PI * 0.6; scene.add(door);
+  wb(6.4, 8.5, -2.6, -2.4); wb(9.7, 12, -2.6, -2.4); wb(6.4, 6.6, -8, -2.4);
+  box(2.2, 0.45, 0.8, mat(0x8b5a2b), 10.6, 0.23, -7.4, false);
+  sign('ろうや', '#444', 1.6, 0.45, 9.1, 2.95, -2.44);
 }
 
 function addBuilding(x, z, w, d, h, wallMat, tall) {
@@ -486,6 +580,7 @@ function addBuilding(x, z, w, d, h, wallMat, tall) {
     for (let k = 0; k < randi(1, 3); k++) addMesh(new THREE.BoxGeometry(rand(1.5, 3), rand(1, 2.2), rand(1.5, 3)), mat(0xb7bbbf), x + rand(-w / 3, w / 3), h + 0.15 + 1, z + rand(-d / 3, d / 3));
   }
   staticBoxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 });
+  buildings.push({ x, z, w, d, h: h + 0.15, kind: tall ? 'office' : 'apt' });
 }
 const roofCols = [0x8a3b2e, 0x3d4f6b, 0x5b4636, 0x6b6f2e, 0x444a52];
 function addHouse(x, z, w, d) {
@@ -496,6 +591,7 @@ function addHouse(x, z, w, d) {
   roof.castShadow = true; roof.receiveShadow = true; scene.add(roof);
   addMesh(new THREE.BoxGeometry(1.1, 2.1, 0.12), mat(0x7a5236), x, 1.2, z + d / 2 + 0.05);
   staticBoxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 });
+  buildings.push({ x, z, w, d, h: h + 0.15, kind: 'house' });
 }
 function addShopFront(x, z, w, d, face, name, color) {
   const awnMat = mat(color, { roughness: 0.6 });
@@ -572,6 +668,7 @@ const PG = {
   cap: new THREE.CylinderGeometry(0.135, 0.145, 0.1, 18), brim: new THREE.BoxGeometry(0.24, 0.02, 0.13),
   kidHat: new THREE.SphereGeometry(0.15, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), bag: new THREE.SphereGeometry(0.22, 12, 10),
   mask: new THREE.CylinderGeometry(0.137, 0.137, 0.055, 18, 1, true), badge: new THREE.BoxGeometry(0.05, 0.05, 0.02),
+  fireBrim: new THREE.CylinderGeometry(0.2, 0.21, 0.02, 20), band: new THREE.CylinderGeometry(0.2, 0.2, 0.06, 16),
 };
 const stripeTex = canvasTex(64, 64, (g) => { g.fillStyle = '#2a2a2a'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#d8d8d8'; for (let y = 0; y < 64; y += 16) g.fillRect(0, y, 64, 8); }, true);
 stripeTex.repeat.set(1, 3);
@@ -579,6 +676,13 @@ const SKINS = [0xf1c9a5, 0xe8b98f, 0xd9a273, 0xf5d5b8];
 const HAIRS = [0x2b211c, 0x3b2a1e, 0x1a1a1a, 0x5a4030, 0x8a8a8a];
 const SHIRTS = [0xd35454, 0x4a7fc1, 0x57a35a, 0xe5a23a, 0x8d5fb3, 0xf0f0f0, 0x3fa7a0, 0xe07aa8];
 const PANTS = [0x2f3a4f, 0x4b3b2f, 0x333333, 0x6b6f75, 0x24405e];
+const OUTFITS = [
+  { name: 'ふゆの せいふく', shirt: 0x2b3d63, pants: 0x1e2a44, hat: 'police' },
+  { name: 'なつの せいふく', shirt: 0x8fb8e8, pants: 0x1e2a44, hat: 'police' },
+  { name: 'こうつう けいさつの せいふく', shirt: 0xf2f2f2, pants: 0x1e2a44, hat: 'white' },
+  { name: 'あおい ジャンパー', shirt: 0x1f5fbf, pants: 0x2b3d63, hat: 'police' },
+];
+function policeLook(i) { const o = OUTFITS[(i | 0) % OUTFITS.length]; return { shirt: o.shirt, pants: o.pants, skin: 0xf1c9a5, hair: 0x1a1a1a, hat: o.hat }; }
 const LOOKS = {
   police: () => ({ shirt: 0x2b3d63, pants: 0x1e2a44, skin: pick(SKINS), hair: 0x1a1a1a, hat: 'police' }),
   thief: () => ({ shirt: 'stripe', pants: 0x3a332c, skin: pick(SKINS), hair: 0x1a1a1a, hat: 'beanie', mask: true, bag: true, unique: true }),
@@ -600,15 +704,20 @@ function makePerson(o) {
   add(body, PG.head, skinMat, 0, 1.69, 0);
   const eyeZ = o.mask ? 0.14 : 0.12, eyeM = o.mask ? mat(0xffffff) : mat(0x111111);
   add(body, PG.eye, eyeM, 0.045, 1.71, eyeZ); add(body, PG.eye, eyeM, -0.045, 1.71, eyeZ);
-  if (o.hat === 'police') {
+  if (o.hat === 'police' || o.hat === 'white') {
     add(body, PG.hair, hairMat, 0, 1.69, -0.005);
-    add(body, PG.cap, M2(0x1e2a44), 0, 1.8, 0); add(body, PG.brim, M2(0x111111), 0, 1.76, 0.12); add(body, PG.badge, mat(0xd4af37, { metalness: 0.8, roughness: 0.3 }), 0, 1.81, 0.14);
+    add(body, PG.cap, M2(o.hat === 'white' ? 0xf4f4f4 : 0x1e2a44), 0, 1.8, 0); add(body, PG.brim, M2(0x111111), 0, 1.76, 0.12); add(body, PG.badge, mat(0xd4af37, { metalness: 0.8, roughness: 0.3 }), 0, 1.81, 0.14);
+  } else if (o.hat === 'fire') {
+    add(body, PG.hair, hairMat, 0, 1.69, -0.005);
+    const hm = M2(o.helmet || 0xdedede), hd = add(body, PG.kidHat, hm, 0, 1.73, -0.005); hd.scale.set(1.02, 1.15, 1.08);
+    add(body, PG.fireBrim, hm, 0, 1.735, -0.02); add(body, PG.badge, mat(0xd4af37, { metalness: 0.8, roughness: 0.3 }), 0, 1.84, 0.15);
   } else if (o.hat === 'kid') {
     add(body, PG.kidHat, M2(0xffd21f), 0, 1.71, 0); add(body, PG.brim, M2(0xffd21f), 0, 1.72, 0.13);
   } else if (o.hat === 'beanie') {
     const b = add(body, PG.hair, M2(0x262626), 0, 1.7, 0); b.scale.setScalar(1.06);
   } else add(body, PG.hair, hairMat, 0, 1.69, -0.005);
   if (o.mask) add(body, PG.mask, M2(0x111111), 0, 1.71, 0);
+  if (o.band) { const b1 = add(body, PG.band, M2(o.band), 0, 1.06, 0); b1.scale.set(1.08, 1, 0.78); }
   if (o.bag) { const b = add(body, PG.bag, M2(0x9b7a4a), 0, 1.22, -0.32); b.scale.set(1, 1.15, 0.85); }
   return { g, body, legL, legR, armL, armR, phase: Math.random() * 6 };
 }
@@ -619,6 +728,7 @@ function animPerson(m, speed, dt, pose) {
   if (pose === 'cry') { m.armL.rotation.x = -2.2 + Math.sin(m.phase * 2) * 0.1; m.armR.rotation.x = -2.2 - Math.sin(m.phase * 2) * 0.1; m.armL.rotation.z = 0.5; m.armR.rotation.z = -0.5; m.body.position.y = Math.abs(Math.sin(m.phase * 2)) * 0.03; return; }
   if (pose === 'cuffed') { m.armL.rotation.x = 0.45; m.armR.rotation.x = 0.45; m.armL.rotation.z = -0.25; m.armR.rotation.z = 0.25; }
   else if (pose === 'wave') { m.armL.rotation.x = -2.6; m.armL.rotation.z = 0.3 + Math.sin(m.phase * 3) * 0.4; m.armR.rotation.x = -s * a * 0.8; m.armR.rotation.z = 0; }
+  else if (pose === 'hose') { m.armL.rotation.x = -1.35; m.armR.rotation.x = -1.25; m.armL.rotation.z = -0.25; m.armR.rotation.z = 0.2; }
   else if (pose === 'hands') { m.armL.rotation.x = -2.8; m.armR.rotation.x = -2.8; m.armL.rotation.z = 0.2; m.armR.rotation.z = -0.2; }
   else { m.armL.rotation.x = -s * a * 0.8; m.armR.rotation.x = s * a * 0.8; m.armL.rotation.z = 0; m.armR.rotation.z = 0; }
   m.body.position.y = Math.abs(s) * 0.04 * a;
@@ -752,16 +862,16 @@ function detectPad(id) {
   return 'pad';
 }
 const Input = {
-  keys: new Set(), move: { x: 0, y: 0 }, run: false, accel: 0, brake: false, edges: new Set(),
+  keys: new Set(), move: { x: 0, y: 0 }, run: false, accel: 0, brake: false, edges: new Set(), toolHeld: false,
   device: isTouch ? 'touch' : 'key', padType: 'pad', prevPad: {}, navPrev: null,
-  touch: { active: false, x: 0, y: 0, run: false },
+  touch: { active: false, x: 0, y: 0, run: false, tool: false },
   press(n) { this.edges.add(n); Snd.init(); },
   take(n) { if (this.edges.has(n)) { this.edges.delete(n); return true; } return false; },
   poll() {
     const k = this.keys; let mx = 0, my = 0;
     if (k.has('KeyA') || k.has('ArrowLeft')) mx -= 1; if (k.has('KeyD') || k.has('ArrowRight')) mx += 1;
     if (k.has('KeyW') || k.has('ArrowUp')) my += 1; if (k.has('KeyS') || k.has('ArrowDown')) my -= 1;
-    let run = k.has('ShiftLeft') || k.has('ShiftRight'), accel = 0, brake = false;
+    let run = k.has('ShiftLeft') || k.has('ShiftRight'), accel = 0, brake = false, tool = k.has('KeyQ') || k.has('KeyG');
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (const gp of pads) {
       if (!gp || !gp.connected) continue;
@@ -774,12 +884,13 @@ const Input = {
       if (b(5)) { run = true; accel = 1; }
       if (b(7)) { run = true; accel = Math.max(accel, gp.buttons[7].value || 1); }
       if (b(6)) brake = true;
+      if (b(2)) tool = true;
       const prev = this.prevPad[gp.index] || (this.prevPad[gp.index] = {});
       for (const i in PAD_MAP) { const p = b(+i); if (p && !prev[i]) this.press(PAD_MAP[i]); prev[i] = p; }
     }
     if (this.touch.active && Math.hypot(this.touch.x, this.touch.y) > Math.hypot(mx, my)) { mx = this.touch.x; my = this.touch.y; }
     if (this.touch.run) { run = true; accel = 1; }
-    this.move.x = clamp(mx, -1, 1); this.move.y = clamp(my, -1, 1); this.run = run; this.accel = accel; this.brake = brake;
+    this.move.x = clamp(mx, -1, 1); this.move.y = clamp(my, -1, 1); this.run = run; this.accel = accel; this.brake = brake; this.toolHeld = tool || this.touch.tool;
     let nav = null;
     if (this.move.y > 0.6) nav = 'up'; else if (this.move.y < -0.6) nav = 'down'; else if (this.move.x < -0.6) nav = 'left'; else if (this.move.x > 0.6) nav = 'right';
     if (nav && nav !== this.navPrev) this.edges.add('nav_' + nav);
@@ -821,8 +932,9 @@ document.querySelectorAll('.tb').forEach(btn => {
   btn.addEventListener('pointerdown', e => {
     e.preventDefault(); e.stopPropagation(); try { btn.setPointerCapture(e.pointerId); } catch (err) { } btn.classList.add('on'); Input.device = 'touch';
     if (name === 'run') Input.touch.run = true; else Input.press(name);
+    if (name === 'tool') Input.touch.tool = true;
   });
-  const up = () => { btn.classList.remove('on'); if (name === 'run') Input.touch.run = false; };
+  const up = () => { btn.classList.remove('on'); if (name === 'run') Input.touch.run = false; if (name === 'tool') Input.touch.tool = false; };
   btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up);
 });
 document.addEventListener('gesturestart', e => e.preventDefault());
@@ -840,7 +952,7 @@ function keyLabel(n) { if (Input.device === 'touch') return null; const set = In
    ゲームの じょうたい
    ========================================================= */
 const people = [], cars = [];
-const G = { mode: 'loading', job: null, jobDef: null, level: 1, stars: 0, camMode: 1, siren: false, camYaw: 0, player: null, time: 0 };
+const G = { mode: 'loading', job: null, jobDef: null, level: 1, stars: 0, camMode: 1, siren: false, camYaw: 0, player: null, time: 0, inside: false, outfit: 0, snapCam: false };
 const CAM_NAMES = ['うえから', 'うしろから', 'じぶんの め'];
 
 function addPerson(look, x, z, kind) {
@@ -853,16 +965,20 @@ function addPerson(look, x, z, kind) {
 function removePerson(e) { if (!e) return; scene.remove(e.model.g); const i = people.indexOf(e); if (i >= 0) people.splice(i, 1); Bubbles.remove(e); }
 function say(e, text, t = 3, color = '#fff') { e.bubble = text; e.bubbleT = t; e.bubbleColor = color; }
 function addCar(type, x, z, heading, usable) {
-  const color = pick(CIVIL_COLS), model = makeCarModel(type, color); scene.add(model.g);
-  const c = { type, x, z, y: 0, heading, speed: 0, steer: 0, model, usable: !!usable, isPolice: type === 'patrol' || type === 'unmarked',
-    maxSpeed: type === 'unmarked' ? 20 : 16.5, driver: false, driverModel: null, ai: null, flash: 0 };
-  const dm = makePerson(type === 'civil' ? LOOKS.walker() : LOOKS.police());
+  const truck = type === 'fire' || type === 'ladder';
+  const color = pick(CIVIL_COLS), model = truck ? makeFireTruckModel(type === 'ladder') : makeCarModel(type, color); scene.add(model.g);
+  const c = { type, x, z, y: 0, heading, speed: 0, steer: 0, model, usable: !!usable, isPolice: type === 'patrol' || type === 'unmarked' || truck,
+    maxSpeed: type === 'unmarked' ? 20 : truck ? 15 : 16.5, driver: false, driverModel: null, ai: null, flash: 0 };
+  if (truck) { c.offs = [2.2, 0, -2.2]; c.fpOff = new THREE.Vector3(-0.5, 2.3, 2.7); c.camBack = 11; c.camH = 4.8; }
+  const dm = makePerson(type === 'civil' ? LOOKS.walker() : truck ? fireLook(0) : LOOKS.police());
   dm.legL.visible = dm.legR.visible = false; dm.armL.rotation.x = dm.armR.rotation.x = -1.0;
-  dm.g.position.set(-0.38, -0.47, -0.1); model.g.add(dm.g); c.driverModel = dm; dm.g.visible = type === 'civil';
+  if (truck) dm.g.position.set(-0.5, 0.55, 2.45); else dm.g.position.set(-0.38, -0.47, -0.1);
+  model.g.add(dm.g); c.driverModel = dm; dm.g.visible = type === 'civil';
   cars.push(c); return c;
 }
 function removeCar(c) { scene.remove(c.model.g); const i = cars.indexOf(c); if (i >= 0) cars.splice(i, 1); }
-function carCircles(c) { const fx = Math.sin(c.heading), fz = Math.cos(c.heading); return [[c.x + fx * 1.3, c.z + fz * 1.3], [c.x - fx * 1.3, c.z - fz * 1.3]]; }
+const CAR_OFFS = [1.3, -1.3];
+function carCircles(c) { const fx = Math.sin(c.heading), fz = Math.cos(c.heading); return (c.offs || CAR_OFFS).map(s => [c.x + fx * s, c.z + fz * s]); }
 const CAR_R = 1.0;
 function pushFromCars(e) {
   for (const c of cars) for (const [cx, cz] of carCircles(c)) {
@@ -875,7 +991,7 @@ function collideCar(c) {
   let hit = false;
   for (let it = 0; it < 2; it++) {
     const fx = Math.sin(c.heading), fz = Math.cos(c.heading);
-    for (const s of [1.3, -1.3]) {
+    for (const s of (c.offs || CAR_OFFS)) {
       const p = { x: c.x + fx * s, z: c.z + fz * s }, ox = p.x, oz = p.z;
       let h = pushOut(p, CAR_R);
       for (const o of cars) { if (o === c) continue; for (const [qx, qz] of carCircles(o)) { const dx = p.x - qx, dz = p.z - qz, rr = CAR_R * 2; if (Math.abs(dx) > rr || Math.abs(dz) > rr) continue; const d = Math.hypot(dx, dz); if (d < rr && d > 1e-4) { p.x = qx + dx / d * rr; p.z = qz + dz / d * rr; h = true; } } }
@@ -887,7 +1003,7 @@ function collideCar(c) {
 }
 function randomSidewalkPoint(from, minD, maxD) {
   for (let n = 0; n < 80; n++) {
-    const i = randi(0, NB - 1), j = randi(0, NB - 1); if (blockType(i, j) === 'station') continue;
+    const i = randi(0, NB - 1), j = randi(0, NB - 1); if (isFacility(i, j)) continue;
     const p = loopPoint(blkC(i), blkC(j), SIDE, rand(0, 8 * SIDE)), d = from ? dist(p, from) : 100;
     if (d >= minD && d <= maxD) return p;
   }
@@ -897,7 +1013,7 @@ function randomSidewalkPoint(from, minD, maxD) {
 /* ---------- まちの ひと（あるく ひと）---------- */
 function spawnWalkers(n) {
   for (let k = 0; k < n; k++) {
-    let i, j; do { i = randi(0, NB - 1); j = randi(0, NB - 1); } while (blockType(i, j) === 'station');
+    let i, j; do { i = randi(0, NB - 1); j = randi(0, NB - 1); } while (isFacility(i, j));
     const s = rand(0, 8 * SIDE), p = loopPoint(blkC(i), blkC(j), SIDE, s), e = addPerson(LOOKS.walker(), p.x, p.z, 'walker');
     Object.assign(e, { cx: blkC(i), cz: blkC(j), s, dir: Math.random() < 0.5 ? 1 : -1, pause: 0, walkSpeed: rand(1.1, 1.5) });
   }
@@ -1035,49 +1151,104 @@ const POLICE_TOOLS = [
   { lv: 4, id: 'gun', name: 'ハンドガン', icon: '🔫', desc: 'あたると あいてが ピタッと とまるよ' },
 ];
 function createPoliceJob() {
-  const J = { look: LOOKS.police, tools: POLICE_TOOLS };
+  const skin = pick(SKINS);
+  const J = { look: () => Object.assign(policeLook(G.outfit), { skin }), tools: POLICE_TOOLS };
   let child = null, parent = null, thief = null, childT = 3, thiefT = 8, hint = null, patrol = null, unmarked = null, gunCool = 0, toldOut = null;
-  const shots = [], owned = [];
+  let chief = null, recep = null, trophies = null;
+  const shots = [], owned = [], jailed = [];
   const ringMat = new THREE.MeshStandardMaterial({ color: 0x7fe7ff, emissive: 0x40d8ff, emissiveIntensity: 2.2, transparent: true, opacity: 0.9 });
   const ringGeo = new THREE.TorusGeometry(0.32, 0.07, 8, 24);
   const freezeFx = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.05, 6, 30), ringMat); freezeFx.visible = false; scene.add(freezeFx);
+  const gold = mat(0xd4af37, { metalness: 0.9, roughness: 0.25 });
+  const cupGeo = [new THREE.CylinderGeometry(0.15, 0.06, 0.22, 14).translate(0, 0.25, 0), new THREE.CylinderGeometry(0.025, 0.025, 0.12, 8).translate(0, 0.09, 0), new THREE.BoxGeometry(0.2, 0.05, 0.2).translate(0, 0.025, 0)];
 
   function addUnmarked() { if (unmarked) return; unmarked = addCar('unmarked', ST.spawnB.x, ST.spawnB.z, 0, true); owned.push(unmarked); }
+  function updateTrophies() {
+    if (trophies) scene.remove(trophies);
+    trophies = new THREE.Group();
+    const n = Math.min(12, G.stars);
+    for (let k = 0; k < n; k++) {
+      const cup = new THREE.Group(); cupGeo.forEach(g => { const m = new THREE.Mesh(g, gold); m.castShadow = true; cup.add(m); });
+      cup.position.set(IN.x - 7.5 + (k % 6) * 0.8, 0.925 + Math.floor(k / 6) * 0.9, IN.z - 7.45); trophies.add(cup);
+    }
+    POLICE_TOOLS.filter(t => G.level >= t.lv).forEach((t, i) => {
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.38), new THREE.MeshStandardMaterial({ map: textTex(t.icon + ' ' + t.name, '#fffaf0', '#333', 256, 88, Math.min(40, Math.floor(230 / (t.name.length + 1.5)))) }));
+      pl.position.set(IN.x - 7.35 + i * 1.22, 2.95, IN.z - 7.3); trophies.add(pl);
+    });
+    scene.add(trophies);
+  }
   J.start = () => {
     patrol = addCar('patrol', ST.spawnA.x, ST.spawnA.z, 0, true); owned.push(patrol);
     if (G.level >= 3) addUnmarked();
+    recep = addPerson(Object.assign(policeLook(1), { skin: pick(SKINS), hair: pick(HAIRS) }), IN.x - 6, IN.z + 2, 'staff'); recep.heading = 0;
+    chief = addPerson({ shirt: 0x1e2a44, pants: 0x1e2a44, skin: pick(SKINS), hair: 0x8a8a8a, hat: 'police' }, IN.x, IN.z - 6.8, 'staff'); chief.heading = 0;
+    updateTrophies();
     enterCar(patrol);
-    talk('しょちょう', ['きょうも まちの パトロールを たのむよ！', 'まいごの こや どろぼうを みつけたら、たすけてあげてね。', 'くるまを おりると、あるいて はなしかけたり、はしって おいかけたり できるよ。']);
+    talk('しょちょう', ['きょうも まちの パトロールを たのむよ！', 'まいごの こや どろぼうを みつけたら、たすけてあげてね。', 'けいさつしょの いりぐちで ボタンを おすと、なかに はいれるよ。']);
   };
-  J.onLevel = lv => { if (lv >= 3) addUnmarked(); };
-  J.dispose = () => { [child, parent, thief].forEach(removePerson); owned.forEach(removeCar); shots.forEach(s => scene.remove(s.m)); scene.remove(freezeFx); };
+  J.onLevel = lv => { if (lv >= 3) addUnmarked(); updateTrophies(); };
+  J.dispose = () => {
+    [child, parent, thief, chief, recep, ...jailed].forEach(removePerson); owned.forEach(removeCar);
+    shots.forEach(s => scene.remove(s.m)); scene.remove(freezeFx); if (trophies) scene.remove(trophies);
+  };
   const catchable = () => thief && ['sneak', 'flee', 'tired', 'frozen'].includes(thief.state);
   const withPlayer = e => e && (e.following || e.inCar);
+  const basePos = () => G.inside ? ST.door : (G.player.inCar || G.player);
+
+  // ---- けいさつしょに はいる・でる ----
+  function moveGroup(x, z, h) {
+    const p = G.player, fol = people.filter(e => e.following && !e.inCar);
+    p.x = x; p.z = z; p.y = 0; p.heading = h; G.camYaw = h; G.snapCam = true;
+    fol.forEach((e, i) => { e.x = x - Math.sin(h) * (1.3 + i * 0.9) + rand(-0.3, 0.3); e.z = z - Math.cos(h) * (1.3 + i * 0.9); e.y = 0; e.heading = h; });
+  }
+  function enterStation() {
+    G.inside = true; moveGroup(IN_DOOR.x, IN_DOOR.z - 0.8, Math.PI);
+    say(recep, thief && withPlayer(thief) ? 'おつかれさまです！ ろうやは おくの みぎだよ' : 'ようこそ！', 3, '#dbeafe');
+    Snd.tone(523, 0.15, 'sine', 0.1); Snd.tone(659, 0.2, 'sine', 0.1, null, 0.12);
+  }
+  function exitStation() { G.inside = false; moveGroup(ST.door.x, ST.door.z + 1.6, 0); Snd.tone(659, 0.15, 'sine', 0.1); Snd.tone(523, 0.2, 'sine', 0.1, null, 0.12); }
+  function jailThief() {
+    thief.following = false; thief.state = 'tojail';
+    thief.wp = [{ x: CELL.x, z: CELL.z - 0.4 }, { x: CELL.x + rand(-0.8, 1.8), z: IN.z - 5.5 + rand(-1, 1) }];
+    say(thief, 'しまった…', 2, '#ffd0cc'); Snd.cuff();
+  }
+  function changeOutfit() {
+    G.outfit = (G.outfit + 1) % OUTFITS.length; save();
+    const p = G.player; scene.remove(p.model.g); p.model = makePerson(J.look()); scene.add(p.model.g);
+    showToast(OUTFITS[G.outfit].name + 'に きがえたよ'); Snd.tone(784, 0.1, 'triangle', 0.1); Snd.tone(1047, 0.15, 'triangle', 0.1, null, 0.1);
+  }
+  function talkChief() {
+    const next = POLICE_TOOLS.find(t => t.lv === G.level + 1);
+    const lines = [`よく きたね！ いままでに ★を ${G.stars}こ あつめたよ。`];
+    lines.push(next ? `あと ★${G.level * 2 - G.stars}こで 「${next.name}」が つかえるように なるよ。` : 'きみは もう りっぱな けいさつかんだ！');
+    lines.push(thief && withPlayer(thief) ? 'どろぼうは おくの みぎがわの ろうやに いれてね。'
+      : pick(['まいごの こを みつけたら、おうちの ひとの ところへ つれていってね。', 'どろぼうは にげるから、はしって おいかけよう。', 'ロッカーで せいふくを きがえられるよ。', 'トロフィーだなに、きみの ★が かざってあるよ。']));
+    talk('しょちょう', lines);
+  }
 
   function spawnChild() {
-    const pp = G.player.inCar || G.player;
-    const p = randomSidewalkPoint(pp, G.level <= 1 ? 35 : 45, G.level <= 1 ? 110 : 170);
+    const p = randomSidewalkPoint(basePos(), G.level <= 1 ? 35 : 45, G.level <= 1 ? 110 : 170);
     child = addPerson(LOOKS.child(), p.x, p.z, 'child'); child.state = 'lost'; child.label = 'えーん'; child.labelColor = '#ffe066';
     child.followSpeed = 6.5;
     const q = randomSidewalkPoint(child, 50, 150);
     parent = addPerson(LOOKS.walker(), q.x, q.z, 'parent'); parent.state = 'wait';
   }
   function spawnThief() {
-    const pp = G.player.inCar || G.player;
-    const p = randomSidewalkPoint(pp, G.level <= 1 ? 40 : 55, G.level <= 1 ? 110 : 170);
+    const p = randomSidewalkPoint(basePos(), G.level <= 1 ? 40 : 55, G.level <= 1 ? 110 : 170);
     thief = addPerson(LOOKS.thief(), p.x, p.z, 'thief');
-    let bi = Math.floor((p.x - ORIGIN) / PITCH), bj = Math.floor((p.z - ORIGIN) / PITCH);
+    const bi = Math.floor((p.x - ORIGIN) / PITCH), bj = Math.floor((p.z - ORIGIN) / PITCH);
     Object.assign(thief, { state: 'sneak', label: 'どろぼう', labelColor: '#ff8a80', cx: blkC(bi), cz: blkC(bj), s: 0, dir: 1, fleeT: 0, tiredT: 0, frozenT: 0, followSpeed: 5 });
-    // ループの いちを あわせる
     let best = 0, bd = 1e9; for (let s = 0; s < 8 * SIDE; s += 0.5) { const q = loopPoint(thief.cx, thief.cz, SIDE, s), d = dist(q, p); if (d < bd) { bd = d; best = s; } } thief.s = best;
     showToast(G.level >= 2 ? 'むせん：「どろぼうが でたよ！ ちずを みてね」' : 'どこかで 「どろぼうだー！」と こえが したよ');
     Snd.tone(880, 0.15, 'square', 0.06); Snd.tone(660, 0.2, 'square', 0.06, null, 0.18);
   }
   function detectR() {
     const p = G.player;
+    if (G.inside) return 0;
     if (p.inCar) return p.inCar.type === 'unmarked' ? 6 : (G.siren ? 26 : 18);
     return 10;
   }
+  function setGlow(e, v) { e.model.g.traverse(o => { if (o.isMesh && o.material.emissive) { o.material.emissive.setHex(0x40d8ff); o.material.emissiveIntensity = v; } }); }
   function updateThief(dt) {
     const t = thief, p = G.player, pp = p.inCar || p, d = dist(t, pp);
     if (t.state === 'sneak') {
@@ -1091,7 +1262,7 @@ function createPoliceJob() {
       const base = Math.atan2(ax, az) + Math.sin(G.time * 0.7 + t.s) * 0.35, sp = 5.3;
       let moved = false;
       for (const off of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]) {
-        const h = base + off, tx = t.x + Math.sin(h) * sp * dt, tz = t.z + Math.cos(h) * sp * dt, q = { x: tx, z: tz };
+        const h = base + off, q = { x: t.x + Math.sin(h) * sp * dt, z: t.z + Math.cos(h) * sp * dt };
         pushOut(q, t.r);
         if (Math.hypot(q.x - t.x, q.z - t.z) > sp * dt * 0.6) { t.x = q.x; t.z = q.z; t.heading = lerpAngle(t.heading, h, dt * 10); moved = true; break; }
       }
@@ -1105,21 +1276,23 @@ function createPoliceJob() {
       t.frozenT -= dt; t.speed = 0;
       freezeFx.visible = true; freezeFx.position.set(t.x, t.y + 1.0 + Math.sin(G.time * 4) * 0.5, t.z); freezeFx.rotation.x = Math.PI / 2;
       if (t.frozenT <= 0) { t.state = 'flee'; t.fleeT = 0; setGlow(t, 0); freezeFx.visible = false; }
-    } else if (t.state === 'jail') {
-      const dx = ST.door.x - t.x, dz = ST.door.z - t.z, L = Math.hypot(dx, dz);
-      if (L < 0.6) { removePerson(thief); thief = null; thiefT = 7; return; }
-      t.x += dx / L * 2.4 * dt; t.z += dz / L * 2.4 * dt; t.speed = 2.4; t.heading = Math.atan2(dx, dz);
+    } else if (t.state === 'tojail') {
+      const w = t.wp[0], dx = w.x - t.x, dz = w.z - t.z, L = Math.hypot(dx, dz);
+      if (L < 0.15) {
+        t.wp.shift();
+        if (!t.wp.length) {
+          t.state = 'jailed'; t.pose = null; t.speed = 0; t.heading = 0; t.label = null;
+          jailed.push(t); if (jailed.length > 3) removePerson(jailed.shift());
+          thief = null; thiefT = 7;
+          say(t, 'もう わるいことは しません…', 3, '#ffd0cc'); say(chief, 'おてがら だね！', 3, '#dbeafe');
+          banner('どろぼうを つかまえた！', 'ろうやに いれたよ ★'); addStar(); updateTrophies();
+          return;
+        }
+      } else { const sp = Math.min(2.4, L / dt); t.x += dx / L * sp * dt; t.z += dz / L * sp * dt; t.speed = 2.4; t.heading = Math.atan2(dx, dz); }
     }
     if (t.state !== 'frozen') freezeFx.visible = false;
-    t.pose = (t.state === 'cuffed' || t.state === 'jail') ? 'cuffed' : t.state === 'frozen' ? 'freeze' : t.state === 'tired' ? 'hands' : null;
-    if (t.state === 'cuffed' && withPlayer(t) && inStation(pp.x, pp.z)) {
-      if (t.inCar) { const c = t.inCar; t.inCar = null; t.x = c.x - Math.cos(c.heading) * 1.9; t.z = c.z + Math.sin(c.heading) * 1.9; }
-      t.following = false; t.state = 'jail'; t.label = null; say(t, 'もう わるいことは しません…', 3, '#ffd0cc');
-      banner('どろぼうを つかまえた！', 'けいさつしょに つれて かえったよ ★');
-      addStar();
-    }
+    t.pose = (t.state === 'cuffed' || t.state === 'tojail') ? 'cuffed' : t.state === 'frozen' ? 'freeze' : t.state === 'tired' ? 'hands' : null;
   }
-  function setGlow(e, v) { e.model.g.traverse(o => { if (o.isMesh && o.material.emissive) { o.material.emissive.setHex(0x40d8ff); o.material.emissiveIntensity = v; } }); }
   function updateChild(dt) {
     const c = child, p = G.player, pp = p.inCar || p;
     if (c.state === 'lost') { c.speed = 0; c.pose = 'cry'; c.heading += Math.sin(G.time * 0.8) * dt * 0.5;
@@ -1128,7 +1301,7 @@ function createPoliceJob() {
       const dx = parent.x - c.x, dz = parent.z - c.z, L = Math.hypot(dx, dz);
       c.pose = null;
       if (L < 1.0) { c.state = 'happy'; c.t = 3.5; parent.state = 'happy'; say(c, 'ママ〜！', 3, '#ffe066'); say(parent, 'ありがとう、おまわりさん！', 3.5, '#fff');
-        banner('まいごの こを たすけた！', 'おうちの ひとに あえたよ ★'); addStar(); }
+        banner('まいごの こを たすけた！', 'おうちの ひとに あえたよ ★'); addStar(); updateTrophies(); }
       else { c.x += dx / L * 4 * dt; c.z += dz / L * 4 * dt; c.speed = 4; c.heading = Math.atan2(dx, dz); }
     } else if (c.state === 'happy') {
       c.t -= dt; c.speed = 0; c.pose = 'wave'; parent.pose = 'wave'; c.heading = lerpAngle(c.heading, Math.atan2(pp.x - c.x, pp.z - c.z), dt * 4); parent.heading = lerpAngle(parent.heading, Math.atan2(pp.x - parent.x, pp.z - parent.z), dt * 4);
@@ -1141,7 +1314,7 @@ function createPoliceJob() {
     if (parent && parent.state === 'wait') {
       parent.speed = 0; parent.heading += dt * 0.6 * Math.sin(G.time * 0.5);
       parent.label = withPlayer(c) ? 'ここだよー！' : null; parent.labelColor = '#ffe066'; parent.pose = withPlayer(c) ? 'wave' : null;
-      if (withPlayer(c) && (dist(parent, pp) < 8 || (!c.inCar && dist(parent, c) < 6))) {
+      if (!G.inside && withPlayer(c) && (dist(parent, pp) < 8 || (!c.inCar && dist(parent, c) < 6))) {
         if (c.inCar) { const car = c.inCar; c.inCar = null; c.x = car.x - Math.cos(car.heading) * 1.9; c.z = car.z + Math.sin(car.heading) * 1.9; }
         c.following = false; c.state = 'reunite'; parent.label = null;
       }
@@ -1149,6 +1322,8 @@ function createPoliceJob() {
   }
   J.update = dt => {
     G.player.pose = null;
+    for (const s of [chief, recep]) { s.speed = 0; const d = dist(s, G.player); s.heading = lerpAngle(s.heading, d < 6 ? Math.atan2(G.player.x - s.x, G.player.z - s.z) : 0, dt * 4); }
+    for (const j of jailed) { j.speed = 0; j.pose = null; }
     if (!child) { childT -= dt; if (childT <= 0) spawnChild(); } else updateChild(dt);
     if (!thief) { thiefT -= dt; if (thiefT <= 0) spawnThief(); } else updateThief(dt);
     if (hint) { hint.t -= dt; if (hint.t <= 0 || !hint.e || !people.includes(hint.e)) hint = null; }
@@ -1163,18 +1338,31 @@ function createPoliceJob() {
       if (dead) { scene.remove(s.m); shots.splice(i, 1); }
     }
   };
-  J.interaction = () => {
-    const p = G.player; if (p.inCar) return null;
-    if (catchable() && dist(thief, p) < 2.2) return { label: 'てじょうを かける', fn: () => {
+  J.cuffInteraction = () => {
+    const p = G.player; if (p.inCar || !(catchable() && dist(thief, p) < 2.2)) return null;
+    return { label: 'てじょうを かける', short: 'てじょう', fn: () => {
       thief.state = 'cuffed'; thief.following = true; thief.label = null; setGlow(thief, 0); freezeFx.visible = false; Snd.cuff();
-      say(thief, 'しまった〜！', 2, '#ffd0cc'); showToast('てじょうを かけたよ！ けいさつしょへ つれて かえろう');
+      say(thief, 'しまった〜！', 2, '#ffd0cc'); showToast('てじょうを かけたよ！ けいさつしょの ろうやへ つれていこう');
     } };
-    if (child && child.state === 'lost' && dist(child, p) < 2.4) return { label: 'はなしかける', fn: () => {
+  };
+  J.interaction = (opt) => {
+    const p = G.player; if (p.inCar) return null;
+    if (!(opt && opt.noCuff)) { const c = J.cuffInteraction(); if (c) return c; }
+    if (G.inside) {
+      if (thief && thief.state === 'cuffed' && thief.following && dist(p, CELL) < 2.6) return { label: 'ろうやに いれる', short: 'いれる', fn: jailThief };
+      if (dist(p, IN_DOOR) < 2.3) return { label: 'そとに でる', short: 'でる', fn: exitStation };
+      if (dist(p, chief) < 2.8) return { label: 'しょちょうと はなす', short: 'はなす', fn: talkChief };
+      if (dist(p, recep) < 2.8) return { label: 'うけつけの ひとと はなす', short: 'はなす', fn: () => talk('うけつけ', [pick(['ようこそ けいさつしょへ！', 'きょうも パトロール おつかれさま！']), pick(['ろうやは おくの みぎがわだよ。', 'ロッカーは ひだりの かべに あるよ。きがえが できるよ。', 'しょちょうは おくの つくえに いるよ。'])]) };
+      if (dist(p, LOCKER) < 2.0) return { label: 'ロッカーで きがえる', short: 'きがえ', fn: changeOutfit };
+      if (dist(p, SHELF) < 2.2) return { label: 'トロフィーを みる', short: 'みる', fn: () => talk('トロフィーだな', [`★が ${G.stars}こ あつまったよ！`, 'つかえる どうぐ：' + POLICE_TOOLS.filter(t => G.level >= t.lv).map(t => t.name).join('、')]) };
+      if (jailed.length && dist(p, CELL) < 2.6) return { label: 'はなす', fn: () => talk('どろぼう', [pick(['もう わるいことは しません…', 'ごめんなさい…', 'はんせい しています…'])]) };
+    } else if (dist(p, ST.door) < 2.8) return { label: 'けいさつしょに はいる', short: 'はいる', fn: enterStation };
+    if (child && child.state === 'lost' && dist(child, p) < 2.4) return { label: 'はなしかける', short: 'はなす', fn: () => {
       child.state = 'follow'; child.following = true; child.label = null;
       talk('まいごの こ', ['えーん… おうちの ひとと はぐれちゃったの…', 'おまわりさん、いっしょに さがして！']);
       showToast('まいごの こが ついてくるよ。やじるしの ほうへ いこう');
     } };
-    if (child && child.following && dist(child, p) < 2.2) return { label: 'はなす', fn: () => talk('まいごの こ', [pick(['おまわりさん、みつかるかな？', 'パトカー かっこいいね！', 'あっちに いると おもう！'])]) };
+    if (child && child.following && dist(child, p) < 2.2) return { label: 'はなす', fn: () => talk('まいごの こ', [pick(G.inside ? ['けいさつしょって ひろいね！', 'しょちょうさん かっこいいね！'] : ['おまわりさん、みつかるかな？', 'パトカー かっこいいね！', 'あっちに いると おもう！'])]) };
     if (thief && thief.state === 'cuffed' && dist(thief, p) < 2.4) return { label: 'はなす', fn: () => talk('どろぼう', ['ごめんなさい… もう わるいことは しません…']) };
     if (parent && parent.state === 'wait' && dist(parent, p) < 2.4) return { label: 'はなす', fn: () => {
       if (child && child.state === 'lost') { talk('おうちの ひと', ['こどもが まいごに なってしまって…', 'きいろい ぼうしを かぶっています。さがしてください！']); hint = { e: child, t: 10, label: 'まいごの こ', color: '#ffe066' }; }
@@ -1192,6 +1380,7 @@ function createPoliceJob() {
   J.tool = () => {
     const p = G.player;
     if (G.level < 4) { showToast('ハンドガンは レベル4に なると つかえるよ'); return; }
+    if (G.inside) { showToast('けいさつしょの なかでは つかわないよ'); return; }
     if (p.inCar) { showToast('くるまを おりてから つかおうね'); return; }
     if (gunCool > 0) return; gunCool = 0.45;
     let h = p.heading;
@@ -1200,12 +1389,17 @@ function createPoliceJob() {
     const s = { m, x: p.x + Math.sin(h) * 0.6, z: p.z + Math.cos(h) * 0.6, y: p.y + 1.3, vx: Math.sin(h) * 32, vz: Math.cos(h) * 32, life: 1.0 };
     m.position.set(s.x, s.y, s.z); shots.push(s); Snd.pew(); p.heading = h;
   };
+  // めあての ばしょ（なかと そとが ちがうときは、でいりぐちへ あんない）
+  const toTarget = (x, z, label, color) => {
+    if ((z > 400) === !!G.inside) return { x, z, label, color };
+    return G.inside ? { x: IN_DOOR.x, z: IN_DOOR.z, label: 'でぐち', color } : { x: ST.door.x, z: ST.door.z, label: 'けいさつしょの いりぐち', color };
+  };
   J.targets = () => {
     const list = []; let arrow = null;
-    if (child && withPlayer(child) && parent) arrow = { x: parent.x, z: parent.z, label: 'おうちの ひと', color: '#ffe066' };
-    else if (thief && withPlayer(thief)) arrow = { x: ST.goal.x, z: ST.goal.z, label: 'けいさつしょ', color: '#4aa3ff' };
-    else if (hint) arrow = { x: hint.e.x, z: hint.e.z, label: hint.label, color: hint.color };
-    else if (G.level >= 2) {
+    if (child && withPlayer(child) && parent) arrow = toTarget(parent.x, parent.z, 'おうちの ひと', '#ffe066');
+    else if (thief && withPlayer(thief)) arrow = toTarget(CELL.x, CELL.z, 'ろうや', '#4aa3ff');
+    else if (hint) arrow = toTarget(hint.e.x, hint.e.z, hint.label, hint.color);
+    else if (G.level >= 2 && !G.inside) {
       const pp = G.player.inCar || G.player, c = [];
       if (child && child.state === 'lost') c.push({ x: child.x, z: child.z, label: 'まいごの こ', color: '#ffe066' });
       if (catchable()) c.push({ x: thief.x, z: thief.z, label: 'どろぼう', color: '#ff6b6b' });
@@ -1216,13 +1410,15 @@ function createPoliceJob() {
       if (catchable()) list.push({ x: thief.x, z: thief.z, color: '#ff4a4a' });
     }
     if (child && withPlayer(child) && parent) list.push({ x: parent.x, z: parent.z, color: '#ffe066', ring: true });
+    if (thief && withPlayer(thief)) list.push({ x: ST.door.x, z: ST.door.z, color: '#4aa3ff', ring: true });
     return { arrow, list };
   };
   J.goalText = () => {
     if (child && withPlayer(child)) return 'まいごの こを おうちの ひとの ところへ つれて いこう';
-    if (thief && withPlayer(thief)) return 'どろぼうを けいさつしょへ つれて かえろう';
+    if (thief && withPlayer(thief)) return G.inside ? 'どろぼうを ろうやの まえへ つれていって、ボタンを おそう' : 'どろぼうを けいさつしょの なかの ろうやへ つれていこう';
     if (thief && thief.state === 'frozen') return 'いまだ！ てじょうを かけよう';
     if (thief && (thief.state === 'flee' || thief.state === 'tired')) return 'どろぼうが にげた！ おりて はしって おいかけよう';
+    if (G.inside) return 'けいさつしょの なかだよ。しょちょうに はなしかけて みよう';
     return 'まちを パトロールして、まいごの こ と どろぼうを さがそう';
   };
   J.riding = () => {
@@ -1232,9 +1428,767 @@ function createPoliceJob() {
   return J;
 }
 
+/* =========================================================
+   しょうぼうし の おしごと
+   ========================================================= */
+const FIRE_TOOLS = [
+  { lv: 1, id: 'hose', name: 'ホース・はしご', icon: '💦', desc: 'しょうぼうしゃの ちかくで どうぐボタンを おしつづけると、ホースから みずが でるよ。まどの ひとは はしごで たすけよう。' },
+  { lv: 2, id: 'ext', name: 'しょうかき', icon: '🧯', desc: 'しょうぼうしゃから はなれていても、どうぐボタンで ちいさな 火を けせるよ。' },
+  { lv: 3, id: 'ladder', name: 'はしごしゃ', icon: '🚒', desc: 'しょうぼうしょに とまっているよ。たかい ところの ひとを たすけられるよ。' },
+  { lv: 4, id: 'rope', name: 'ロープ・さんそボンベ', icon: '⛑️', desc: 'けむりの なかに とりのこされた ひとを、たすけに いけるよ。' },
+];
+const FIRE_OUTFITS = [
+  { name: 'こんいろの ぼうかふく', shirt: 0x2a3550, pants: 0x2a3550, helmet: 0xd8dade },
+  { name: 'オレンジの きゅうじょたいの ふく', shirt: 0xe8732a, pants: 0xe8732a, helmet: 0xf4f4f4 },
+  { name: 'あおい かつどうふく', shirt: 0x2c5aa0, pants: 0x1e2a44, helmet: 0xf4f4f4 },
+  { name: 'きいろい ぼうかふく', shirt: 0xd9b23a, pants: 0xd9b23a, helmet: 0xd8dade },
+];
+function fireLook(i) { const o = FIRE_OUTFITS[(i | 0) % FIRE_OUTFITS.length]; return { shirt: o.shirt, pants: o.pants, skin: 0xf1c9a5, hair: 0x1a1a1a, hat: 'fire', helmet: o.helmet, band: 0xf5e663 }; }
+
+/* ---------- しょうぼうしゃ の かたち ---------- */
+const fireDecalTex = textTex('しょうぼう', null, '#ffffff', 256, 64, 44);
+const fireTireGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.34, 20).rotateZ(Math.PI / 2);
+const fireHubGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.35, 12).rotateZ(Math.PI / 2);
+function makeLadder(width = 0.62) {
+  const g = new THREE.Group();
+  const railM = mat(0xd8dce0, { metalness: 0.7, roughness: 0.35 });
+  const railGeo = new THREE.BoxGeometry(0.07, 0.09, 1).translate(0, 0, 0.5);
+  const rails = [-width / 2, width / 2].map(x => { const m = new THREE.Mesh(railGeo, railM); m.position.x = x; m.castShadow = true; g.add(m); return m; });
+  const tex = canvasTex(32, 32, (c) => { c.clearRect(0, 0, 32, 32); c.fillStyle = '#c8ccd0'; c.fillRect(0, 12, 32, 7); }, true);
+  const rung = new THREE.Mesh(new THREE.PlaneGeometry(width, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5),
+    new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, metalness: 0.6, roughness: 0.4 }));
+  g.add(rung);
+  const setLen = L => { rails.forEach(r => r.scale.z = L); rung.scale.z = L; tex.repeat.set(1, Math.max(1, L / 0.35)); };
+  setLen(1);
+  return { g, setLen };
+}
+function setTruckLadder(L, yaw, pitch, len) {
+  L.yaw = yaw; L.pitch = pitch; L.len = len;
+  L.turret.rotation.y = yaw; L.arm.rotation.x = -pitch; L.lad.setLen(len);
+  L.basket.position.set(0, 0, len); L.basket.rotation.x = pitch;
+}
+function makeFireTruckModel(isLadder) {
+  const g = new THREE.Group();
+  const red = new THREE.MeshPhysicalMaterial({ color: 0xc8161d, metalness: 0.35, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.15 });
+  const white = mat(0xf2f2f2, { roughness: 0.5 }), dark = mat(0x222428, { roughness: 0.6 }), steel = mat(0xb5b8bc, { metalness: 0.8, roughness: 0.3 });
+  const part = (geo, m, x, y, z, cast = true) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = cast; me.receiveShadow = true; g.add(me); return me; };
+  part(new THREE.BoxGeometry(2.0, 0.35, 6.8), dark, 0, 0.72, 0);
+  part(new THREE.BoxGeometry(2.3, 1.75, 1.9), red, 0, 1.78, 2.45);
+  part(new THREE.BoxGeometry(2.0, 0.75, 0.05), M.glass, 0, 2.15, 3.41, false);
+  for (const sx of [-1.16, 1.16]) part(new THREE.BoxGeometry(0.04, 0.65, 1.1), M.glass, sx, 2.15, 2.6, false);
+  part(new THREE.BoxGeometry(2.3, 1.7, 4.5), red, 0, 1.75, -0.85);
+  part(new THREE.BoxGeometry(2.34, 0.16, 6.3), white, 0, 1.3, 0.1);
+  for (const sx of [-1.16, 1.16]) for (const z of [-2.2, -0.4]) part(new THREE.BoxGeometry(0.03, 0.85, 1.5), steel, sx, 2.05, z, false);
+  part(new THREE.BoxGeometry(2.4, 0.3, 0.25), steel, 0, 0.75, 3.45);
+  const headM = mat(0xffffff, { emissive: 0xfff6dd, emissiveIntensity: 0.7 }), tailM = mat(0x770000, { emissive: 0xff2020, emissiveIntensity: 0.5 });
+  for (const sx of [-0.8, 0.8]) { part(new THREE.BoxGeometry(0.4, 0.22, 0.06), headM, sx, 1.15, 3.42, false); part(new THREE.BoxGeometry(0.3, 0.2, 0.06), tailM, sx, 1.1, -3.12, false); }
+  part(new THREE.BoxGeometry(1.6, 0.12, 0.35), dark, 0, 2.71, 2.6);
+  const res = { g, wheels: [], fronts: [] };
+  res.lensL = new THREE.MeshStandardMaterial({ color: 0x550000, emissive: 0xff1010, emissiveIntensity: 0.2, transparent: true, opacity: 0.9 });
+  res.lensR = res.lensL.clone();
+  part(new THREE.BoxGeometry(0.7, 0.14, 0.32), res.lensL, 0.4, 2.83, 2.6, false); part(new THREE.BoxGeometry(0.7, 0.14, 0.32), res.lensR, -0.4, 2.83, 2.6, false);
+  const dm = new THREE.MeshStandardMaterial({ map: fireDecalTex, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 });
+  const d1 = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), dm); d1.rotation.y = Math.PI / 2; d1.position.set(1.17, 1.7, -0.9); g.add(d1);
+  const d2 = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), dm); d2.rotation.y = -Math.PI / 2; d2.position.set(-1.17, 1.7, -0.9); g.add(d2);
+  const tireM = mat(0x1a1a1a, { roughness: 0.9 }), hubM = mat(0xb5b8bc, { metalness: 0.85, roughness: 0.3 });
+  for (const [sx, sz] of [[1.0, 2.3], [-1.0, 2.3], [1.0, -1.5], [-1.0, -1.5], [1.0, -2.5], [-1.0, -2.5]]) {
+    const piv = new THREE.Group(); piv.position.set(sx, 0.48, sz); g.add(piv);
+    const spin = new THREE.Group(); piv.add(spin);
+    const t = new THREE.Mesh(fireTireGeo, tireM); t.castShadow = true; spin.add(t); spin.add(new THREE.Mesh(fireHubGeo, hubM));
+    res.wheels.push(spin); if (sz > 0) res.fronts.push(piv);
+  }
+  if (!isLadder) {
+    const lad = makeLadder(0.5); lad.setLen(4.2); lad.g.position.set(0.5, 2.66, -2.9); g.add(lad.g);
+    part(new THREE.TorusGeometry(0.42, 0.13, 8, 20), mat(0xe9e2c8, { roughness: 0.8 }), -0.45, 2.0, -3.25);
+  } else {
+    const turret = new THREE.Group(); turret.position.set(0, 2.62, -2.2); g.add(turret);
+    const tb = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.8, 0.3, 16), steel); tb.position.y = 0.15; tb.castShadow = true; turret.add(tb);
+    const arm = new THREE.Group(); arm.position.y = 0.35; turret.add(arm);
+    const lad = makeLadder(0.7); arm.add(lad.g);
+    const basket = new THREE.Group(); arm.add(basket);
+    const bm = mat(0xf2f2f2, { metalness: 0.4, roughness: 0.4 });
+    const bf = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 1.0), bm); bf.position.set(0, -0.1, 0.5); basket.add(bf);
+    for (const [x, z, w, d] of [[0, 1.0, 1.2, 0.05], [-0.6, 0.5, 0.05, 1.0], [0.6, 0.5, 0.05, 1.0]]) { const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), mat(0xc8161d)); r.position.set(x, 0.85, z); basket.add(r); const p = new THREE.Mesh(new THREE.BoxGeometry(Math.min(w, 0.05), 0.9, Math.min(d, 0.05)), bm); p.position.set(x, 0.4, z); basket.add(p); }
+    res.ladder = { turret, arm, lad, basket, pivot: new THREE.Vector3(0, 2.97, -2.2) };
+    setTruckLadder(res.ladder, 0, 0.03, 5.0);
+  }
+  return res;
+}
+
+
+/* ---------- びょういん（そと）---------- */
+function makeAmbulanceModel() {
+  const g = new THREE.Group();
+  const white = new THREE.MeshPhysicalMaterial({ color: 0xf6f6f2, metalness: 0.3, roughness: 0.35, clearcoat: 0.8 });
+  const part = (geo, m, x, y, z, cast = true) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = cast; me.receiveShadow = true; g.add(me); return me; };
+  part(new THREE.BoxGeometry(1.9, 0.3, 5.0), mat(0x222428), 0, 0.55, 0);
+  part(new THREE.BoxGeometry(2.0, 1.25, 1.3), white, 0, 1.25, 1.85);
+  part(new THREE.BoxGeometry(1.8, 0.55, 0.05), M.glass, 0, 1.55, 2.5, false);
+  part(new THREE.BoxGeometry(2.05, 2.0, 3.6), white, 0, 1.7, -0.6);
+  part(new THREE.BoxGeometry(2.09, 0.22, 4.9), mat(0xd0201a), 0, 1.05, 0);
+  const red = mat(0xd0201a, { emissive: 0x550000 });
+  for (const sx of [-1.04, 1.04]) { part(new THREE.BoxGeometry(0.02, 0.6, 0.18), red, sx, 2.0, -0.6, false); part(new THREE.BoxGeometry(0.02, 0.18, 0.6), red, sx, 2.0, -0.6, false); }
+  part(new THREE.BoxGeometry(1.4, 0.14, 0.3), mat(0xff2020, { emissive: 0xff1010, emissiveIntensity: 0.6 }), 0, 2.77, 0.9, false);
+  const tireM = mat(0x1a1a1a, { roughness: 0.9 });
+  for (const [sx, sz] of [[0.9, 1.7], [-0.9, 1.7], [0.9, -1.6], [-0.9, -1.6]]) part(tireGeo, tireM, sx, 0.34, sz);
+  return g;
+}
+function buildHospital(cx, cz) {
+  addMesh(new THREE.PlaneGeometry(34, 34).rotateX(-Math.PI / 2), M.asphalt, cx, 0.16, cz, { cast: false });
+  const w = 28, d = 13, h = 4 * 3.2, bz = cz - 11, front = bz + d / 2;
+  const wall = new THREE.MeshStandardMaterial({ map: facadeTex('#f4f6f8', '#5b8db8', 'office'), roughness: 0.6 });
+  addMesh(boxUV(new THREE.BoxGeometry(w, h, d), w, h, d), [wall, wall, M.roof, M.roof, wall, wall], cx, h / 2 + 0.15, bz);
+  addMesh(new THREE.BoxGeometry(w + 0.3, 0.5, d + 0.3), mat(0xdfe5ea), cx, h + 0.4, bz);
+  addMesh(new THREE.BoxGeometry(w + 0.12, 0.4, d + 0.12), mat(0x2e8b57, { roughness: 0.5 }), cx, 3.4, bz);
+  staticBoxes.push({ x0: cx - w / 2, x1: cx + w / 2, z0: bz - d / 2, z1: bz + d / 2 });
+  // かんばんと あかい じゅうじ
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.6), new THREE.MeshStandardMaterial({ map: textTex('びょういん', '#ffffff', '#2e7d32', 512, 92, 64), roughness: 0.5 }));
+  sign.position.set(cx - 3, h - 1.2, front + 0.03); scene.add(sign);
+  addMesh(new THREE.BoxGeometry(2.6, 2.6, 0.12), mat(0xffffff), cx + 5, h - 1.2, front + 0.06, { cast: false });
+  addMesh(new THREE.BoxGeometry(0.75, 2.1, 0.16), mat(0xd0201a, { emissive: 0x6a0000 }), cx + 5, h - 1.2, front + 0.1, { cast: false });
+  addMesh(new THREE.BoxGeometry(2.1, 0.75, 0.16), mat(0xd0201a, { emissive: 0x6a0000 }), cx + 5, h - 1.2, front + 0.1, { cast: false });
+  // いりぐち
+  addMesh(new THREE.PlaneGeometry(4.6, 2.6), mat(0xcfe8f5, { emissive: 0xa8d4ec, emissiveIntensity: 0.5, roughness: 0.15 }), cx - 3, 1.45, front + 0.02, { cast: false });
+  addMesh(new THREE.BoxGeometry(8, 0.3, 3.4), mat(0xe8ecef), cx - 3, 3.1, front + 1.7);
+  for (const sx of [-6.6, 0.6]) { addMesh(new THREE.CylinderGeometry(0.16, 0.16, 3, 10), mat(0xcfd5da), cx + sx, 1.6, front + 3.2); staticCircles.push({ x: cx + sx, z: front + 3.2, r: 0.2 }); }
+  // きゅうきゅうしゃの いりぐち
+  addMesh(new THREE.PlaneGeometry(4.4, 3.4), mat(0x2a2f36), cx + 9, 1.85, front + 0.02, { cast: false });
+  const ER = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.6), new THREE.MeshStandardMaterial({ map: textTex('きゅうきゅう', '#d0201a', '#fff', 256, 40, 30) }));
+  ER.position.set(cx + 9, 3.85, front + 0.03); scene.add(ER);
+  const amb = makeAmbulanceModel(); amb.position.set(cx + 9, 0.15, cz + 3); scene.add(amb);
+  staticBoxes.push({ x0: cx + 8, x1: cx + 10, z0: cz + 0.5, z1: cz + 5.5 });
+  // おくじょうの ヘリポート
+  addMesh(new THREE.CylinderGeometry(4, 4, 0.08, 32), mat(0x55595f), cx - 6, h + 0.7, bz);
+  const H = new THREE.Mesh(new THREE.PlaneGeometry(5, 5).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: textTex('H', null, '#ffffff', 128, 128, 110), transparent: true }));
+  H.position.set(cx - 6, h + 0.76, bz); scene.add(H);
+  // ちゅうしゃじょう
+  const lines = [];
+  for (const x of [-14, -10, -6, -2, 2]) lines.push({ x: cx + x, z: cz + 11, y: 0.17, sx: 0.15, sz: 5 });
+  instanced(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), M.white, lines, false);
+}
+
+/* ---------- レストラン（そと）---------- */
+function buildRestaurant(cx, cz) {
+  addMesh(new THREE.PlaneGeometry(34, 34).rotateX(-Math.PI / 2), M.lot, cx, 0.16, cz, { cast: false });
+  const w = 22, d = 13, h = 2 * 3.3, bz = cz - 10, front = bz + d / 2;
+  const wall = new THREE.MeshStandardMaterial({ map: facadeTex('#f3e3c3', '#6b4a2f', 'house'), roughness: 0.7 });
+  addMesh(boxUV(new THREE.BoxGeometry(w, h, d), w, h, d), [wall, wall, M.roof, M.roof, wall, wall], cx, h / 2 + 0.15, bz);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4), new THREE.MeshStandardMaterial({ color: 0x9b3a2a, roughness: 0.7, flatShading: true }));
+  roof.scale.set(w + 1, 3, d + 1); roof.position.set(cx, h + 0.15 + 1.5, bz); roof.castShadow = true; scene.add(roof);
+  staticBoxes.push({ x0: cx - w / 2, x1: cx + w / 2, z0: bz - d / 2, z1: bz + d / 2 });
+  // まど・いりぐち・ひさし
+  addMesh(new THREE.PlaneGeometry(w - 3, 2.4), mat(0xffe2a8, { emissive: 0xffc870, emissiveIntensity: 0.55, roughness: 0.2 }), cx, 1.5, front + 0.02, { cast: false });
+  addMesh(new THREE.PlaneGeometry(1.8, 2.5), mat(0x6b4a2f), cx, 1.4, front + 0.04, { cast: false });
+  const stripe = new THREE.MeshStandardMaterial({ map: canvasTex(64, 16, (g, W, H) => { for (let x = 0; x < W; x += 16) { g.fillStyle = '#c0392b'; g.fillRect(x, 0, 8, H); g.fillStyle = '#fdf6e3'; g.fillRect(x + 8, 0, 8, H); } }, true), roughness: 0.7 });
+  stripe.map.repeat.set(w / 2, 1);
+  const awn = addMesh(new THREE.BoxGeometry(w - 0.5, 0.1, 2.2), stripe, cx, 3.0, front + 1.0); awn.rotation.x = 0.28;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.4), new THREE.MeshStandardMaterial({ map: textTex('🍴 レストラン', '#3b2a1e', '#ffe6a8', 512, 90, 58), roughness: 0.5 }));
+  sign.position.set(cx, 4.6, front + 0.03); scene.add(sign);
+  // そとの テーブル と パラソル
+  const umbCols = [0xc0392b, 0x27ae60, 0xe67e22];
+  [[-7, 2], [0, 3], [7, 2]].forEach(([x, z], k) => {
+    const tx = cx + x, tz = cz + z;
+    addMesh(new THREE.CylinderGeometry(0.6, 0.6, 0.06, 16), mat(0xf5f5f5), tx, 0.9, tz);
+    addMesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 8), mat(0x777777), tx, 1.45, tz);
+    addMesh(new THREE.ConeGeometry(1.6, 0.6, 12), mat(umbCols[k], { roughness: 0.6 }), tx, 2.8, tz);
+    for (const a of [0, Math.PI]) addMesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), mat(0x8b5a2b), tx + Math.cos(a) * 1.0, 0.4, tz + Math.sin(a) * 1.0);
+    staticCircles.push({ x: tx, z: tz, r: 1.3 });
+  });
+  // かんばんの メニュー
+  const menu = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.6), new THREE.MeshStandardMaterial({ map: textTex('きょうの メニュー', '#2b3a2b', '#fff', 128, 170, 16) }));
+  menu.position.set(cx + 3.5, 1.0, front + 2.6); menu.rotation.x = -0.15; scene.add(menu);
+  const lines = [];
+  for (const x of [-12, -8, -4, 4, 8, 12]) lines.push({ x: cx + x, z: cz + 11, y: 0.17, sx: 0.15, sz: 5 });
+  instanced(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), M.white, lines, false);
+}
+
+/* ---------- しょうぼうしょ（そと）---------- */
+function buildFireStation(cx, cz) {
+  addMesh(new THREE.PlaneGeometry(34, 34).rotateX(-Math.PI / 2), M.asphalt, cx, 0.16, cz, { cast: false });
+  const w = 28, d = 12, h = 2 * 3.4, bz = cz - 12, front = bz + d / 2;
+  const wall = new THREE.MeshStandardMaterial({ map: facadeTex('#f1ece4', '#5a6f86', 'office'), roughness: 0.6 });
+  addMesh(boxUV(new THREE.BoxGeometry(w, h, d), w, h, d), [wall, wall, M.roof, M.roof, wall, wall], cx, h / 2 + 0.15, bz);
+  addMesh(new THREE.BoxGeometry(w + 0.3, 0.5, d + 0.3), M.roofDark, cx, h + 0.4, bz);
+  addMesh(new THREE.BoxGeometry(w + 0.12, 0.5, d + 0.12), mat(0xc0392b, { roughness: 0.5 }), cx, 4.9, bz);
+  staticBoxes.push({ x0: cx - w / 2, x1: cx + w / 2, z0: bz - d / 2, z1: bz + d / 2 });
+  // しゃこの とびら
+  const shutter = new THREE.MeshStandardMaterial({ map: canvasTex(64, 64, (g, W, H) => { g.fillStyle = '#d9dcdf'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < H; y += 6) g.fillRect(0, y, W, 2); }), roughness: 0.5, metalness: 0.3 });
+  for (const x of [-9, -3, 3]) {
+    addMesh(new THREE.PlaneGeometry(5, 4.2), mat(0x1c1f24), cx + x, 2.25, front + 0.02, { cast: false });
+    addMesh(new THREE.PlaneGeometry(5, 1.9), shutter, cx + x, 3.4, front + 0.04, { cast: false });
+    addMesh(new THREE.BoxGeometry(5.6, 0.35, 0.3), mat(0xc0392b), cx + x, 4.5, front + 0.15);
+    for (const sx of [-2.65, 2.65]) addMesh(new THREE.BoxGeometry(0.3, 4.3, 0.3), mat(0xc0392b), cx + x + sx, 2.3, front + 0.15);
+  }
+  // いりぐち
+  addMesh(new THREE.PlaneGeometry(2.2, 2.6), M.glass, cx + 10, 1.45, front + 0.02, { cast: false });
+  addMesh(new THREE.BoxGeometry(3.6, 0.25, 1.8), mat(0xdedede), cx + 10, 3.0, front + 0.9);
+  const isg = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.45), new THREE.MeshStandardMaterial({ map: textTex('いりぐち', '#2e7d32', '#fff', 256, 64, 40) }));
+  isg.position.set(cx + 10, 3.4, front + 0.03); scene.add(isg);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(10, 1.3), new THREE.MeshStandardMaterial({ map: textTex('しょうぼうしょ', '#b71c1c', '#ffffff', 512, 66, 50), roughness: 0.5 }));
+  sign.position.set(cx - 1, 6.0, front + 0.03); scene.add(sign);
+  const lamp = addMesh(new THREE.SphereGeometry(0.3, 16, 12), new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0xff1010, emissiveIntensity: 1.6 }), cx + 12, 3.4, front + 0.4);
+  lamp.castShadow = false;
+  // ホースを ほす とう
+  addMesh(new THREE.BoxGeometry(3.4, 15, 3.4), mat(0xe9e4da, { roughness: 0.7 }), cx - 12, 7.65, bz - 3);
+  addMesh(new THREE.BoxGeometry(3.8, 0.5, 3.8), mat(0xc0392b), cx - 12, 15.3, bz - 3);
+  const tsg = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), new THREE.MeshStandardMaterial({ map: textTex('119', '#b71c1c', '#fff', 128, 128, 56) }));
+  tsg.position.set(cx - 12, 12.5, bz - 3 + 1.72); scene.add(tsg);
+  // ちゅうしゃじょうの せん
+  const lines = [];
+  for (const x of [-11.5, -6.5, -0.5, 5.5]) lines.push({ x: cx + x, z: cz + 4, y: 0.17, sx: 0.15, sz: 12 });
+  instanced(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat(0xf2c230), lines, false);
+}
+
+/* ---------- しょうぼうしょの なか ---------- */
+const FIN = { x: 100, z: 600, W: 24, D: 16, H: 4.2 };
+const FIN_DOOR = { x: FIN.x, z: FIN.z + 6.8 };
+const FLOCKER = { x: FIN.x - 10.6, z: FIN.z - 5.4 };
+const FSHELF = { x: FIN.x - 5.5, z: FIN.z - 6.5 };
+const FPOLE = { x: FIN.x + 8, z: FIN.z - 3.5 };
+function buildFireInterior() {
+  const { W, D, H } = FIN, X = FIN.x, Z = FIN.z;
+  const floorTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#d9d4cc'; g.fillRect(0, 0, w, h); speckle(g, w, h, 600, 0.05); g.strokeStyle = 'rgba(120,110,95,.45)'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); }, true);
+  floorTex.repeat.set(12, 8);
+  const wallTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#f2efea'; g.fillRect(0, 0, w, h); speckle(g, w, h, 300, 0.04); g.fillStyle = '#b5362a'; g.fillRect(0, 98, w, 30); g.fillStyle = '#8e2a20'; g.fillRect(0, 95, w, 4); }, true);
+  wallTex.repeat.set(6, 1);
+  const wallM = new THREE.MeshStandardMaterial({ map: wallTex, side: THREE.BackSide, roughness: 0.8 });
+  const ceilM = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, side: THREE.BackSide });
+  const floorM = new THREE.MeshStandardMaterial({ map: floorTex, side: THREE.BackSide, roughness: 0.55 });
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), [wallM, wallM, ceilM, floorM, wallM, wallM]);
+  shell.position.set(X, H / 2, Z); shell.receiveShadow = true; scene.add(shell);
+  const wb = (x0, x1, z0, z1) => staticBoxes.push({ x0: X + x0, x1: X + x1, z0: Z + z0, z1: Z + z1 });
+  wb(-W / 2 - 1, -W / 2, -D / 2 - 1, D / 2 + 1); wb(W / 2, W / 2 + 1, -D / 2 - 1, D / 2 + 1); wb(-W / 2, W / 2, -D / 2 - 1, -D / 2); wb(-W / 2, W / 2, D / 2, D / 2 + 1);
+  const plane = (w, h, m, x, y, z, ry = 0) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(X + x, y, Z + z); me.rotation.y = ry; scene.add(me); return me; };
+  const box = (w, h, d, m, x, y, z, col = true) => { const me = addMesh(new THREE.BoxGeometry(w, h, d), m, X + x, y, Z + z); if (col) wb(x - w / 2, x + w / 2, z - d / 2, z + d / 2); return me; };
+  const sign = (text, bg, w, h, x, y, z, ry = 0) => plane(w, h, new THREE.MeshStandardMaterial({ map: textTex(text, bg, '#ffffff', 512, Math.round(512 * h / w), Math.min(Math.round(512 * h / w * 0.62), Math.floor(470 / text.length))), roughness: 0.6, side: THREE.DoubleSide }), x, y, z, ry);
+  // ドア・まど・かんばん
+  const daylight = new THREE.MeshStandardMaterial({ color: 0xbfe3ff, emissive: 0x9fd3ff, emissiveIntensity: 0.7, roughness: 0.1 });
+  plane(3.2, 2.7, daylight, 0, 1.35, D / 2 - 0.02, Math.PI);
+  plane(0.12, 2.8, mat(0x9aa3ad), -1.66, 1.4, D / 2 - 0.03, Math.PI); plane(0.12, 2.8, mat(0x9aa3ad), 1.66, 1.4, D / 2 - 0.03, Math.PI);
+  sign('でぐち', '#2e7d32', 1.6, 0.5, 0, 3.05, D / 2 - 0.03, Math.PI);
+  addMesh(new THREE.PlaneGeometry(3.2, 1.6).rotateX(-Math.PI / 2), mat(0x3b3f45), X, 0.01, Z + D / 2 - 1.1, { cast: false });
+  for (const z of [-4, 0, 4]) plane(2.4, 1.4, daylight, -W / 2 + 0.02, 2.2, z, Math.PI / 2);
+  sign('しょうぼうしょ', '#b71c1c', 5.4, 1.1, 0, 3.35, -D / 2 + 0.03);
+  sign('火の ようじん', '#e67e22', 2.6, 0.8, 4.2, 2.3, -D / 2 + 0.03);
+  for (const [x, z] of [[-6, -3], [6, -3], [-6, 3], [6, 3]]) { const l = plane(2.6, 0.6, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfffbe8, emissiveIntensity: 0.9 }), x, H - 0.03, z); l.rotation.x = Math.PI / 2; }
+  // つうしんしつ（119）
+  const wood = mat(0x9b7a55, { roughness: 0.6 }), woodDark = mat(0x6b4a2f, { roughness: 0.55 });
+  box(5, 1.1, 1, wood, -6, 0.55, 3); box(5.2, 0.06, 1.15, mat(0xe8e2d6), -6, 1.13, 3, false);
+  for (const x of [-7.2, -5]) box(0.6, 0.4, 0.06, mat(0x111111), x, 1.36, 2.8, false);
+  sign('つうしんしつ 119', '#b71c1c', 2.2, 0.45, -6, 0.75, 3.52, 0);
+  staticCircles.push({ x: X - 6, z: Z + 2, r: 0.4 });
+  // たいちょうの つくえ
+  box(3, 0.78, 1.3, woodDark, 0, 0.39, -5.5); box(0.8, 1.1, 0.7, mat(0x222222), 0, 0.55, -7.4);
+  sign('たいちょう', '#6b4a2f', 1.2, 0.35, 0, 0.5, -4.84, 0);
+  staticCircles.push({ x: X, z: Z - 6.8, r: 0.45 });
+  // つくえ・ベンチ・うえき
+  for (const x of [5.5, 8.5]) { box(2, 0.75, 1, mat(0xcfd3d8, { metalness: 0.3, roughness: 0.5 }), x, 0.375, 4); box(0.7, 0.45, 0.06, mat(0x111111), x, 1.0, 4.2, false); box(0.55, 0.9, 0.55, mat(0x2b2b2b), x, 0.45, 5.0); }
+  box(3, 0.45, 0.6, mat(0xb5362a), -7, 0.23, 7.3); box(3, 0.6, 0.12, mat(0xb5362a), -7, 0.75, 7.6, false);
+  for (const [x, z] of [[-11, 7], [11, 7], [-2.6, -7.2]]) { box(0.6, 0.6, 0.6, mat(0x8b5a2b), x, 0.3, z); addMesh(new THREE.IcosahedronGeometry(0.6, 1), mat(0x3f7d34, { flatShading: true }), X + x, 1.1, Z + z); }
+  // しょうかき
+  for (const x of [2.6, -2.6]) { addMesh(new THREE.CylinderGeometry(0.16, 0.16, 0.6, 14), mat(0xd0201a, { roughness: 0.4 }), X + x, 0.3, Z + D / 2 - 0.4); addMesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 8), mat(0x222222), X + x, 0.66, Z + D / 2 - 0.4); }
+  // ロッカー
+  for (let k = 0; k < 4; k++) {
+    const z = -6.75 + k * 0.9;
+    addMesh(new THREE.BoxGeometry(0.6, 2, 0.86), mat([0xa8423a, 0xb44c43][k % 2], { metalness: 0.4, roughness: 0.45 }), X - 11.65, 1, Z + z);
+    addMesh(new THREE.BoxGeometry(0.02, 0.5, 0.3), mat(0x333a44), X - 11.34, 1.6, Z + z);
+  }
+  wb(-12, -11.3, -7.2, -3.6);
+  sign('ロッカー（きがえ）', '#556', 2.6, 0.5, -11.97, 2.5, -5.4, Math.PI / 2);
+  // トロフィーだな
+  const shelfM = mat(0x7a5a3a, { roughness: 0.5 });
+  for (const y of [0.9, 1.8, 2.7]) addMesh(new THREE.BoxGeometry(5, 0.05, 0.5), shelfM, X - 5.5, y, Z - 7.5);
+  for (const x of [-8, -3]) addMesh(new THREE.BoxGeometry(0.06, 2.8, 0.5), shelfM, X + x, 1.4, Z - 7.5);
+  wb(-8, -3, -8, -7.2);
+  sign('トロフィー', '#b8860b', 2.2, 0.5, -5.5, 3.3, -D / 2 + 0.03);
+  // ヘルメットかけ・ホース
+  box(0.3, 0.08, 4.2, mat(0x6b4a2f), 11.75, 1.75, 2.6, false);
+  for (let k = 0; k < 4; k++) { const hm = addMesh(PG.kidHat, mat([0xd8dade, 0xf4f4f4][k % 2], { metalness: 0.5, roughness: 0.3 }), X + 11.6, 1.8, Z + 1 + k * 1.05); hm.scale.setScalar(1.5); }
+  sign('ヘルメット', '#556', 2.2, 0.45, 11.97, 2.6, 2.6, -Math.PI / 2);
+  const reel = addMesh(new THREE.TorusGeometry(0.55, 0.16, 10, 24), mat(0xe9e2c8, { roughness: 0.8 }), X + 11.75, 1.5, Z - 1); reel.rotation.y = Math.PI / 2;
+  // すべりぼう
+  addMesh(new THREE.CylinderGeometry(0.06, 0.06, H, 12), mat(0xd4af37, { metalness: 0.9, roughness: 0.2 }), FPOLE.x, H / 2, FPOLE.z);
+  staticCircles.push({ x: FPOLE.x, z: FPOLE.z, r: 0.12 });
+  const hole = addMesh(new THREE.CircleGeometry(0.9, 24).rotateX(Math.PI / 2), mat(0x111111), FPOLE.x, H - 0.02, FPOLE.z, { cast: false });
+  addMesh(new THREE.CircleGeometry(1.0, 28).rotateX(-Math.PI / 2), mat(0xc0392b), FPOLE.x, 0.012, FPOLE.z, { cast: false });
+  sign('すべりぼう', '#c0392b', 1.8, 0.45, 8, 3.55, -3.5 + 1.05);
+}
+
+/* ---------- へやの ちず（なか）---------- */
+function drawRoomMap(R, rects, labels, title, targets) {
+  const s = 9.5, ox = 128 - R.W / 2 * s, oz = 128 - R.D / 2 * s, X = (x) => ox + (x - R.x + R.W / 2) * s, Zp = (z) => oz + (z - R.z + R.D / 2) * s;
+  mctx.fillStyle = '#2a3340'; mctx.fillRect(0, 0, 256, 256);
+  mctx.fillStyle = '#e4ded1'; mctx.fillRect(ox, oz, R.W * s, R.D * s);
+  for (const [c, x0, z0, w, d] of rects) { mctx.fillStyle = c; mctx.fillRect(X(R.x + x0), Zp(R.z + z0), w * s, d * s); }
+  mctx.fillStyle = '#fff'; mctx.font = 'bold 14px sans-serif'; mctx.textAlign = 'center'; mctx.fillText(title, 128, 30);
+  mctx.font = 'bold 11px sans-serif'; mctx.fillStyle = '#223'; for (const [t, x, z] of labels) mctx.fillText(t, X(R.x + x), Zp(R.z + z));
+  const a = targets.arrow; if (a && a.z > 400) { mctx.fillStyle = a.color; mctx.strokeStyle = '#000'; mctx.beginPath(); mctx.arc(X(a.x), Zp(a.z), 6 + Math.sin(G.time * 6) * 1.5, 0, 7); mctx.fill(); mctx.stroke(); }
+  const p = G.player, h = p.heading, x = X(p.x), y = Zp(p.z), f = [Math.sin(h), Math.cos(h)], r = [-f[1], f[0]];
+  mctx.fillStyle = '#fff'; mctx.strokeStyle = '#123'; mctx.lineWidth = 2.5; mctx.beginPath();
+  mctx.moveTo(x + f[0] * 10, y + f[1] * 10); mctx.lineTo(x - f[0] * 6 + r[0] * 6, y - f[1] * 6 + r[1] * 6); mctx.lineTo(x - f[0] * 6 - r[0] * 6, y - f[1] * 6 - r[1] * 6); mctx.closePath(); mctx.fill(); mctx.stroke();
+}
+
+/* ---------- しょうぼうし の おしごと ---------- */
+function createFireJob() {
+  const skin = pick(SKINS);
+  const J = { look: () => Object.assign(fireLook(G.outfit), { skin }), tools: FIRE_TOOLS, boss: 'たいちょう' };
+  let truck = null, ladderTruck = null, chief = null, disp = null, trophies = null;
+  let inc = null, incT = 6, hoseMesh = null, sprayAcc = 0, slide = null, noHoseT = 0, smokeAcc = 0;
+  const owned = [], gone = [];
+  const gold = mat(0xd4af37, { metalness: 0.9, roughness: 0.25 });
+  const cupGeo = [new THREE.CylinderGeometry(0.15, 0.06, 0.22, 14).translate(0, 0.25, 0), new THREE.CylinderGeometry(0.025, 0.025, 0.12, 8).translate(0, 0.09, 0), new THREE.BoxGeometry(0.2, 0.05, 0.2).translate(0, 0.025, 0)];
+  const V = new THREE.Vector3(), V2 = new THREE.Vector3();
+
+  // ---- つぶ（みず・こな・けむり・ゆげ）----
+  const dotTex = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+  const pools = [];
+  function makePool(n, color, size, opacity) {
+    const geo = new THREE.BufferGeometry(), pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) pos[i * 3 + 1] = -999;
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const m = new THREE.PointsMaterial({ color, size, map: dotTex, transparent: true, opacity, depthWrite: false, sizeAttenuation: true });
+    const pts = new THREE.Points(geo, m); pts.frustumCulled = false; scene.add(pts);
+    const P = { pts, geo, pos, vel: new Float32Array(n * 3), life: new Float32Array(n), n, next: 0 }; pools.push(P); return P;
+  }
+  const water = makePool(500, 0xbfe6ff, 0.3, 0.9), powder = makePool(300, 0xffffff, 0.6, 0.85);
+  const smoke = makePool(260, 0x4a4a4a, 4.6, 0.55), steam = makePool(120, 0xf4f4f4, 2.6, 0.55);
+  function emit(P, x, y, z, vx, vy, vz, life) { const i = P.next; P.next = (i + 1) % P.n; P.pos[i * 3] = x; P.pos[i * 3 + 1] = y; P.pos[i * 3 + 2] = z; P.vel[i * 3] = vx; P.vel[i * 3 + 1] = vy; P.vel[i * 3 + 2] = vz; P.life[i] = life; }
+  function updateSpray(P, dt, power) {
+    const pos = P.pos, vel = P.vel, fl = inc ? inc.flames : [];
+    for (let i = 0; i < P.n; i++) {
+      if (P.life[i] <= 0) continue;
+      P.life[i] -= dt; const k = i * 3;
+      vel[k + 1] -= 9.8 * dt; pos[k] += vel[k] * dt; pos[k + 1] += vel[k + 1] * dt; pos[k + 2] += vel[k + 2] * dt;
+      let dead = P.life[i] <= 0 || pos[k + 1] < 0.15;
+      if (!dead) for (const f of fl) {
+        if (f.hp <= 0) continue;
+        const dx = pos[k] - f.x, dy = pos[k + 1] - (f.y + 0.6 * f.s), dz = pos[k + 2] - f.z;
+        if (dx * dx + dy * dy + dz * dz < f.r * f.r) { f.hp -= power; dead = true; if (Math.random() < 0.15) emit(steam, f.x + rand(-0.4, 0.4), f.y + 1, f.z + rand(-0.4, 0.4), 0, 1.6, 0, 1.4); break; }
+      }
+      if (dead) { P.life[i] = 0; pos[k + 1] = -999; }
+    }
+    P.geo.attributes.position.needsUpdate = true;
+  }
+  function updateFloat(P, dt, grow) {
+    const pos = P.pos, vel = P.vel;
+    for (let i = 0; i < P.n; i++) {
+      if (P.life[i] <= 0) continue;
+      P.life[i] -= dt; const k = i * 3;
+      pos[k] += vel[k] * dt; pos[k + 1] += vel[k + 1] * dt; pos[k + 2] += vel[k + 2] * dt; vel[k] += 0.35 * dt * grow;
+      if (P.life[i] <= 0) pos[k + 1] = -999;
+    }
+    P.geo.attributes.position.needsUpdate = true;
+  }
+
+  // ---- ほのお ----
+  const flameMatO = new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const flameMatY = new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const flameGeo = new THREE.ConeGeometry(0.55, 1.8, 10, 1, true).translate(0, 0.9, 0);
+  const flameGeo2 = new THREE.ConeGeometry(0.32, 1.1, 8, 1, true).translate(0, 0.55, 0);
+  const fireLight = new THREE.PointLight(0xff7a2a, 0, 32, 1.6); scene.add(fireLight);
+  function addFlame(x, y, z, s, hp) {
+    const g = new THREE.Group(), parts = [];
+    for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(flameGeo, flameMatO); m.position.set(rand(-0.35, 0.35), 0, rand(-0.35, 0.35)); g.add(m); parts.push(m); }
+    const core = new THREE.Mesh(flameGeo2, flameMatY); g.add(core); parts.push(core);
+    g.position.set(x, y, z); g.scale.setScalar(s); scene.add(g);
+    return { g, parts, x, y, z, s, hp, max: hp, r: 1.5 * s, ph: rand(0, 6), out: false };
+  }
+  const sootMat = new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+
+  // ---- たてもの を えらぶ ----
+  const floorsOf = b => Math.max(1, Math.round((b.h - 0.15) / 3.2));
+  function faceOf(b) {
+    const bi = clamp(Math.floor((b.x - ORIGIN) / PITCH), 0, NB - 1), bj = clamp(Math.floor((b.z - ORIGIN) / PITCH), 0, NB - 1);
+    const ox = b.x - blkC(bi), oz = b.z - blkC(bj);
+    const ax = Math.random() < 0.5 ? 'x' : 'z', o = ax === 'x' ? ox : oz;
+    const s = Math.abs(o) < 2 ? pick([-1, 1]) : Math.sign(o);
+    const half = ax === 'x' ? b.w / 2 : b.d / 2, span = ax === 'x' ? b.d / 2 : b.w / 2;
+    const n = ax === 'x' ? { x: s, z: 0 } : { x: 0, z: s };
+    const at = (u, out, y) => ({ x: ax === 'x' ? b.x + s * (half + out) : b.x + u, z: ax === 'x' ? b.z + u : b.z + s * (half + out), y });
+    return { ax, s, n, span, at, heading: Math.atan2(n.x, n.z) };
+  }
+  function pickBuilding(filter, from) {
+    let c = buildings.filter(b => filter(b) && dist(b, from) > 40 && dist(b, from) < 160);
+    if (!c.length) c = buildings.filter(filter);
+    if (!c.length) c = buildings;
+    return pick(c);
+  }
+
+  // ---- いろいろな ぶぶん ----
+  function addUnits() {}
+  function addLadderTruck() { if (ladderTruck) return; ladderTruck = addCar('ladder', FS.spawnB.x, FS.spawnB.z, 0, true); owned.push(ladderTruck); }
+  function myTrucks() { return owned.filter(c => c.type === 'fire' || c.type === 'ladder'); }
+  function nearestTruck(p) { let best = null, bd = 1e9; for (const c of myTrucks()) { const d = dist(c, p); if (d < bd) { bd = d; best = c; } } return best; }
+  function updateTrophies() {
+    if (trophies) scene.remove(trophies);
+    trophies = new THREE.Group();
+    const n = Math.min(12, G.stars);
+    for (let k = 0; k < n; k++) {
+      const cup = new THREE.Group(); cupGeo.forEach(g => { const m = new THREE.Mesh(g, gold); m.castShadow = true; cup.add(m); });
+      cup.position.set(FIN.x - 7.5 + (k % 6) * 0.8, 0.925 + Math.floor(k / 6) * 0.9, FIN.z - 7.45); trophies.add(cup);
+    }
+    FIRE_TOOLS.filter(t => G.level >= t.lv).forEach((t, i) => {
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.38), new THREE.MeshStandardMaterial({ map: textTex(t.icon + ' ' + t.name, '#fffaf0', '#333', 256, 88, Math.min(40, Math.floor(230 / (t.name.length + 1.5)))) }));
+      pl.position.set(FIN.x - 7.35 + i * 1.22, 2.95, FIN.z - 7.3); trophies.add(pl);
+    });
+    scene.add(trophies);
+  }
+  function alarm() { [0, 0.25, 0.5].forEach(d => { Snd.tone(1250, 0.12, 'square', 0.06, null, d); Snd.tone(950, 0.12, 'square', 0.05, null, d + 0.12); }); }
+
+  // ---- じけん（かじ など）----
+  function cleanupIncident() {
+    if (!inc) return;
+    for (const f of inc.flames) scene.remove(f.g);
+    for (const o of inc.objs) scene.remove(o);
+    if (inc.rescue && people.includes(inc.rescue.v) && !gone.some(g => g.e === inc.rescue.v)) removePerson(inc.rescue.v);
+    if (inc.victim && people.includes(inc.victim) && !gone.some(g => g.e === inc.victim)) removePerson(inc.victim);
+    fireLight.intensity = 0; inc = null;
+  }
+  function addObj(geo, m, x, y, z, ry = 0) { const o = addMesh(geo, m, x, y, z, { ry }); inc.objs.push(o); return o; }
+  function makeRescue(fc, u, floorY) {
+    const top = fc.at(u, 0.55, floorY);
+    const slabP = fc.at(u, 0.55, 0), railP = fc.at(u, 1.1, 0);
+    addObj(new THREE.BoxGeometry(1.8, 0.12, 1.1), mat(0x9a9ea5), slabP.x, floorY - 0.06, slabP.z, fc.heading);
+    addObj(new THREE.BoxGeometry(1.8, 0.55, 0.05), mat(0x6f747b, { metalness: 0.5 }), railP.x, floorY + 0.28, railP.z, fc.heading);
+    const v = addPerson(LOOKS.walker(), top.x, top.z, 'victim'); v.fixedY = floorY; v.y = floorY; v.heading = fc.heading;
+    v.label = 'たすけて〜！'; v.labelColor = '#ffe066'; v.pose = 'wave';
+    inc.rescue = { v, fc, u, floorY, top, state: 'wait', high: floorY > 4.5, ground: fc.at(u, 2.2, 0.15), t: 0 };
+  }
+  function startIncident() {
+    cleanupIncident();
+    const L = G.level, r = Math.random(), from = G.inside ? FS : (G.player.inCar || G.player);
+    let type = 'fire';
+    if (L >= 4 && r < 0.35) type = 'smoke'; else if (L >= 2 && r > 0.75) type = 'small';
+    inc = { type, flames: [], objs: [], rescue: null, victim: null, state: 'wait', done: false, fireStar: false, near: false };
+    if (type === 'small') {
+      const p = randomSidewalkPoint(from, 40, 150);
+      inc.center = { x: p.x, z: p.z };
+      addObj(new THREE.CylinderGeometry(0.35, 0.3, 0.9, 14), mat(0x2f5d3a, { roughness: 0.6 }), p.x, 0.6, p.z);
+      inc.flames.push(addFlame(p.x, 1.05, p.z, 0.65, 30));
+      showToast('ゴミばこから 火が でているよ！ しゅつどう！', 3.5);
+    } else if (type === 'smoke') {
+      const b = pickBuilding(x => true, from), fc = faceOf(b);
+      inc.b = b; inc.fc = fc; inc.door = fc.at(0, 1.4, 0.15); inc.center = inc.door;
+      const dp = fc.at(0, 0.06, 0);
+      addObj(new THREE.PlaneGeometry(1.4, 2.2), mat(0x3a2a20), dp.x, 1.25, dp.z, fc.heading);
+      inc.vents = [];
+      for (let k = 0; k < 3; k++) { const fl = Math.min(floorsOf(b) - 1, k % 2), u = rand(-fc.span + 1.5, fc.span - 1.5); inc.vents.push(fc.at(u, 0.4, 0.15 + fl * 3.2 + 1.8)); }
+      showToast('たてものの なかに ひとが とりのこされているよ！ しゅつどう！', 3.5);
+    } else {
+      const wantHigh = L >= 3 && Math.random() < 0.55;
+      const b = pickBuilding(x => wantHigh ? floorsOf(x) >= 5 : floorsOf(x) >= 2 && floorsOf(x) <= 6, from), fc = faceOf(b), floors = floorsOf(b);
+      inc.b = b; inc.fc = fc; inc.center = fc.at(0, 3, 0);
+      let ru = null;
+      if (wantHigh || Math.random() < (L === 1 ? 0.5 : 0.6)) {
+        const fl = wantHigh ? randi(3, Math.min(floors - 1, 6)) : 1;
+        ru = rand(-fc.span + 2, fc.span - 2); makeRescue(fc, ru, 0.15 + fl * 3.2);
+      }
+      const nF = L >= 3 ? 4 : 3;
+      for (let k = 0; k < nF; k++) {
+        let u = 0; for (let t = 0; t < 20; t++) { u = rand(-fc.span + 1.2, fc.span - 1.2); if (ru === null || Math.abs(u - ru) > 2.4) break; }
+        const fl = randi(0, Math.min(floors - 1, 1)), y = 0.15 + fl * 3.2 + 0.5, p = fc.at(u, 0.35, y);
+        inc.flames.push(addFlame(p.x, y, p.z, rand(0.95, 1.2), 50));
+        const sp = fc.at(u, 0.04, 0); const so = addObj(new THREE.PlaneGeometry(2.4, 2.8), sootMat, sp.x, y + 1.0, sp.z, fc.heading); so.castShadow = false;
+      }
+      showToast(inc.rescue ? 'かじだ！ まどに ひとが いるよ！ しゅつどう！' : 'かじだ！ しゅつどう！ やじるしの ほうへ いそごう', 3.5);
+    }
+    alarm();
+    if (disp) say(disp, 'しゅつどう！ いそいで！', 3, '#ffd0cc');
+  }
+  function saveDone(e, line) {
+    e.fixedY = null; e.following = false; e.label = null; e.pose = 'wave'; say(e, line, 3.5, '#ffe066');
+    gone.push({ e, t: 4 });
+  }
+  function startGroundLadder(r) {
+    const base = r.fc.at(r.u, 2.6, 0.15), topP = r.fc.at(r.u, 1.15, r.floorY + 1.0);
+    const lad = makeLadder(0.55); lad.setLen(Math.hypot(topP.x - base.x, topP.y - base.y, topP.z - base.z));
+    lad.g.position.set(base.x, base.y, base.z); lad.g.lookAt(topP.x, topP.y, topP.z); scene.add(lad.g); inc.objs.push(lad.g);
+    r.state = 'climb'; r.t = 0; r.base = base; r.v.label = null; say(r.v, 'ありがとう！ おりるね', 2.5, '#ffe066');
+    Snd.tone(600, 0.1, 'triangle', 0.08); Snd.tone(800, 0.12, 'triangle', 0.08, null, 0.1);
+  }
+  function ladderTarget(r) { return r.fc.at(r.u, 1.35, r.floorY + 0.1); }
+  function ladderReach(r) {
+    const L = ladderTruck.model.ladder; ladderTruck.model.g.updateMatrixWorld();
+    V.copy(L.pivot); ladderTruck.model.g.localToWorld(V);
+    const T = ladderTarget(r); return Math.hypot(T.x - V.x, T.y - V.y, T.z - V.z);
+  }
+  function startLadderTruck(r) {
+    const L = ladderTruck.model.ladder; ladderTruck.model.g.updateMatrixWorld();
+    V.copy(L.pivot); ladderTruck.model.g.localToWorld(V);
+    const T = ladderTarget(r), dx = T.x - V.x, dy = T.y - V.y, dz = T.z - V.z, hd = Math.hypot(dx, dz);
+    r.goal = { yaw: angDiff(0, Math.atan2(dx, dz) - ladderTruck.heading), pitch: Math.atan2(dy, hd), len: Math.hypot(hd, dy) };
+    r.from = { yaw: L.yaw, pitch: L.pitch, len: L.len };
+    r.state = 'up'; r.t = 0; ladderTruck.locked = true; r.v.label = null; say(r.v, 'はしごが きた！', 2.5, '#ffe066');
+    Snd.tone(300, 0.5, 'sawtooth', 0.03, 500);
+  }
+  function setLadderMix(r, k) {
+    const L = ladderTruck.model.ladder, e = k * k * (3 - 2 * k);
+    setTruckLadder(L, r.from.yaw + angDiff(r.from.yaw, r.goal.yaw) * e, lerp(r.from.pitch, r.goal.pitch, e), lerp(r.from.len, r.goal.len, e));
+  }
+  function basketPos() { const L = ladderTruck.model.ladder; ladderTruck.model.g.updateMatrixWorld(); V2.set(0, -0.06, 0.45); return L.basket.localToWorld(V2); }
+  function updateRescue(dt) {
+    const r = inc.rescue, v = r.v;
+    if (r.state === 'wait') { v.pose = 'wave'; v.speed = 0; v.label = 'たすけて〜！'; }
+    else if (r.state === 'climb') {
+      r.t += dt / 3.0; const k = Math.min(1, r.t);
+      v.x = lerp(r.top.x, r.base.x, k); v.z = lerp(r.top.z, r.base.z, k); v.fixedY = lerp(r.floorY, 0.15, k); v.y = v.fixedY;
+      v.heading = r.fc.heading + Math.PI; v.pose = 'hands'; v.speed = 1.2;
+      if (k >= 1) { r.state = 'saved'; v.heading = r.fc.heading; banner('ひとを たすけた！', 'はしごで ぶじに おりたよ ★'); addStar(); updateTrophies(); saveDone(v, 'ありがとう、しょうぼうしさん！'); }
+    } else if (r.state === 'up') {
+      r.t += dt / 3.0; setLadderMix(r, Math.min(1, r.t)); v.pose = 'wave';
+      if (r.t >= 1) { r.state = 'board'; r.t = 0; }
+    } else if (r.state === 'board') {
+      r.t += dt / 1.0; const B = basketPos(), k = Math.min(1, r.t);
+      v.x = lerp(r.top.x, B.x, k); v.z = lerp(r.top.z, B.z, k); v.fixedY = lerp(r.floorY, B.y, k); v.y = v.fixedY; v.speed = 1.5; v.pose = null;
+      if (k >= 1) { r.state = 'down'; r.t = 0; r.from = { yaw: r.goal.yaw, pitch: r.goal.pitch, len: r.goal.len }; r.goal = { yaw: 0, pitch: 0.03, len: 5.0 }; }
+    } else if (r.state === 'down') {
+      r.t += dt / 3.0; setLadderMix(r, Math.min(1, r.t)); const B = basketPos(); v.x = B.x; v.z = B.z; v.fixedY = B.y; v.y = B.y; v.speed = 0; v.pose = 'wave';
+      if (r.t >= 1) {
+        r.state = 'saved'; ladderTruck.locked = false;
+        const c = ladderTruck, rx = -Math.cos(c.heading), rz = Math.sin(c.heading);
+        v.x = c.x - rx * 2.2 - Math.sin(c.heading) * 1.5; v.z = c.z - rz * 2.2 - Math.cos(c.heading) * 1.5; v.y = heightAt(v.x, v.z);
+        banner('ひとを たすけた！', 'はしごしゃで ぶじに おりたよ ★'); addStar(); updateTrophies(); saveDone(v, 'たかくて こわかった… ありがとう！');
+      }
+    }
+  }
+  function enterSmoke() {
+    inc.state = 'inside';
+    talk('きみ', ['さんそボンベを せおって、ロープを もったよ！', 'けむりの なかへ… いくぞ！'], () => {
+      if (!inc || inc.type !== 'smoke') return;
+      const v = addPerson(LOOKS.walker(), inc.door.x + rand(-0.5, 0.5), inc.door.z, 'victim');
+      v.following = true; v.followSpeed = 4.5; inc.victim = v; inc.state = 'follow';
+      say(v, 'ゴホゴホ… たすけてくれて ありがとう…', 3, '#ffe066');
+      showToast('たすけた ひとを しょうぼうしゃの ところへ つれていこう');
+      const p = G.player; p.x = inc.door.x + inc.fc.n.x * 0.8; p.z = inc.door.z + inc.fc.n.z * 0.8;
+    });
+  }
+  function updateIncident(dt) {
+    const p = G.player, pp = p.inCar || p;
+    // ほのお
+    let lx = 0, ly = 0, lz = 0, ln = 0;
+    for (const f of inc.flames) {
+      if (f.out) continue;
+      if (f.hp <= 0) { f.out = true; scene.remove(f.g); for (let k = 0; k < 14; k++) emit(steam, f.x + rand(-0.6, 0.6), f.y + rand(0, 1.2), f.z + rand(-0.6, 0.6), rand(-0.3, 0.3), rand(1, 2.4), rand(-0.3, 0.3), rand(1.2, 2.2)); Snd.tone(420, 0.25, 'sine', 0.06, 200); continue; }
+      const k = 0.35 + 0.65 * f.hp / f.max;
+      f.parts.forEach((m, i) => { const w = 1 + 0.25 * Math.sin(G.time * 9 + f.ph + i * 1.7); m.scale.set(k * (1.1 - 0.1 * w), k * w, k * (1.1 - 0.1 * w)); });
+      if (Math.random() < dt * 7) emit(smoke, f.x + rand(-0.4, 0.4), f.y + 1.6 * f.s * k, f.z + rand(-0.4, 0.4), rand(-0.2, 0.2), rand(1.4, 2.2), rand(-0.2, 0.2), rand(3, 4.5));
+      lx += f.x; ly += f.y; lz += f.z; ln++;
+    }
+    if (ln) { fireLight.position.set(lx / ln, ly / ln + 1.5, lz / ln); fireLight.intensity = 55 * (0.85 + 0.15 * Math.sin(G.time * 13) * Math.sin(G.time * 7.3)); } else fireLight.intensity = 0;
+    if (!inc.fireStar && inc.flames.length && inc.flames.every(f => f.out)) {
+      inc.fireStar = true; banner(inc.type === 'small' ? 'ちいさな 火を けした！' : 'かじを けした！', 'まちを まもったよ ★'); addStar(); updateTrophies();
+      if (inc.rescue && inc.rescue.state === 'wait') setTimeout(() => showToast(inc && inc.rescue && inc.rescue.high ? 'まどの ひとを はしごしゃで たすけよう' : 'まどの ひとを はしごで たすけよう', 3.5), 3200);
+    }
+    // けむりの なかの ひと
+    if (inc.type === 'smoke') {
+      if (inc.state === 'wait' || inc.state === 'inside') { smokeAcc += dt * 9; while (smokeAcc > 1) { smokeAcc--; const s = pick(inc.vents); emit(smoke, s.x + rand(-0.6, 0.6), s.y, s.z + rand(-0.6, 0.6), inc.fc.n.x * 0.6 + rand(-0.2, 0.2), rand(1.2, 2), inc.fc.n.z * 0.6 + rand(-0.2, 0.2), rand(3, 4.5)); } }
+      if (inc.state === 'follow' && inc.victim) {
+        const v = inc.victim, tr = nearestTruck(v);
+        if (v.inCar || (tr && dist(v, tr) < 7)) {
+          if (v.inCar) { const c = v.inCar; v.inCar = null; v.x = c.x - Math.sin(c.heading) * 4.6; v.z = c.z - Math.cos(c.heading) * 4.6; }
+          inc.state = 'saved'; banner('けむりの なかから たすけた！', 'ロープと さんそボンベで ぶじだったよ ★'); addStar(); updateTrophies(); saveDone(v, 'ほんとうに ありがとう！');
+        }
+      }
+    }
+    if (inc.rescue) updateRescue(dt);
+    // ついた とき
+    if (!inc.near && dist(pp, inc.center) < 26) {
+      inc.near = true;
+      if (inc.type === 'smoke') showToast('いりぐちで ボタンを おして、たすけに はいろう', 3.5);
+      else showToast(p.inCar ? 'くるまを おりて、どうぐボタンを おしつづけると みずが でるよ' : 'どうぐボタンを おしつづけると みずが でるよ', 3.5);
+    }
+    const resc = !inc.rescue || inc.rescue.state === 'saved', sm = inc.type !== 'smoke' || inc.state === 'saved';
+    if (inc.flames.every(f => f.out) && resc && sm) { inc.done = true; incT = 9; fireLight.intensity = 0; }
+  }
+
+  // ---- ホース・しょうかき ----
+  function updateHose(dt) {
+    const p = G.player, held = Input.toolHeld && !G.inside && !p.inCar && !Talk.active && !slide;
+    let mode = null; noHoseT -= dt;
+    if (held) {
+      const tr = nearestTruck(p);
+      if (tr && dist(tr, p) < 35) mode = 'hose'; else if (G.level >= 2) mode = 'ext';
+      else if (noHoseT <= 0) { showToast('ホースが とどかないよ。しょうぼうしゃの ちかくで つかおう', 2.5); noHoseT = 3; }
+    }
+    if (mode) {
+      const range = mode === 'hose' ? 20 : 8;
+      let tgt = null, bd = range;
+      if (inc) for (const f of inc.flames) { if (f.out) continue; const d = dist(f, p), a = Math.atan2(f.x - p.x, f.z - p.z); if (d < bd && Math.abs(angDiff(p.heading, a)) < 1.0) { bd = d; tgt = f; } }
+      if (tgt) p.heading = lerpAngle(p.heading, Math.atan2(tgt.x - p.x, tgt.z - p.z), dt * 8);
+      const fx = Math.sin(p.heading), fz = Math.cos(p.heading), nx = p.x + fx * 0.6, ny = p.y + 1.2, nz = p.z + fz * 0.6;
+      const spd = mode === 'hose' ? 16 : 10, P = mode === 'hose' ? water : powder;
+      sprayAcc += dt * (mode === 'hose' ? 75 : 50);
+      while (sprayAcc >= 1) {
+        sprayAcc--;
+        let vx, vy, vz;
+        if (tgt) { const tx = tgt.x - nx, ty = tgt.y + 0.6 * tgt.s - ny, tz = tgt.z - nz, L = Math.hypot(tx, ty, tz) || 1, t = L / spd; vx = tx / L * spd; vy = ty / L * spd + 4.9 * t; vz = tz / L * spd; }
+        else { vx = fx * spd; vy = spd * 0.28; vz = fz * spd; }
+        const j = mode === 'hose' ? 0.6 : 1.2;
+        emit(P, nx, ny, nz, vx + rand(-j, j), vy + rand(-j, j), vz + rand(-j, j), 1.8);
+      }
+      p.pose = 'hose';
+      if (Math.random() < dt * 6) Snd.tone(rand(180, 260), 0.12, 'triangle', 0.012);
+    }
+    // ホースの すがた
+    if (hoseMesh) { scene.remove(hoseMesh); hoseMesh.geometry.dispose(); hoseMesh = null; }
+    if (mode === 'hose') {
+      const tr = nearestTruck(p); tr.model.g.updateMatrixWorld(); V.set(-0.45, 1.4, -3.3); tr.model.g.localToWorld(V);
+      const hx = p.x + Math.sin(p.heading) * 0.45, hz = p.z + Math.cos(p.heading) * 0.45;
+      const pts = [V.clone(), new THREE.Vector3(V.x, 0.25, V.z), new THREE.Vector3((V.x + p.x) / 2, 0.22, (V.z + p.z) / 2), new THREE.Vector3(p.x - Math.sin(p.heading) * 0.4, 0.25, p.z - Math.cos(p.heading) * 0.4), new THREE.Vector3(hx, p.y + 1.15, hz)];
+      hoseMesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.07, 6, false), hoseMat); hoseMesh.castShadow = true; scene.add(hoseMesh);
+    }
+    return mode;
+  }
+  const hoseMat = mat(0xe9e2c8, { roughness: 0.8 });
+
+  // ---- しょうぼうしょに はいる・でる ----
+  function moveGroup(x, z, h) {
+    const p = G.player, fol = people.filter(e => e.following && !e.inCar);
+    p.x = x; p.z = z; p.y = 0; p.heading = h; G.camYaw = h; G.snapCam = true;
+    fol.forEach((e, i) => { e.x = x - Math.sin(h) * (1.3 + i * 0.9) + rand(-0.3, 0.3); e.z = z - Math.cos(h) * (1.3 + i * 0.9); e.y = 0; e.heading = h; });
+  }
+  function enterStation() { G.inside = true; moveGroup(FIN_DOOR.x, FIN_DOOR.z - 0.8, Math.PI); say(disp, 'おかえりなさい！', 3, '#dbeafe'); Snd.tone(523, 0.15, 'sine', 0.1); Snd.tone(659, 0.2, 'sine', 0.1, null, 0.12); }
+  function exitStation() { G.inside = false; moveGroup(FS.door.x, FS.door.z + 1.6, 0); Snd.tone(659, 0.15, 'sine', 0.1); Snd.tone(523, 0.2, 'sine', 0.1, null, 0.12); }
+  function changeOutfit() {
+    G.outfit = (G.outfit + 1) % FIRE_OUTFITS.length; save();
+    const p = G.player; scene.remove(p.model.g); p.model = makePerson(J.look()); scene.add(p.model.g);
+    showToast(FIRE_OUTFITS[G.outfit].name + 'に きがえたよ'); Snd.tone(784, 0.1, 'triangle', 0.1); Snd.tone(1047, 0.15, 'triangle', 0.1, null, 0.1);
+  }
+  function talkChief() {
+    const next = FIRE_TOOLS.find(t => t.lv === G.level + 1);
+    const lines = [`おつかれさま！ いままでに ★を ${G.stars}こ あつめたよ。`];
+    lines.push(next ? `あと ★${G.level * 2 - G.stars}こで 「${next.name}」が つかえるように なるよ。` : 'きみは もう りっぱな しょうぼうしだ！');
+    lines.push(pick(['火は ホースで しっかり みずを かけると きえるよ。', 'まどで よんでいる ひとは、はしごで たすけてあげてね。', 'ロッカーで ふくを きがえられるよ。', 'すべりぼうで いっきに すべりおりるのが しょうぼうしの しゅつどうだよ！', 'トロフィーだなに、きみの ★が かざってあるよ。']));
+    talk('たいちょう', lines);
+  }
+  function startSlide() {
+    slide = { t: 0 }; const p = G.player; p.x = FPOLE.x; p.z = FPOLE.z + 0.35; p.heading = 0; p.fixedY = 3.9; p.y = 3.9;
+    Snd.tone(1000, 0.9, 'sine', 0.05, 250); showToast('シューッ！', 1.2);
+  }
+
+  J.start = () => {
+    truck = addCar('fire', FS.spawnA.x, FS.spawnA.z, 0, true); owned.push(truck);
+    if (G.level >= 3) addLadderTruck();
+    disp = addPerson(Object.assign(fireLook(2), { skin: pick(SKINS), hair: pick(HAIRS), hat: null }), FIN.x - 6, FIN.z + 2, 'staff'); disp.heading = 0;
+    chief = addPerson(Object.assign(fireLook(0), { skin: pick(SKINS), hair: 0x8a8a8a, helmet: 0xf4f4f4 }), FIN.x, FIN.z - 6.8, 'staff'); chief.heading = 0;
+    updateTrophies();
+    enterCar(truck);
+    talk('たいちょう', ['しょうぼうしょへ ようこそ！', 'かじの れんらくが きたら、しょうぼうしゃで いそいで いこう。', 'しょうぼうしゃの ちかくで どうぐボタンを おしつづけると、ホースから みずが でるよ。', 'しょうぼうしょの いりぐちで ボタンを おすと、なかに はいれるよ。']);
+  };
+  J.onLevel = lv => { if (lv >= 3) addLadderTruck(); updateTrophies(); updateStatusHUD(); };
+  J.dispose = () => {
+    cleanupIncident();
+    [chief, disp, ...gone.map(g => g.e)].forEach(removePerson); owned.forEach(removeCar);
+    pools.forEach(P => scene.remove(P.pts)); scene.remove(fireLight); if (trophies) scene.remove(trophies);
+    if (hoseMesh) scene.remove(hoseMesh);
+    if (G.player) G.player.fixedY = null;
+  };
+  J.update = dt => {
+    const p = G.player; p.pose = null;
+    for (const s of [chief, disp]) { s.speed = 0; const d = dist(s, p); s.heading = lerpAngle(s.heading, d < 6 ? Math.atan2(p.x - s.x, p.z - s.z) : 0, dt * 4); }
+    if (slide) {
+      slide.t += dt / 0.9; const k = Math.min(1, slide.t);
+      p.x = FPOLE.x; p.z = FPOLE.z + 0.35; p.fixedY = 3.9 * (1 - k * k); p.y = p.fixedY; p.pose = 'hands'; p.speed = 0;
+      if (k >= 1) { slide = null; p.fixedY = null; p.y = 0; Snd.tone(200, 0.15, 'square', 0.06); }
+    }
+    if (!inc || inc.done) { incT -= dt; if (incT <= 0) startIncident(); }
+    if (inc && !inc.done) updateIncident(dt);
+    for (let i = gone.length - 1; i >= 0; i--) {
+      const g = gone[i], e = g.e; g.t -= dt;
+      if (g.t > 0) { e.speed = 0; e.heading = lerpAngle(e.heading, Math.atan2(p.x - e.x, p.z - e.z), dt * 4); }
+      else { if (!g.dir) { g.dir = Math.atan2(e.x - p.x, e.z - p.z); e.pose = null; } e.heading = g.dir; e.x += Math.sin(g.dir) * 1.4 * dt; e.z += Math.cos(g.dir) * 1.4 * dt; e.speed = 1.4; pushOut(e, e.r); if (g.t < -5) { removePerson(e); gone.splice(i, 1); } }
+    }
+    updateHose(dt);
+    updateSpray(water, dt, 1); updateSpray(powder, dt, 1.6); updateFloat(smoke, dt, 1); updateFloat(steam, dt, 0.5);
+  };
+  J.interaction = () => {
+    const p = G.player;
+    if (p.inCar) {
+      const r = inc && !inc.done && inc.rescue;
+      if (ladderTruck && p.inCar === ladderTruck && r && r.state === 'wait') {
+        if (Math.abs(ladderTruck.speed) > 0.6) return null;
+        if (ladderReach(r) < 24) return { label: 'はしごを のばす', short: 'はしご', fn: () => startLadderTruck(r) };
+        if (dist(ladderTruck, r.top) < 40) return { label: 'もっと ちかくに とめよう', short: 'はしご', fn: () => showToast('はしごが とどかないよ。たてものの ちかくに とめよう', 2.5) };
+      }
+      return null;
+    }
+    if (slide) return null;
+    if (G.inside) {
+      if (dist(p, FIN_DOOR) < 2.3) return { label: 'そとに でる', short: 'でる', fn: exitStation };
+      if (dist(p, chief) < 2.8) return { label: 'たいちょうと はなす', short: 'はなす', fn: talkChief };
+      if (dist(p, disp) < 2.8) return { label: 'つうしんしつの ひとと はなす', short: 'はなす', fn: () => talk('つうしんしつ', inc && !inc.done ? ['かじの れんらくが きているよ！', 'やじるしの ほうへ いそいでね！'] : [pick(['いまは まちが しずかだよ。', '119ばんの でんわを まっているよ。']), pick(['れんらくが きたら すぐ おしえるね。', 'すべりぼうは みぎの おくに あるよ。', 'ロッカーは ひだりの かべに あるよ。'])]) };
+      if (dist(p, FLOCKER) < 2.0) return { label: 'ロッカーで きがえる', short: 'きがえ', fn: changeOutfit };
+      if (dist(p, FSHELF) < 2.2) return { label: 'トロフィーを みる', short: 'みる', fn: () => talk('トロフィーだな', [`★が ${G.stars}こ あつまったよ！`, 'つかえる どうぐ：' + FIRE_TOOLS.filter(t => G.level >= t.lv).map(t => t.name).join('、')]) };
+      if (dist(p, FPOLE) < 1.8) return { label: 'すべりぼうで すべる', short: 'すべる', fn: startSlide };
+    } else if (dist(p, FS.door) < 2.8) return { label: 'しょうぼうしょに はいる', short: 'はいる', fn: enterStation };
+    if (inc && !inc.done) {
+      const r = inc.rescue;
+      if (r && r.state === 'wait' && dist(p, r.ground) < 3.4) {
+        if (!r.high) return { label: 'はしごを かける', short: 'はしご', fn: () => startGroundLadder(r) };
+        return { label: 'はしごが とどかないよ', short: 'はしご', fn: () => showToast('たかい ところは はしごしゃで たすけよう', 3) };
+      }
+      if (r && r.state === 'wait' && dist(p, r.top) < 5) return { label: 'はなす', fn: () => talk('まどの ひと', [r.high ? 'たかくて おりられないの… たすけて！' : 'ここから おりられないの… はしごを かけて！']) };
+      if (inc.type === 'smoke' && inc.state === 'wait' && dist(p, inc.door) < 2.8) return { label: 'さんそボンベで たすけに はいる', short: 'たすける', fn: enterSmoke };
+      if (inc.victim && inc.victim.following && dist(inc.victim, p) < 2.2) return { label: 'はなす', fn: () => talk('たすけた ひと', [pick(['けむりで まえが みえなかったの…', 'しょうぼうしさん、ありがとう！'])]) };
+    }
+    return null;
+  };
+  J.walkerLine = () => {
+    if (inc && !inc.done && Math.random() < 0.6) return pick(['あっちで かじだって！ やじるしの ほうだよ！', 'けむりが みえるよ！ いそいで！', 'がんばって、しょうぼうしさん！']);
+    return pick(['こんにちは、しょうぼうしさん！', 'しょうぼうしゃ かっこいいね！', '火の ようじん、だいじだね。', 'いつも まちを まもってくれて ありがとう！', 'きょうは いい てんきだね。']);
+  };
+  J.tool = () => {
+    const p = G.player;
+    if (G.inside) showToast('しょうぼうしょの なかでは つかわないよ');
+    else if (p.inCar) showToast('くるまを おりてから つかおうね');
+  };
+  J.toolTouch = () => 'ホース';
+  const toTarget = (x, z, label, color) => {
+    if ((z > 400) === !!G.inside) return { x, z, label, color };
+    return G.inside ? { x: FIN_DOOR.x, z: FIN_DOOR.z, label: 'でぐち', color } : { x: FS.door.x, z: FS.door.z, label: 'しょうぼうしょの いりぐち', color };
+  };
+  J.targets = () => {
+    const list = []; let arrow = null;
+    if (inc && !inc.done) {
+      const r = inc.rescue, p = G.player;
+      if (inc.victim && inc.victim.following) { const tr = nearestTruck(inc.victim) || truck; arrow = toTarget(tr.x, tr.z, 'しょうぼうしゃ', '#4aa3ff'); list.push({ x: tr.x, z: tr.z, color: '#4aa3ff', ring: true }); }
+      else if (inc.flames.some(f => !f.out) || !r) arrow = toTarget(inc.center.x, inc.center.z, inc.type === 'smoke' ? 'とりのこされた ひと' : 'かじ', '#ff7a2a');
+      else if (r.high && r.state === 'wait' && ladderTruck && p.inCar !== ladderTruck) arrow = toTarget(ladderTruck.x, ladderTruck.z, 'はしごしゃ', '#ffd24a');
+      else arrow = toTarget(r.top.x, r.top.z, 'まどの ひと', '#ffe066');
+      list.push({ x: inc.center.x, z: inc.center.z, color: '#ff7a2a' });
+    }
+    return { arrow, list };
+  };
+  J.goalText = () => {
+    const p = G.player;
+    if (slide) return 'シューッ！';
+    if (!inc || inc.done) return G.inside ? 'しょうぼうしょの なかだよ。たいちょうに はなしかけて みよう' : 'かじの れんらくを まとう。しょうぼうしょの なかにも はいれるよ';
+    const r = inc.rescue, pp = p.inCar || p, far = dist(pp, inc.center) > 30;
+    if (G.inside) return 'しゅつどう！ そとに でて しょうぼうしゃに のろう';
+    if (inc.type === 'smoke') {
+      if (inc.state === 'follow') return 'たすけた ひとを しょうぼうしゃの ところへ つれていこう';
+      return far ? 'とりのこされた ひとが いるよ！ いそいで いこう' : 'いりぐちで ボタンを おして、さんそボンベで たすけに はいろう';
+    }
+    if (far) return p.inCar ? 'かじの げんばへ いそごう！ サイレンも ならそう' : 'しょうぼうしゃに のって、かじの げんばへ いこう';
+    if (inc.flames.some(f => !f.out)) return p.inCar ? 'くるまを おりて、ホースで 火を けそう' : 'どうぐボタンを おしつづけて、火に みずを かけよう';
+    if (r && r.state === 'wait') {
+      if (!r.high) return 'まどの したで ボタンを おして、はしごを かけよう';
+      if (ladderTruck && p.inCar === ladderTruck) return 'たてものの ちかくに とめて、ボタンで はしごを のばそう';
+      return 'たかい ところの ひとは、はしごしゃで たすけよう（しょうぼうしょに あるよ）';
+    }
+    return 'もうすこしで おわりだよ';
+  };
+  J.riding = () => (inc && inc.victim && inc.victim.inCar) ? 'のっている ひと：たすけた ひと' : null;
+  J.drawInside = (targets) => drawRoomMap(FIN, [
+    ['#9b7a55', -8.5, 2.5, 5, 1], ['#6b4a2f', -1.5, -6.15, 3, 1.3], ['#a8423a', -12, -7.2, 0.7, 3.6], ['#b8860b', -8, -8, 5, 0.8], ['#d4af37', 7.6, -3.9, 0.8, 0.8], ['#2e7d32', -1.6, 7.6, 3.2, 0.5],
+  ], [['つうしんしつ', -6, 1.8], ['すべりぼう', 8, -2.2], ['でぐち', 0, 7.2], ['たいちょう', 0, -3.8]], 'しょうぼうしょの なか', targets);
+  J.debug = { get inc() { return inc; }, start: startIncident };   // たしかめよう（デバッグ用）
+  return J;
+}
+
 const JOBS = [
   { id: 'police', name: 'けいさつかん', icon: '🚓', ready: true, create: createPoliceJob },
-  { id: 'fire', name: 'しょうぼうし', icon: '🚒', ready: false },
+  { id: 'fire', name: 'しょうぼうし', icon: '🚒', ready: true, create: createFireJob },
   { id: 'hospital', name: 'びょういん', icon: '🏥', ready: false },
   { id: 'restaurant', name: 'レストラン', icon: '🍳', ready: false },
 ];
@@ -1284,22 +2238,100 @@ function drawMinimapBg() {
   const g = mmBg.getContext('2d'); g.fillStyle = '#5d8d4a'; g.fillRect(0, 0, 256, 256);
   g.fillStyle = '#55595f'; g.fillRect(mx(-EDGE), mx(-EDGE), EDGE * 2 * MS, EDGE * 2 * MS);
   for (let i = 0; i < NB; i++) for (let j = 0; j < NB; j++) {
-    const t = blockType(i, j); g.fillStyle = t === 'park' ? '#6fae55' : t === 'station' ? '#3a6fd0' : '#d8d2c4';
+    const t = blockType(i, j); g.fillStyle = t === 'park' ? '#6fae55' : t === 'station' ? '#3a6fd0' : t === 'fire' ? '#d04a3a' : t === 'hospital' ? '#e8eef2' : t === 'restaurant' ? '#e0a030' : '#d8d2c4';
     g.fillRect(mx(blkC(i) - BLK / 2), mx(blkC(j) - BLK / 2), BLK * MS, BLK * MS);
   }
   g.fillStyle = '#9aa3ad'; for (const b of staticBoxes) g.fillRect(mx(b.x0), mx(b.z0), (b.x1 - b.x0) * MS, (b.z1 - b.z0) * MS);
-  g.fillStyle = '#fff'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('けいさつしょ', mx(ST.cx), mx(ST.cz + 8));
+  MM_LABELS.length = 0; MM_LABELS.push(['けいさつしょ', ST.cx, ST.cz + 8], ['しょうぼうしょ', FS.cx, FS.cz + 8], ['びょういん', HOSP.cx, HOSP.cz + 8], ['レストラン', REST.cx, REST.cz + 8]);
 }
 let mmT = 0;
-function drawMinimap(targets) {
-  mctx.drawImage(mmBg, 0, 0);
-  for (const t of targets.list) {
-    mctx.fillStyle = t.color; mctx.strokeStyle = '#000'; mctx.lineWidth = 2;
-    mctx.beginPath(); mctx.arc(mx(t.x), mx(t.z), t.ring ? 8 : 6 + Math.sin(G.time * 6) * 1.5, 0, 7); mctx.fill(); mctx.stroke();
+const MM_LABELS = [];
+
+/* ---------- みちあんない（みちに そって いく じゅんばん）---------- */
+const Route = { pts: null, t: 0 };
+function nearRoad(x, z, tol) {
+  const fi = (x - roadC(0)) / PITCH, fj = (z - roadC(0)) / PITCH, ri = clamp(Math.round(fi), 0, NB), rj = clamp(Math.round(fj), 0, NB);
+  const out = [];
+  if (Math.abs(x - roadC(ri)) < tol) { const j0 = clamp(Math.floor(fj), 0, NB - 1); out.push([ri, j0], [ri, j0 + 1]); }
+  if (Math.abs(z - roadC(rj)) < tol) { const i0 = clamp(Math.floor(fi), 0, NB - 1); out.push([i0, rj], [i0 + 1, rj]); }
+  if (!out.length) out.push([ri, rj]);
+  return out.map(n => ({ n, d: Math.hypot(x - roadC(n[0]), z - roadC(n[1])) }));
+}
+function findRoute(from, to, heading) {
+  if (Math.hypot(to.x - from.x, to.z - from.z) < 24) return [{ x: to.x, z: to.z }];
+  const K = NB + 1, N = K * K, cost = new Array(N).fill(1e9), prev = new Array(N).fill(-1), vis = new Uint8Array(N);
+  const fx = Math.sin(heading), fz = Math.cos(heading);
+  for (const s of nearRoad(from.x, from.z, 9)) {
+    const id = s.n[0] * K + s.n[1], dx = roadC(s.n[0]) - from.x, dz = roadC(s.n[1]) - from.z;
+    const c = s.d + ((dx * fx + dz * fz) < -3 ? 25 : 0);   // うしろへ もどる みちは なるべく えらばない
+    if (c < cost[id]) cost[id] = c;
   }
-  const p = G.player, pp = p.inCar || p, h = pp.heading, x = mx(pp.x), y = mx(pp.z), f = [Math.sin(h), Math.cos(h)], r = [-f[1], f[0]];
+  for (;;) {
+    let u = -1, bd = 1e9; for (let k = 0; k < N; k++) if (!vis[k] && cost[k] < bd) { bd = cost[k]; u = k; }
+    if (u < 0) break; vis[u] = 1;
+    const ui = Math.floor(u / K), uj = u % K;
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const i = ui + a, j = uj + b; if (i < 0 || j < 0 || i > NB || j > NB) continue;
+      const v = i * K + j; let c = cost[u] + PITCH;
+      if (prev[u] >= 0) { const pi = Math.floor(prev[u] / K), pj = prev[u] % K; if (ui - pi !== a || uj - pj !== b) c += 8; }
+      if (c < cost[v]) { cost[v] = c; prev[v] = u; }
+    }
+  }
+  let best = -1, bc = 1e9;
+  for (const g of nearRoad(to.x, to.z, 9)) { const id = g.n[0] * K + g.n[1], c = cost[id] + g.d; if (c < bc) { bc = c; best = id; } }
+  const pts = []; for (let u = best; u >= 0; u = prev[u]) pts.unshift({ x: roadC(Math.floor(u / K)), z: roadC(u % K) });
+  // さいごの かどから めあてまで
+  while (pts.length >= 2) { const a = pts[pts.length - 2], b = pts[pts.length - 1]; if (Math.hypot(to.x - a.x, to.z - a.z) < Math.hypot(b.x - a.x, b.z - a.z) && Math.abs((to.x - a.x) * (b.z - a.z) - (to.z - a.z) * (b.x - a.x)) / PITCH < 10) pts.pop(); else break; }
+  pts.push({ x: to.x, z: to.z });
+  return pts;
+}
+function routeNext(t, pts) { for (const q of pts) if (Math.hypot(q.x - t.x, q.z - t.z) > 8) return q; return pts[pts.length - 1]; }
+
+function drawInsideMap(targets) {
+  const s = 9.5, ox = 128 - IN.W / 2 * s, oz = 128 - IN.D / 2 * s, X = (x) => ox + (x - IN.x + IN.W / 2) * s, Zp = (z) => oz + (z - IN.z + IN.D / 2) * s;
+  mctx.fillStyle = '#2a3340'; mctx.fillRect(0, 0, 256, 256);
+  mctx.fillStyle = '#e4ded1'; mctx.fillRect(ox, oz, IN.W * s, IN.D * s);
+  mctx.fillStyle = '#8a8f99'; mctx.fillRect(X(IN.x + 6.5), Zp(IN.z - 8), 5.5 * s, 5.5 * s);
+  mctx.fillStyle = '#9b7a55'; mctx.fillRect(X(IN.x - 8.5), Zp(IN.z + 2.5), 5 * s, 1 * s); mctx.fillRect(X(IN.x - 1.5), Zp(IN.z - 6.15), 3 * s, 1.3 * s);
+  mctx.fillStyle = '#7f8fa6'; mctx.fillRect(X(IN.x - 12), Zp(IN.z - 7.2), 0.7 * s, 3.6 * s);
+  mctx.fillStyle = '#b8860b'; mctx.fillRect(X(IN.x - 8), Zp(IN.z - 8), 5 * s, 0.8 * s);
+  mctx.fillStyle = '#2e7d32'; mctx.fillRect(X(IN.x - 1.6), Zp(IN.z + 7.6), 3.2 * s, 0.5 * s);
+  mctx.fillStyle = '#fff'; mctx.font = 'bold 14px sans-serif'; mctx.textAlign = 'center'; mctx.fillText('けいさつしょの なか', 128, 30);
+  mctx.font = 'bold 11px sans-serif'; mctx.fillStyle = '#223'; mctx.fillText('ろうや', X(IN.x + 9.2), Zp(IN.z - 5)); mctx.fillText('でぐち', X(IN.x), Zp(IN.z + 7.2));
+  const a = targets.arrow; if (a && a.z > 400) { mctx.fillStyle = a.color; mctx.strokeStyle = '#000'; mctx.beginPath(); mctx.arc(X(a.x), Zp(a.z), 6 + Math.sin(G.time * 6) * 1.5, 0, 7); mctx.fill(); mctx.stroke(); }
+  const p = G.player, h = p.heading, x = X(p.x), y = Zp(p.z), f = [Math.sin(h), Math.cos(h)], r = [-f[1], f[0]];
   mctx.fillStyle = '#fff'; mctx.strokeStyle = '#123'; mctx.lineWidth = 2.5; mctx.beginPath();
   mctx.moveTo(x + f[0] * 10, y + f[1] * 10); mctx.lineTo(x - f[0] * 6 + r[0] * 6, y - f[1] * 6 + r[1] * 6); mctx.lineTo(x - f[0] * 6 - r[0] * 6, y - f[1] * 6 - r[1] * 6); mctx.closePath(); mctx.fill(); mctx.stroke();
+}
+function drawMinimap(targets) {
+  if (G.inside) { (G.job.drawInside || drawInsideMap)(targets); return; }
+  const p = G.player, pp = p.inCar || p;
+  const rot = G.camMode !== 0, h = p.inCar ? pp.heading : G.camYaw;
+  const th = rot ? -Math.PI / 2 - Math.atan2(Math.cos(h), Math.sin(h)) : 0, Z = 1.8, CX = 128, CY = rot ? 150 : 128;
+  const cs = Math.cos(th), sn = Math.sin(th);
+  const toScr = (x, z) => { const dx = (mx(x) - mx(pp.x)) * Z, dz = (mx(z) - mx(pp.z)) * Z; return [CX + dx * cs - dz * sn, CY + dx * sn + dz * cs]; };
+  mctx.fillStyle = '#5d8d4a'; mctx.fillRect(0, 0, 256, 256);
+  mctx.save(); mctx.translate(CX, CY); mctx.rotate(th); mctx.scale(Z, Z); mctx.translate(-mx(pp.x), -mx(pp.z));
+  mctx.drawImage(mmBg, 0, 0);
+  const a = targets.arrow;
+  if (a && Route.pts) {
+    mctx.strokeStyle = '#123'; mctx.lineWidth = 8 / Z; mctx.lineJoin = mctx.lineCap = 'round';
+    const path = () => { mctx.beginPath(); mctx.moveTo(mx(pp.x), mx(pp.z)); for (const q of Route.pts) mctx.lineTo(mx(q.x), mx(q.z)); };
+    path(); mctx.stroke(); mctx.strokeStyle = a.color; mctx.lineWidth = 5 / Z; path(); mctx.stroke();
+  }
+  mctx.restore();
+  mctx.fillStyle = '#fff'; mctx.font = 'bold 13px sans-serif'; mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
+  mctx.strokeStyle = 'rgba(0,0,0,.55)'; mctx.lineWidth = 3;
+  for (const [t, x, z] of MM_LABELS) { const [sx, sy] = toScr(x, z); if (sx > -40 && sx < 296 && sy > -10 && sy < 266) { mctx.strokeText(t, sx, sy); mctx.fillText(t, sx, sy); } }
+  for (const t of targets.list) {
+    let [sx, sy] = toScr(t.x, t.z); const out = sx < 10 || sx > 246 || sy < 10 || sy > 246;
+    sx = clamp(sx, 10, 246); sy = clamp(sy, 10, 246);
+    mctx.fillStyle = t.color; mctx.strokeStyle = '#000'; mctx.lineWidth = 2;
+    mctx.beginPath(); mctx.arc(sx, sy, out ? 7 : t.ring ? 9 : 7 + Math.sin(G.time * 6) * 1.5, 0, 7); mctx.fill(); mctx.stroke();
+  }
+  const f0 = [Math.sin(pp.heading), Math.cos(pp.heading)], f = [f0[0] * cs - f0[1] * sn, f0[0] * sn + f0[1] * cs], r = [-f[1], f[0]], x = CX, y = CY;
+  mctx.fillStyle = '#fff'; mctx.strokeStyle = '#123'; mctx.lineWidth = 2.5; mctx.beginPath();
+  mctx.moveTo(x + f[0] * 12, y + f[1] * 12); mctx.lineTo(x - f[0] * 7 + r[0] * 7, y - f[1] * 7 + r[1] * 7); mctx.lineTo(x - f[0] * 7 - r[0] * 7, y - f[1] * 7 - r[1] * 7); mctx.closePath(); mctx.fill(); mctx.stroke();
 }
 // やじるし と ひかりの はしら
 const arrow = new THREE.Group();
@@ -1322,7 +2354,8 @@ function updateStatusHUD() {
   const need = G.level >= 4 ? null : (G.level * 2) - G.stars;
   setText($('stars'), '★ ' + G.stars + '　' + (need === null ? 'さいこう レベル！' : 'つぎの レベルまで ★' + need));
   setText($('tools'), J.tools.map(t => `<span class="tool ${G.level >= t.lv ? '' : 'lock'}">${G.level >= t.lv ? t.icon : '🔒'} ${t.name}${G.level >= t.lv ? '' : '（Lv' + t.lv + '）'}</span>`).join(''));
-  $('tb-tool').classList.toggle('hidden', G.level < 4);
+  const tbl = J.toolTouch ? J.toolTouch() : (G.level >= 4 ? 'ハンド<br>ガン' : null);
+  $('tb-tool').classList.toggle('hidden', !tbl); if (tbl) setText($('tb-tool'), tbl);
   layoutGoal();
 }
 function layoutGoal() { const st = $('status'); $('goal').style.top = innerWidth <= 900 ? (st.offsetTop + st.offsetHeight + 8) + 'px' : ''; }
@@ -1336,22 +2369,22 @@ function updatePromptHUD(inter, ride) {
   setText($('prompt'), parts.join(''));
   $('tb-action').classList.toggle('glow', !!inter || Talk.active);
   $('tb-ride').classList.toggle('glow', !!ride && ride === 'のる');
-  setText($('tb-action'), Talk.active ? 'つぎへ' : inter ? (inter.label.length > 5 ? 'てじょう' : inter.label === 'はなしかける' ? 'はなす' : inter.label) : 'はなす');
+  setText($('tb-action'), Talk.active ? 'つぎへ' : inter ? (inter.short || inter.label) : 'はなす');
 }
 
 /* =========================================================
    セーブ（この ブラウザの なかだけ）
    ========================================================= */
 const saveKey = id => 'oshigoto-taiken.v1.' + id;
-function loadSave(id) { try { const s = JSON.parse(localStorage.getItem(saveKey(id)) || '{}'); return { stars: s.stars | 0 }; } catch (e) { return { stars: 0 }; } }
-function save() { try { localStorage.setItem(saveKey(G.jobDef.id), JSON.stringify({ stars: G.stars })); } catch (e) { } }
+function loadSave(id) { try { const s = JSON.parse(localStorage.getItem(saveKey(id)) || '{}'); return { stars: s.stars | 0, outfit: s.outfit | 0 }; } catch (e) { return { stars: 0, outfit: 0 }; } }
+function save() { try { localStorage.setItem(saveKey(G.jobDef.id), JSON.stringify({ stars: G.stars, outfit: G.outfit })); } catch (e) { } }
 const levelFor = s => Math.min(4, 1 + Math.floor(s / 2));
 function addStar() {
   G.stars++; save(); Snd.jingle();
   const lv = levelFor(G.stars);
   if (lv > G.level) {
     G.level = lv; const t = G.job.tools.find(t => t.lv === lv);
-    setTimeout(() => { banner('レベルアップ！', `レベル${lv}　あたらしい どうぐ：${t.icon} ${t.name}`); Snd.levelup(); talk('しょちょう', [`よく がんばったね！ 「${t.name}」が つかえるように なったよ。`, t.desc]); }, 2600);
+    setTimeout(() => { banner('レベルアップ！', `レベル${lv}　あたらしい どうぐ：${t.icon} ${t.name}`); Snd.levelup(); talk(G.job.boss || 'しょちょう', [`よく がんばったね！ 「${t.name}」が つかえるように なったよ。`, t.desc]); }, 2600);
     G.job.onLevel(lv);
   }
   updateStatusHUD();
@@ -1383,7 +2416,7 @@ function buildTitle() {
 function openTitle() { G.mode = 'title'; buildTitle(); showScreen('title'); $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); }
 function startJob(def) {
   if (G.job) endJob();
-  G.jobDef = def; G.stars = loadSave(def.id).stars; G.level = levelFor(G.stars); G.siren = false; G.camMode = 1;
+  G.jobDef = def; const sv = loadSave(def.id); G.stars = sv.stars; G.outfit = sv.outfit; G.inside = false; G.snapCam = true; G.level = levelFor(G.stars); G.siren = false; G.camMode = 1;
   G.job = def.create();
   G.player = createPlayer(G.job.look());
   G.job.start();
@@ -1392,7 +2425,7 @@ function startJob(def) {
   Input.edges.clear(); Snd.init();
 }
 function endJob() {
-  G.job.dispose(); removePerson(G.player); G.player = null; G.job = null; G.siren = false;
+  G.job.dispose(); removePerson(G.player); G.player = null; G.job = null; G.siren = false; G.inside = false;
   Talk.queue = []; Talk.active = false; $('talk').classList.add('hidden');
 }
 function openMenu() { G.mode = 'menu'; showScreen('menu'); $('m-reset').textContent = 'きろくを けす（レベル1に もどす）'; $('m-sound').textContent = 'おと：' + (Snd.on ? 'あり' : 'なし'); }
@@ -1421,7 +2454,7 @@ function updateCamera(dt, snap) {
     const zoom = c ? 30 + Math.abs(c.speed) * 0.7 : 19;
     tmpV.set(t.x, t.y + zoom, t.z + zoom * 0.45); tmpL.set(t.x, t.y, t.z - 1); camera.fov = 55;
   } else if (G.camMode === 1) {
-    if (c) { tmpV.set(t.x - fx * 8.5, t.y + 3.6, t.z - fz * 8.5); tmpL.set(t.x + fx * 4, t.y + 1.2, t.z + fz * 4); }
+    if (c) { const cb = c.camBack || 8.5, ch = c.camH || 3.6; tmpV.set(t.x - fx * cb, t.y + ch, t.z - fz * cb); tmpL.set(t.x + fx * 4, t.y + 1.2, t.z + fz * 4); }
     else {
       if (p.speed > 0.1) G.camYaw = lerpAngle(G.camYaw, h, dt * 3);
       tmpV.set(t.x - Math.sin(G.camYaw) * 5.2, t.y + 2.5, t.z - Math.cos(G.camYaw) * 5.2); tmpL.set(t.x + fx * 1.5, t.y + 1.4, t.z + fz * 1.5);
@@ -1429,7 +2462,7 @@ function updateCamera(dt, snap) {
     camera.fov = 60;
   } else {
     fp = true; camera.fov = 72;
-    if (c) { c.model.g.updateMatrixWorld(); tmpV.set(-0.38, 1.3, -0.3); c.model.g.localToWorld(tmpV); tmpL.copy(tmpV).add(new THREE.Vector3(fx * 10, -0.9, fz * 10)); }
+    if (c) { c.model.g.updateMatrixWorld(); if (c.fpOff) tmpV.copy(c.fpOff); else tmpV.set(-0.38, 1.3, -0.3); c.model.g.localToWorld(tmpV); tmpL.copy(tmpV).add(new THREE.Vector3(fx * 10, -0.9, fz * 10)); }
     else { tmpV.set(t.x + fx * 0.15, t.y + 1.62, t.z + fz * 0.15); tmpL.set(tmpV.x + fx * 10, tmpV.y - 0.5, tmpV.z + fz * 10); }
   }
   camera.updateProjectionMatrix();
@@ -1444,7 +2477,7 @@ function updateCamera(dt, snap) {
    ========================================================= */
 function syncModels(dt, fp) {
   for (const e of people) {
-    e.y = lerp(e.y, heightAt(e.x, e.z), Math.min(1, dt * 12));
+    e.y = e.fixedY != null ? e.fixedY : lerp(e.y, heightAt(e.x, e.z), Math.min(1, dt * 12));
     const g = e.model.g; g.position.set(e.x, e.y, e.z); g.rotation.y = e.heading;
     g.visible = !e.inCar && !e.hidden && !(e.isPlayer && fp);
     if (g.visible && e.pose !== 'freeze') animPerson(e.model, e.speed, dt, e.pose);
@@ -1489,24 +2522,27 @@ function frame(now) {
   if (Input.take('camera')) { G.camMode = (G.camMode + 1) % 3; showToast('してん：' + CAM_NAMES[G.camMode], 1.6); }
   if (Input.take('siren')) {
     if (p.inCar && p.inCar.isPolice) { G.siren = !G.siren; showToast(G.siren ? 'サイレン オン！' : 'サイレン オフ', 1.4); }
-    else showToast('サイレンは パトカーに のって つかうよ', 2);
+    else showToast('サイレンは くるまに のって つかうよ', 2);
   }
-  const inter = Talk.active ? null : J.interaction();
+  const cuffI = (isTouch && !Talk.active && J.cuffInteraction) ? J.cuffInteraction() : null;
+  const inter = Talk.active ? null : J.interaction(isTouch ? { noCuff: true } : undefined);
+  $('tb-cuff').classList.toggle('hidden', !cuffI);
   let nearWalker = null;
   if (!p.inCar && !inter && !Talk.active) { let bd = 2.3; for (const e of people) if (e.kind === 'walker') { const d = dist(e, p); if (d < bd) { bd = d; nearWalker = e; } } }
-  const interAll = inter || (nearWalker ? { label: 'はなしかける', fn: () => { nearWalker.pause = 4; talk('まちの ひと', [J.walkerLine()]); } } : null);
+  const interAll = inter || (nearWalker ? { label: 'はなしかける', short: 'はなす', fn: () => { nearWalker.pause = 4; talk('まちの ひと', [J.walkerLine()]); } } : null);
   const carNear = p.inCar ? null : nearestUsableCar();
   if (Input.take('action')) { if (Talk.active) nextTalk(); else if (interAll) interAll.fn(); }
   if (Input.take('ride')) { if (p.inCar) exitCar(); else if (carNear) enterCar(carNear); else showToast('くるまの ちかくで おすと のれるよ', 2); }
+  if (Input.take('cuff') && cuffI) cuffI.fn();
   if (Input.take('tool')) J.tool();
   if (Talk.active) { Talk.t -= dt; if (Talk.t <= 0) nextTalk(); }
 
-  if (p.inCar) { driveCar(p.inCar, dt); p.x = p.inCar.x; p.z = p.inCar.z; p.speed = 0; } else walkPlayer(p, dt);
+  if (p.inCar) { if (p.inCar.locked) p.inCar.speed = 0; else driveCar(p.inCar, dt); p.x = p.inCar.x; p.z = p.inCar.z; p.speed = 0; } else walkPlayer(p, dt);
   for (const e of people) { if (e.kind === 'walker') updateWalker(e, dt); else if (e.following || e.inCar) updateFollower(e, dt); }
   for (const c of cars) if (c.ai) updateTraffic(c, dt);
   J.update(dt);
 
-  const fp = updateCamera(dt, false);
+  const fp = updateCamera(dt, G.snapCam); G.snapCam = false;
   syncModels(dt, fp);
   sky.position.copy(camera.position);
   const t = p.inCar || p;
@@ -1514,14 +2550,18 @@ function frame(now) {
 
   const tg = J.targets();
   const a = tg.arrow;
-  if (a && dist(a, t) > 7) {
+  Route.t -= dt;
+  if (!a || G.inside) Route.pts = null;
+  else if (Route.t <= 0 || !Route.pts) { Route.t = 0.3; Route.pts = findRoute(t, a, t.heading); }
+  const nx = (a && Route.pts) ? routeNext(t, Route.pts) : a;
+  if (a && dist(a, t) > (G.inside ? 2.5 : 7)) {
     const col = new THREE.Color(a.color);
     arrow.visible = true; arrow.userData.mat.color.copy(col); arrow.userData.mat.emissive.copy(col);
-    const ah = Math.atan2(a.x - t.x, a.z - t.z);
+    const ah = Math.atan2(nx.x - t.x, nx.z - t.z);
     if (p.inCar) { arrow.position.set(t.x, t.y + 2.9 + Math.sin(G.time * 4) * 0.12, t.z); arrow.scale.setScalar(1); }
     else { arrow.position.set(t.x + Math.sin(ah) * 1.5, t.y + 0.35 + Math.abs(Math.sin(G.time * 4)) * 0.12, t.z + Math.cos(ah) * 1.5); arrow.scale.setScalar(0.75); }
     arrow.rotation.y = ah;
-    beam.visible = beamRing.visible = true; beam.position.set(a.x, 35, a.z); beamRing.position.set(a.x, 0.25, a.z);
+    beam.visible = beamRing.visible = dist(a, t) > 20; beam.position.set(a.x, 35, a.z); beamRing.position.set(a.x, 0.25, a.z);
     beamMat.color.copy(col); beamRing.material.color.copy(col);
   } else { arrow.visible = false; beam.visible = beamRing.visible = false; }
   mmT -= dt; if (mmT <= 0) { drawMinimap(tg); mmT = 1 / 15; }
@@ -1541,8 +2581,8 @@ function frame(now) {
    ========================================================= */
 buildTown();
 drawMinimapBg();
-spawnWalkers(16);
-spawnTraffic(8);
+spawnWalkers(22);
+spawnTraffic(11);
 window.__gameReady = true;
 $('loading').remove();
 openTitle();
