@@ -58,6 +58,13 @@ button:disabled{opacity:.4}
 .hint{font-size:13px;color:var(--sub);text-align:center;margin-top:6px}
 .tapzone{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;user-select:none;touch-action:manipulation}
 .big{font-size:56px;font-weight:bold;color:var(--gold)}
+.bt-side{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:16px;padding:8px 12px;margin:6px auto;max-width:560px;width:100%}
+.bt-side img{width:min(30vw,150px);aspect-ratio:1;object-fit:contain}
+.bt-side .info{flex:1}.bt-side .nm{font-weight:bold;font-size:20px}
+.hp{height:16px;background:#0007;border-radius:8px;overflow:hidden;margin:4px 0}.hp>i{display:block;height:100%;background:#3ccf91;transition:width .5s}
+.hp.low>i{background:#ff6b4a}
+.hit{animation:hit .35s}@keyframes hit{25%{transform:translateX(-10px);filter:brightness(2)}75%{transform:translateX(10px)}}
+.go{animation:lunge .3s}@keyframes lunge{50%{transform:translateY(-16px) scale(1.1)}}
 </style>
 </head>
 <body>
@@ -71,7 +78,8 @@ button:disabled{opacity:.4}
     <button class="main" id="b-scan">📷 モンスターを さがす</button>
     <button id="b-box">🎒 なかま</button>
     <button id="b-zukan">📖 ずかん</button>
-    <button id="b-synth" style="grid-column:1/3">🌀 モンスター がったい</button>
+    <button id="b-synth">🌀 がったい</button>
+    <button id="b-battle" style="grid-column:1/3">⚔ バトル</button>
   </div>
   <p class="hint">カメラの えいぞうは この たんまつの そとには でません。<br>まだ つくりかけの しさくひんです。</p>
   <div class="row" style="margin-top:auto"><button class="small" id="b-test">てすと（おとな用）</button></div>
@@ -130,6 +138,26 @@ button:disabled{opacity:.4}
   </div>
 </section>
 
+<!-- バトル：えらぶ -->
+<section id="s-bpick" class="screen">
+  <div class="top"><button class="small" data-go="home">← もどる</button><h2>バトル！ だれで たたかう？</h2></div>
+  <div class="grid" id="bp-grid"></div>
+</section>
+
+<!-- バトル -->
+<section id="s-battle" class="screen">
+  <div class="top"><button class="small" id="bt-quit">にげる</button><h2 id="bt-title">バトル</h2></div>
+  <div class="bt-side" id="bt-foe"></div>
+  <div class="bt-side" id="bt-me"></div>
+  <div class="note" id="bt-log" style="min-height:48px;font-size:18px;color:#fff"></div>
+  <div class="row" id="bt-cmds">
+    <button class="main" data-mv="tackle">たいあたり</button>
+    <button data-mv="skill" style="background:#6a4bd6">とくぎ</button>
+    <button data-mv="guard" style="background:#2b8c6b">まもる</button>
+  </div>
+  <div class="row" id="bt-end" style="display:none;margin-top:8px"><button class="ok" id="bt-again">もういちど</button><button id="bt-home">もどる</button></div>
+</section>
+
 <!-- がったい -->
 <section id="s-synth" class="screen">
   <div class="top"><button class="small" data-go="home">← もどる</button><h2>がったい</h2></div>
@@ -162,6 +190,8 @@ button:disabled{opacity:.4}
   <div class="row"><button class="small" id="tp-mon-go">だす</button><button class="small" id="tp-add">なかまに すぐ いれる</button></div>
   <label><input type="checkbox" id="tp-nolimit"> 1日5たいの せいげんを はずす</label><br>
   <label><input type="checkbox" id="tp-lv"> とっくんで けいけんち 10ばい</label>
+  <div class="row"><button class="small" id="tp-battle">てすとバトル（なかまなしでも）</button></div>
+  <label><input type="checkbox" id="tp-fast"> バトルを はやおくり</label>
   <div class="row"><button class="small" id="tp-reset">セーブを けす</button><button class="small" id="tp-close">とじる</button></div>
 </div>
 
@@ -177,7 +207,7 @@ const FNAME = Object.fromEntries(FAMILIES.map(f => [f.id, f.name]));
 const BY_KEY = Object.fromEntries(MONSTERS.map(m => [m.key, m]));
 const DAILY_MAX = 5, STEP = 5, MAXLV = 100;
 const VIDEOS = new Set(); // 動画（Wan）ができた子の key をここに足す。video/<key>.mp4 を絵のかわりに流す
-const TEST = { nolimit:false, xp10:false };
+const TEST = { nolimit:false, xp10:false, fast:false };
 
 /* ---------- 保存 ---------- */
 const SAVE_KEY = 'monsterCollect.v1';
@@ -221,7 +251,7 @@ let cur = 'home';
 function go(name) {
   stopCam(); cur = name;
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + name));
-  ({ home: showHome, box: showBox, zukan: showZukan, synth: showSynth, scan: startScan }[name] || (() => {}))();
+  ({ home: showHome, bpick: openBpick, box: showBox, zukan: showZukan, synth: showSynth, scan: startScan }[name] || (() => {}))();
 }
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
 function toast(t, ms = 2200) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', ms); }
@@ -360,11 +390,15 @@ function startTrain() {
     if (t <= 0) { clearInterval(trainTimer); z.onpointerdown = null; document.removeEventListener('keydown', key); finishTrain(n); }
   }, 1000);
 }
-function finishTrain(n) {
-  const o = curMon; let gain = Math.round(n / 2) * (TEST.xp10 ? 10 : 1), ups = 0; o.xp += gain;
+function addXp(o, gain) {
+  let ups = 0; o.xp += gain;
   while (o.lv < MAXLV && o.xp >= levelNeed(o.lv)) { o.xp -= levelNeed(o.lv); o.lv = Math.min(MAXLV, o.lv + STEP); ups++; }
   if (o.lv >= MAXLV) o.xp = 0;
-  save(); go('detail'); renderDetail();
+  save(); return ups;
+}
+function finishTrain(n) {
+  const o = curMon, gain = Math.round(n / 2) * (TEST.xp10 ? 10 : 1), ups = addXp(o, gain);
+  go('detail'); renderDetail();
   toast(ups ? `けいけんち +${gain}！ レベルが あがった！ Lv${o.lv}` : `けいけんち +${gain}`, 3000);
 }
 
@@ -400,6 +434,92 @@ $('b-fuse').addEventListener('click', () => {
   $('b-catch').style.display = 'none'; $('enc-hint').textContent = 'なかまに くわわったよ！（きょうの 1日5たいには ふくまれないよ）';
 });
 
+
+/* ---------- バトル ----------
+   ステータス：HP・攻撃・防御・命中・回避・賢さ・特殊防御。族ごとの「得意＋20／苦手−15」を、複合は2族の平均で。
+   段階×1.0/1.3/1.6、レベルで +3%ずつ。族どうしの相性は まだ きまっていないので入れていない。 */
+const STATN = ['hp', 'atk', 'def', 'acc', 'eva', 'int', 'sdef'];
+const TEND = {
+  kemono: { hp: 1, atk: 1, int: -1, sdef: -1 }, tsubasa: { eva: 1, acc: 1, hp: -1, def: -1 }, mizu: { sdef: 1, hp: 1, atk: -1 },
+  machine: { atk: 1, acc: 1, eva: -1, int: -1 }, golem: { def: 1, hp: 1, eva: -1, acc: -1 }, tsukumo: { int: 1, acc: 1, hp: -1 },
+  kakuto: { atk: 1, def: 1, sdef: -1, int: -1 }, akuma: { int: 1, sdef: 1, eva: 1, def: -1 } };
+function statsOf(key, lv) {
+  const m = BY_KEY[key], mul = [1, 1, 1.3, 1.6][m.tier] * (1 + (lv - 1) * 0.03), st = {};
+  for (const k of STATN) {
+    let b = 0; for (const f of m.fam) { const t = (TEND[f] || {})[k] || 0; b += t > 0 ? 20 : t < 0 ? -15 : 0; }
+    const v = (50 + b / m.fam.length) * mul; st[k] = Math.round(k === 'hp' ? v * 2.5 : v);
+  }
+  return st;
+}
+const R = (a, b) => a + Math.random() * (b - a);
+let B = null;
+function makeFighter(key, lv) { const st = statsOf(key, lv); return { key, lv, st, hp: st.hp, guard: false }; }
+function pickFoe(myLv) {
+  const k = Math.max(0, Math.min(19, (myLv - 1) / STEP + Math.floor(R(-1, 2)))), lv = 1 + k * STEP, t = pickTier();
+  const m = Math.random() < 0.3 ? compound(1 + Math.floor(Math.random() * 28), t) : single(rnd(FAMILIES).id, t);
+  return makeFighter(m.key, lv);
+}
+function openBpick() {
+  $('bp-grid').innerHTML = S.mons.length ? S.mons.map(o => cardHtml(o)).join('') : '<p class="note">なかまが いないよ。まず「さがす」で なかまを あつめてね（てすとモードなら「てすとバトル」）</p>';
+  $('bp-grid').querySelectorAll('.card').forEach(c => c.addEventListener('click', () => startBattle(S.mons.find(o => o.id === +c.dataset.id))));
+}
+function startBattle(mon, foe) {
+  go('battle'); cur = 'battle';
+  B = { mon, me: makeFighter(mon.key, mon.lv), foe: foe || pickFoe(mon.lv), over: false, busy: false };
+  S.seen[B.foe.key] = S.seen[B.foe.key] || 1; save();
+  $('bt-end').style.display = 'none'; $('bt-cmds').style.display = '';
+  renderBattle(); log(`${BY_KEY[B.foe.key].name} が しょうぶを しかけてきた！`);
+}
+function sideHtml(f, id) {
+  const m = BY_KEY[f.key], p = Math.max(0, f.hp / f.st.hp * 100);
+  return `${art(f.key, 'idle').replace('class="idle"', 'class="idle" id="img-' + id + '"')}<div class="info"><div class="nm">${m.name} <span style="font-size:14px;color:var(--gold)">Lv${f.lv} ${'★'.repeat(m.tier)}</span></div><div>${chips(m).replace(/<span class="chip" style="background:#444">.*?<\/span>/, '')}</div><div class="hp ${p < 30 ? 'low' : ''}"><i style="width:${p}%"></i></div><div style="font-size:14px">HP ${Math.max(0, f.hp)}/${f.st.hp}</div></div>`;
+}
+function renderBattle() { $('bt-foe').innerHTML = sideHtml(B.foe, 'foe'); $('bt-me').innerHTML = sideHtml(B.me, 'me'); }
+function log(t) { $('bt-log').textContent = t; }
+const MV = { tackle: { n: 'たいあたり', pow: 35, acc: 1, a: 'atk', d: 'def' }, skill: { n: 'とくぎ', pow: 46, acc: .85, a: 'int', d: 'sdef' } };
+function useMove(att, def, mv) { // 返り値：メッセージ
+  const an = BY_KEY[att.key].name;
+  if (mv === 'guard') { att.guard = true; return `${an} は みを まもった！`; }
+  const M = MV[mv], hitP = Math.min(.98, Math.max(.35, att.st.acc / (att.st.acc + def.st.eva) * 1.1)) * M.acc;
+  if (Math.random() > hitP) return `${an} の ${M.n}！ …はずれた！`;
+  let d = M.pow * att.st[M.a] / (def.st[M.d] + 20) * R(.85, 1.15); if (def.guard) d *= .4;
+  d = Math.max(1, Math.round(d)); def.hp = Math.max(0, def.hp - d);
+  return `${an} の ${M.n}！ ${d} の ダメージ！` + (def.guard ? '（まもられて へった）' : '');
+}
+async function turn(mv) {
+  if (!B || B.over || B.busy) return; B.busy = true;
+  const foeMv = rnd(['tackle', 'tackle', 'skill', 'guard']);
+  B.me.guard = false; B.foe.guard = false;
+  const order = (B.me.st.eva + B.me.st.acc + R(0, 20) >= B.foe.st.eva + B.foe.st.acc + R(0, 20)) ? ['me', 'foe'] : ['foe', 'me'];
+  // まもるは先に効かせる
+  if (mv === 'guard') B.me.guard = true; if (foeMv === 'guard') B.foe.guard = true;
+  for (const who of order) {
+    const att = who === 'me' ? B.me : B.foe, def = who === 'me' ? B.foe : B.me, m = who === 'me' ? mv : foeMv;
+    if (att.hp <= 0) continue;
+    const msg = useMove(att, def, m); log(msg);
+    const ai = $('img-' + who); if (ai) { ai.classList.remove('go'); void ai.offsetWidth; ai.classList.add('go'); }
+    if (m !== 'guard') { const di = $('img-' + (who === 'me' ? 'foe' : 'me')); if (di) { di.classList.remove('hit'); void di.offsetWidth; di.classList.add('hit'); } }
+    renderBattleKeepAnim(); await sleep(TEST.fast ? 0 : 900);
+    if (def.hp <= 0) break;
+  }
+  B.busy = false; endCheck();
+}
+function renderBattleKeepAnim() { $('bt-foe').innerHTML = sideHtml(B.foe, 'foe'); $('bt-me').innerHTML = sideHtml(B.me, 'me'); }
+function endCheck() {
+  if (B.me.hp > 0 && B.foe.hp > 0) { log(($('bt-log').textContent || '') + '\nつぎは どうする？'); return; }
+  B.over = true; $('bt-cmds').style.display = 'none'; $('bt-end').style.display = '';
+  if (B.foe.hp <= 0) {
+    const f = B.foe, gain = (10 + (f.lv - 1) + BY_KEY[f.key].tier * 5) * (TEST.xp10 ? 10 : 1);
+    let ups = 0; if (B.mon && S.mons.includes(B.mon)) ups = addXp(B.mon, gain);
+    log(`かった！ けいけんち +${gain}` + (ups ? `　レベルが あがった！ Lv${B.mon.lv}` : '')); B.won = true;
+  } else { log('まけちゃった…。とっくんして また ちょうせん！'); B.won = false; }
+}
+document.querySelectorAll('#bt-cmds [data-mv]').forEach(b => b.addEventListener('click', () => turn(b.dataset.mv)));
+$('bt-quit').addEventListener('click', () => { B = null; go('home'); });
+$('bt-home').addEventListener('click', () => { B = null; go('home'); });
+$('bt-again').addEventListener('click', () => { const m = B.mon; if (S.mons.includes(m)) startBattle(m); else go('home'); });
+$('b-battle').addEventListener('click', () => go('bpick'));
+
 /* ---------- ずかん ---------- */
 function showZukan() {
   const have = Object.keys(S.seen).length; $('z-title').textContent = `ずかん ${have}/108`;
@@ -429,10 +549,13 @@ $('tp-class-go').addEventListener('click', () => {
 });
 $('tp-mon-go').addEventListener('click', () => encounter(BY_KEY[$('tp-mon').value], 'てすと：あらわれた！'));
 $('tp-add').addEventListener('click', () => { addMon(BY_KEY[$('tp-mon').value]); toast('いれたよ'); showHome(); });
+$('tp-battle').addEventListener('click', () => { const o = S.mons[0] || { id: 0, key: $('tp-mon').value, lv: 1, xp: 0 }; startBattle(o); });
+$('tp-fast').addEventListener('change', e => TEST.fast = e.target.checked);
 $('tp-nolimit').addEventListener('change', e => TEST.nolimit = e.target.checked);
 $('tp-lv').addEventListener('change', e => TEST.xp10 = e.target.checked);
 $('tp-reset').addEventListener('click', () => { localStorage.removeItem(SAVE_KEY); S = load(); toast('けしたよ'); go('home'); });
 document.addEventListener('keydown', e => {
+  if (cur === 'battle' && '123'.includes(e.key)) { turn(['tackle', 'skill', 'guard'][+e.key - 1]); return; }
   if (!['home', 'scan', 'enc'].includes(cur) || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   const k = e.key;
   if (k >= '1' && k <= '8') testFam(FAMILIES[+k - 1].id); else if (k === '9') testComp(); else if (k === '0') testRand();
@@ -442,7 +565,7 @@ $('b-box').addEventListener('click', () => go('box'));
 $('b-zukan').addEventListener('click', () => go('zukan'));
 $('b-synth').addEventListener('click', () => go('synth'));
 if (/[?&]test=1/.test(location.search)) { $('testp').style.display = 'block'; }
-window.__mc = { S: () => S, encounter, resolve, single, compound, fuseResult, TEST, go, addMon, BY_KEY };
+window.__mc = { startBattle, makeFighter, statsOf, B: () => B, S: () => S, encounter, resolve, single, compound, fuseResult, TEST, go, addMon, BY_KEY };
 showHome();
 </script>
 </body>
