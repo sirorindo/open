@@ -458,7 +458,7 @@ $('b-summon').addEventListener('click', () => {
   S.today++; addMon(m); save();
   go('egg'); cur = 'egg';
   const egg = $('egg'), glow = $('egg-glow'), st = $('egg-stage');
-  st.style.setProperty('--ec', col); egg.className = 'egg'; glow.className = 'glow'; $('egg-msg').textContent = 'なにが うまれるかな…';
+  st.style.setProperty('--ec', col); egg.className = 'egg'; egg.style.visibility = ''; glow.className = 'glow'; $('egg-msg').textContent = 'なにが うまれるかな…';
   eggTimers.forEach(clearTimeout); eggTimers = [];
   const at = (t, f) => eggTimers.push(setTimeout(f, t * K()));
   at(100, () => egg.classList.add('s1'));
