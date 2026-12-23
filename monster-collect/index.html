@@ -663,10 +663,11 @@ function makeFighter(key, lv, scale = 1) {
   const st = statsOf(key, lv); if (scale !== 1) for (const k of STATN) st[k] = Math.max(1, Math.round(st[k] * scale));
   return { key, lv, st, hp: st.hp, guard: false };
 }
-// 相手：さいしょの3回は弱め（ステータス88%）。そのあとは自分と同じくらい〜ちょっと下
+// 相手：自分のレベルより少しずつ低くなる（育てるほど かちやすい）。段階は相手のレベルで決まる。さいしょの3回はステータス88%
+const FOE_F = 0.85;
 function pickFoe(myLv) {
   const weak = (S.battles || 0) < 3, base = (myLv - 1) / STEP;
-  const k = Math.max(0, Math.min(19, base + Math.floor(R(-2, 1)))), lv = 1 + k * STEP, t = Math.min(pickTier(), tierForLv(lv));
+  const k = Math.max(0, Math.min(19, Math.round(base * FOE_F) + Math.floor(R(-1, 2)))), lv = 1 + k * STEP, t = tierForLv(lv);
   const m = Math.random() < 0.3 ? compound(1 + Math.floor(Math.random() * 28), t) : single(rnd(FAMILIES).id, t);
   return makeFighter(m.key, lv, weak ? .88 : 1);
 }
