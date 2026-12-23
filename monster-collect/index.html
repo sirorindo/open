@@ -332,9 +332,9 @@ const START_LV = { 1: 1, 2: 11, 3: 31 };
 const tierForLv = lv => lv >= 31 ? 3 : lv >= 11 ? 2 : 1;
 const EVO_LV = { 2: 11, 3: 31 };
 function sameLine(m, tier) { return m.fam.length === 1 ? single(m.fam[0], tier) : compound(PAIR_NO[pairKey(m.fam)], tier); }
-function nextEvo(o) { // しんかできるなら、つぎの姿の key
+function nextEvo(o, manual) { // しんかできるなら、つぎの姿の key（manual=ボタンから：「このままがいい」を選んだあとでも出せる）
   const m = BY_KEY[o.key], nt = m.tier + 1;
-  if (nt > 3 || tierForLv(o.lv) < nt || o.declined === nt) return null;
+  if (nt > 3 || tierForLv(o.lv) < nt || (!manual && o.declined === nt)) return null;
   return sameLine(m, nt).key;
 }
 function pickTier() {
@@ -551,7 +551,7 @@ function renderDetail() {
   $('d-gauge').textContent = o.lv >= MAXLV ? '' : `ゲージ ${o.xp || 0}%（100%で 5レベル あがるよ）`;
   const nk = m.tier < 3 ? sameLine(m, m.tier + 1).key : null;
   $('d-evo').innerHTML = nk ? `<img class="dsil" src="art/${nk}.webp" alt=""><span style="color:var(--sub)">Lv${EVO_LV[m.tier + 1]} で、べつの すがたに しんか！</span>` : '<span style="color:var(--sub)">いちばん うえの すがただよ</span>';
-  $('b-evo-now').style.display = nextEvo(o) ? '' : 'none';
+  $('b-evo-now').style.display = nextEvo(o, true) ? '' : 'none';
   $('d-note').textContent = m.note || '';
   $('b-train').disabled = o.lv >= MAXLV;
   $('b-free').textContent = 'にがす'; $('b-free').dataset.sure = '';
@@ -562,7 +562,7 @@ $('b-free').addEventListener('click', () => {
   S.mons = S.mons.filter(o => o !== curMon); save(); toast('ばいばい！'); go('box');
 });
 $('b-train').addEventListener('click', () => startTrain());
-$('b-evo-now').addEventListener('click', () => offerEvo(curMon, () => { go('detail'); renderDetail(); }));
+$('b-evo-now').addEventListener('click', () => { curMon.declined = 0; offerEvo(curMon, () => { go('detail'); renderDetail(); }); });
 let trainTimer = 0;
 function startTrain() {
   go('train'); cur = 'train'; const o = curMon;
@@ -587,7 +587,7 @@ function finishTrain(n) {
 /* ---------- しんか ---------- */
 let evoMon = null, evoKey = null, evoBack = null;
 function offerEvo(o, back) {
-  const k = nextEvo(o); if (!k) { back && back(); return; }
+  const k = nextEvo(o, true); if (!k) { back && back(); return; }
   evoMon = o; evoKey = k; evoBack = back || (() => go('home'));
   go('evo'); cur = 'evo';
   $('evo-art').innerHTML = `<img class="sil" src="art/${k}.webp" alt="">`;
@@ -691,7 +691,7 @@ function renderBpick() {
 $('bp-solo').addEventListener('click', () => startBattle(bpMain));
 function startBattle(mon, foe, comp) {
   go('battle'); cur = 'battle';
-  const wild = wildPend && !foe ? wildPend : null;
+  const wild = wildPend && !foe ? wildPend : null; wildPend = null;
   B = { mon, comp: comp || null, me: makeFighter(mon.key, mon.lv), foe: foe || (wild ? strongFoe(wild, mon.lv) : pickFoe(mon.lv)), wild, over: false, busy: false };
   S.battles = (S.battles || 0) + 1; S.seen[B.foe.key] = S.seen[B.foe.key] || 1; save();
   $('bt-end').style.display = 'none'; $('bt-cmds').style.display = ''; $('bt-gauge').innerHTML = ''; $('bt-evo').style.display = 'none';
@@ -750,6 +750,7 @@ function endCheck() {
   const team = [B.mon, B.comp].filter(o => o && S.mons.includes(o)), before = team.map(o => ({ lv: o.lv, xp: o.xp || 0 }));
   const gain = won ? 50 : 25, res = team.map(o => addGauge(o, gain));
   $('bt-gauge').innerHTML = team.map((o, i) => `<div class="gl"><span style="min-width:96px">${BY_KEY[o.key].name}</span><div class="bar"><i style="width:${o.xp || 0}%"></i></div><span>+${res[i].pct}%${res[i].ups ? '　Lv' + o.lv + '！' : ''}</span></div>`).join('');
+  if (B.captured) { rollDay(); if (S.today >= DAILY_MAX && !TEST.nolimit) B.captured = false; }
   if (B.captured) {
     const fm = BY_KEY[B.foe.key]; log(`よわった！ ${fm.name} は なかまに なりたそう…！\nなかまに なったよ！`);
     S.today++; addMon(fm); save(); B.gotKey = fm.key;
@@ -766,12 +767,12 @@ function showRing() {
 $('bt-ring').addEventListener('click', () => { ringFrom = 'battle'; $('s-battle').classList.remove('on'); $('s-ring').classList.add('on'); showRing(); });
 $('ring-back').addEventListener('click', () => { $('s-ring').classList.remove('on'); $('s-battle').classList.add('on'); });
 document.querySelectorAll('#bt-cmds [data-mv]').forEach(b => b.addEventListener('click', () => turn(b.dataset.mv)));
-$('bt-quit').addEventListener('click', () => { B = null; go('home'); });
+$('bt-quit').addEventListener('click', () => { B = null; wildPend = null; go('home'); });
 $('bt-home').addEventListener('click', () => { B = null; wildPend = null; go('home'); });
 $('bt-again').addEventListener('click', () => {
   const b = B; if (!b) return;
   if (b.captured) { const m = BY_KEY[b.gotKey]; wildPend = null; reveal(m, '', { title: 'たたかって ともだちに なった！', hint: `なかまに なったよ！（きょうの なかま ${S.today}/${DAILY_MAX}）` }); return; }
-  if (S.mons.includes(b.mon)) { rollDay(); startBattle(b.mon, null, b.comp && S.mons.includes(b.comp) ? b.comp : null); } else go('home');
+  if (S.mons.includes(b.mon)) { rollDay(); if (b.wild) { if (S.today >= DAILY_MAX && !TEST.nolimit) { go('home'); toast('きょうは もう 5たい なかまに なったよ。また あした！', 3000); return; } wildPend = b.wild; } startBattle(b.mon, null, b.comp && S.mons.includes(b.comp) ? b.comp : null); } else go('home');
 });
 $('b-battle').addEventListener('click', () => { wildPend = null; go('bpick'); });
 $('b-fight').addEventListener('click', () => { if (!pend || !pend.strong) return; rollDay(); if (S.today >= DAILY_MAX && !TEST.nolimit) return; wildPend = pend.m; go('bpick'); });
@@ -823,7 +824,7 @@ $('b-box').addEventListener('click', () => go('box'));
 $('b-zukan').addEventListener('click', () => go('zukan'));
 $('b-synth').addEventListener('click', () => go('synth'));
 if (/[?&]test=1/.test(location.search)) { $('testp').style.display = 'block'; }
-window.__mc = { offerEvo, nextEvo, addGauge, fuseResult, strongFoe, pickFoe, sign, reveal, matchupMul, startBattle, makeFighter, statsOf, B: () => B, S: () => S, encounter, resolve, single, compound, fuseResult, TEST, go, addMon, BY_KEY };
+window.__mc = { offerEvo, nextEvo, addGauge, strongFoe, pickFoe, sign, reveal, matchupMul, startBattle, makeFighter, statsOf, B: () => B, S: () => S, encounter, resolve, single, compound, fuseResult, TEST, go, addMon, BY_KEY };
 showHome();
 </script>
 </body>
