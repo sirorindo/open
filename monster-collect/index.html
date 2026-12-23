@@ -67,6 +67,38 @@ button:disabled{opacity:.4}
 .go{animation:lunge .3s}@keyframes lunge{50%{transform:translateY(-16px) scale(1.1)}}
 .vs{display:inline-block;padding:2px 10px;border-radius:999px;font-size:14px;font-weight:bold;margin-top:2px}.vs.up{background:#ffd24a;color:#2a1500}.vs.dn{background:#5a5f8a}
 .fx{font-size:26px;font-weight:bold;color:#ffd24a}
+.herorow{display:flex;justify-content:center;align-items:flex-end;gap:2vw;margin:6px auto 4px;max-width:720px;width:100%}
+.hm{flex:1 1 0;max-width:180px;text-align:center;position:relative;cursor:pointer}
+.hm img{width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 6px 8px #0008);animation:idle 2.4s ease-in-out infinite}
+.hm:nth-child(2) img{animation-delay:-.6s}.hm:nth-child(3) img{animation-delay:-1.2s}.hm:nth-child(4) img{animation-delay:-1.8s}
+.hm.sil img{filter:brightness(0) opacity(.45)}
+.hm.sil::after{content:"？";position:absolute;left:0;right:0;top:34%;font-size:clamp(28px,7vw,48px);font-weight:bold;color:#ffd24a;animation:pulse 1.4s ease-in-out infinite}
+.hm .hn{font-size:13px;color:var(--sub)}
+.hm.hop img{animation:hop .5s}
+@keyframes hop{40%{transform:translateY(-26px) scale(1.08)}}
+@keyframes pulse{50%{opacity:.4;transform:scale(1.2)}}
+ruby rt{font-size:.45em;font-weight:normal}
+.signbox{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.orb{width:min(46vw,220px);aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(70px,18vw,120px);font-weight:bold;color:#fff;
+ background:radial-gradient(circle at 35% 30%,#fff9,#ffd24a55 40%,#7a5cff33 70%,#0000 72%);box-shadow:0 0 60px 20px #ffd24a66;animation:orb 1.6s ease-in-out infinite}
+@keyframes orb{50%{transform:scale(1.08);box-shadow:0 0 90px 36px #ffd24a88}}
+.sign-in{animation:signin .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes signin{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+.summon{font-size:34px;min-height:96px;padding:16px 36px;animation:orb 1.2s ease-in-out infinite}
+.eggstage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.egg{position:relative;width:min(40vw,200px);height:min(52vw,260px);border-radius:50% 50% 48% 48%/62% 62% 38% 38%;background:linear-gradient(160deg,#fff,#e8e2d0 60%,#c9bfa5);box-shadow:inset -12px -16px 30px #0003,0 12px 30px #000a;overflow:hidden;z-index:2}
+.egg i{position:absolute;border-radius:50%;background:var(--ec,#ffd24a);opacity:.85}
+.egg i:nth-child(1){width:22%;height:16%;left:18%;top:30%}.egg i:nth-child(2){width:16%;height:12%;left:58%;top:50%}.egg i:nth-child(3){width:12%;height:9%;left:34%;top:68%}
+.egg.s1{animation:eg1 .5s ease-in-out infinite}
+.egg.s2{animation:eg2 .22s linear infinite;filter:drop-shadow(0 0 24px var(--ec,#ffd24a))}
+.egg.s3{animation:eg2 .09s linear infinite;filter:drop-shadow(0 0 60px var(--ec,#ffd24a)) brightness(1.4)}
+@keyframes eg1{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes eg2{0%,100%{transform:rotate(-11deg) translateX(-4px)}50%{transform:rotate(11deg) translateX(4px)}}
+.glow{position:absolute;width:20vmin;height:20vmin;border-radius:50%;background:radial-gradient(circle,var(--ec,#ffd24a),#0000 70%);opacity:0;transition:opacity 2s,transform 2s;z-index:1}
+.glow.on{opacity:.9;transform:scale(5)}
+.glow.burst{transition:opacity .3s,transform .5s;transform:scale(12);opacity:1}
+.spark{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--ec,#ffd24a);z-index:3;animation:spark var(--d,.9s) ease-out forwards}
+@keyframes spark{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
 </style>
 </head>
 <body>
@@ -74,7 +106,8 @@ button:disabled{opacity:.4}
 <!-- ホーム -->
 <section id="s-home" class="screen on">
   <h1>モンスター あつめ</h1>
-  <p class="sub">おうちの ものを カメラで うつすと、モンスターが あらわれる！</p>
+  <p class="sub" id="h-cap">きょうは なにが でるかな？</p>
+  <div class="herorow" id="h-hero"></div>
   <div class="stat"><span class="pill" id="h-rank"></span><span class="pill" id="h-today"></span><span class="pill" id="h-zukan"></span></div>
   <div class="menu">
     <button class="main" id="b-scan">📷 モンスターを さがす</button>
@@ -99,6 +132,29 @@ button:disabled{opacity:.4}
     <input type="file" id="photo" accept="image/*" hidden>
   </div>
   <img id="photoimg" alt="" style="display:none">
+</section>
+
+<!-- なにかいる！ -->
+<section id="s-sign" class="screen">
+  <div class="top"><button class="small" data-go="home">← もどる</button></div>
+  <div class="signbox">
+    <div class="orb"><span>？</span></div>
+    <div class="name" id="sg-title">なにか いる！</div>
+    <div class="note" id="sg-sub"></div>
+    <div class="row" style="margin-top:18px">
+      <button class="main summon" id="b-summon"><ruby>召喚<rt>しょうかん</rt></ruby>する！</button>
+    </div>
+    <div class="hint" id="sg-hint"></div>
+  </div>
+</section>
+
+<!-- たまご -->
+<section id="s-egg" class="screen">
+  <div class="eggstage" id="egg-stage">
+    <div class="egg" id="egg"><i></i><i></i><i></i></div>
+    <div class="glow" id="egg-glow"></div>
+  </div>
+  <div class="name" id="egg-msg" style="min-height:48px"></div>
 </section>
 
 <!-- であう -->
@@ -275,6 +331,7 @@ function showHome() {
   $('h-rank').textContent = 'ランク ' + rank();
   $('h-today').textContent = `きょうの なかま ${S.today}/${DAILY_MAX}`;
   $('h-zukan').textContent = `ずかん ${Object.keys(S.seen).length}/108`;
+  renderHero();
 }
 
 /* ---------- であう ---------- */
@@ -291,7 +348,7 @@ function encounter(m, how) {
   $('enc-note').textContent = m.note || '';
   rollDay();
   const full = S.today >= DAILY_MAX && !TEST.nolimit;
-  $('b-catch').disabled = full; $('b-catch').style.display = '';
+  $('b-catch').disabled = full; $('b-catch').style.display = ''; $('b-leave').textContent = 'にがす'; $('enc-title').style.cssText = '';
   $('enc-hint').textContent = full ? `きょうは もう ${DAILY_MAX}たい あつめたよ。また あした！` : `きょうの なかま ${S.today}/${DAILY_MAX}（ランク ${rank()}）`;
   $('flash').style.opacity = .9; setTimeout(() => $('flash').style.opacity = 0, 80);
 }
@@ -353,7 +410,72 @@ $('photo').addEventListener('change', async e => {
   const p = await model.classify(img, 1); URL.revokeObjectURL(img.src); e.target.value = '';
   if (p[0]) found(p[0].className);
 });
-function found(className) { encounter(resolve(className), `${ja(className)} から あらわれた！`); }
+function found(className) { sign(resolve(className), ja(className)); }
+
+
+/* ---------- トップの絵 ---------- */
+function renderHero() {
+  const seen = MONSTERS.filter(m => S.seen[m.key]).sort(() => Math.random() - .5);
+  const items = seen.slice(0, 4).map(m => ({ m, ok: true }));
+  if (!items.length) MONSTERS.filter(m => m.tier === 1 && m.fam.length === 1).sort(() => Math.random() - .5).slice(0, 3).forEach(m => items.push({ m, ok: true }));
+  else { // まだ あつめていない子は、かげで「？」
+    const unseen = MONSTERS.filter(m => !S.seen[m.key]).sort(() => Math.random() - .5);
+    while (items.length < 4 && unseen.length) items.push({ m: unseen.pop(), ok: false });
+  }
+  $('h-hero').innerHTML = items.map(x => `<div class="hm ${x.ok ? '' : 'sil'}" data-key="${x.m.key}"><img src="art/${x.m.key}.webp" alt="">${x.ok ? `<div class="hn">${x.m.name}</div>` : ''}</div>`).join('');
+  $('h-hero').querySelectorAll('.hm:not(.sil)').forEach(e => e.addEventListener('click', () => { e.classList.remove('hop'); void e.offsetWidth; e.classList.add('hop'); }));
+  $('h-cap').textContent = Object.keys(S.seen).length ? 'きょうは なにが でるかな？' : 'ものを うつすと、モンスターが うまれるよ！';
+}
+
+/* ---------- なにかいる！ → 召喚 → たまご → 登場 ---------- */
+let pend = null;
+const K = () => TEST.fast ? .12 : 1;
+function sign(m, label) {
+  pend = { m, label }; go('sign'); cur = 'sign';
+  const box = document.querySelector('#s-sign .signbox'); box.classList.remove('sign-in'); void box.offsetWidth; box.classList.add('sign-in');
+  $('sg-title').textContent = 'なにか いる！';
+  $('sg-sub').textContent = `${label} の ちかくに、ふしぎな けはいが…！`;
+  rollDay(); const full = S.today >= DAILY_MAX && !TEST.nolimit;
+  $('b-summon').disabled = full;
+  $('sg-hint').textContent = full ? `きょうは もう ${DAILY_MAX}たい あつめたよ。また あした！` : `きょうの なかま ${S.today}/${DAILY_MAX}`;
+  $('flash').style.transition = 'none'; $('flash').style.opacity = .95; void $('flash').offsetWidth; $('flash').style.transition = 'opacity .6s'; $('flash').style.opacity = 0;
+  if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
+}
+const famColor = m => FCOL[m.fam[0]];
+function sparks(n, color) {
+  const st = $('egg-stage');
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, r = 120 + Math.random() * 220, e = document.createElement('div');
+    e.className = 'spark'; e.style.setProperty('--x', Math.cos(a) * r + 'px'); e.style.setProperty('--y', Math.sin(a) * r + 'px');
+    e.style.setProperty('--d', (0.6 + Math.random() * .7) + 's'); e.style.setProperty('--ec', Math.random() < .5 ? color : '#fff');
+    e.style.width = e.style.height = (6 + Math.random() * 14) + 'px'; st.appendChild(e); setTimeout(() => e.remove(), 1500);
+  }
+}
+let eggTimers = [];
+$('b-summon').addEventListener('click', () => {
+  if (!pend) return; rollDay(); if (S.today >= DAILY_MAX && !TEST.nolimit) return;
+  const { m, label } = pend, col = famColor(m); pend = null;
+  S.today++; addMon(m); save();
+  go('egg'); cur = 'egg';
+  const egg = $('egg'), glow = $('egg-glow'), st = $('egg-stage');
+  st.style.setProperty('--ec', col); egg.className = 'egg'; glow.className = 'glow'; $('egg-msg').textContent = 'なにが うまれるかな…';
+  eggTimers.forEach(clearTimeout); eggTimers = [];
+  const at = (t, f) => eggTimers.push(setTimeout(f, t * K()));
+  at(100, () => egg.classList.add('s1'));
+  at(1100, () => { egg.className = 'egg s2'; glow.classList.add('on'); $('egg-msg').textContent = 'わっ、うごいた！'; });
+  at(2200, () => { egg.className = 'egg s3'; $('egg-msg').textContent = 'もうすぐ…！'; });
+  at(2900, () => { glow.classList.add('burst'); $('flash').style.transition = 'none'; $('flash').style.opacity = 1; void $('flash').offsetWidth; $('flash').style.transition = 'opacity .7s'; $('flash').style.opacity = 0; sparks(36, col); egg.style.visibility = 'hidden'; });
+  at(3300, () => reveal(m, label));
+});
+function reveal(m, label) {
+  go('enc'); cur = 'enc'; enc = null;
+  $('enc-title').textContent = `${label} から うまれた！`; $('enc-title').style.cssText = 'font-size:clamp(22px,5.5vw,34px);color:#ffd24a;text-align:center';
+  $('enc-hero').innerHTML = art(m.key, 'pop');
+  setTimeout(() => { const i = $('enc-hero').firstElementChild; if (i) i.className = 'idle'; }, 800);
+  $('enc-name').textContent = m.name; $('enc-chips').innerHTML = chips(m); $('enc-note').textContent = m.note || '';
+  $('b-catch').style.display = 'none'; $('b-leave').textContent = 'やったー！';
+  $('enc-hint').textContent = `なかまに なったよ！（きょうの なかま ${S.today}/${DAILY_MAX}）`;
+}
 
 /* ---------- なかま ---------- */
 function cardHtml(o, sel) {
@@ -564,8 +686,8 @@ $('tp-fams').innerHTML = FAMILIES.map((f, i) => `<button class="small" data-fam=
 $('tp-fams').querySelectorAll('button').forEach(b => b.addEventListener('click', () => testFam(b.dataset.fam)));
 $('tp-classes').innerHTML = Object.keys(FAMILY_OF).map(n => `<option value="${n.split(',')[0]}">`).join('');
 $('tp-mon').innerHTML = MONSTERS.map(m => `<option value="${m.key}">${m.name}（${m.fam.map(f => FNAME[f]).join('×')} ${m.tier}だんめ）</option>`).join('');
-function testFam(f) { encounter(Math.random() < 0 ? null : single(f, pickTier()), 'てすと：あらわれた！'); }
-function testComp() { encounter(compound(1 + Math.floor(Math.random() * 28), 1), 'てすと：あらわれた！'); }
+function testFam(f) { sign(single(f, pickTier()), 'てすと'); }
+function testComp() { sign(compound(1 + Math.floor(Math.random() * 28), 1), 'てすと'); }
 function testRand() { const names = Object.keys(FAMILY_OF); found(rnd(names)); }
 $('tp-comp').addEventListener('click', testComp); $('tp-rand').addEventListener('click', testRand);
 $('tp-class-go').addEventListener('click', () => {
@@ -573,7 +695,7 @@ $('tp-class-go').addEventListener('click', () => {
   const n = Object.keys(FAMILY_OF).find(k => k.toLowerCase() === q || k.toLowerCase().startsWith(q + ',') || k.toLowerCase().includes(q));
   if (n) found(n); else toast('みつからない');
 });
-$('tp-mon-go').addEventListener('click', () => encounter(BY_KEY[$('tp-mon').value], 'てすと：あらわれた！'));
+$('tp-mon-go').addEventListener('click', () => sign(BY_KEY[$('tp-mon').value], 'てすと'));
 $('tp-add').addEventListener('click', () => { addMon(BY_KEY[$('tp-mon').value]); toast('いれたよ'); showHome(); });
 $('tp-battle').addEventListener('click', () => { const o = S.mons[0] || { id: 0, key: $('tp-mon').value, lv: 1, xp: 0 }; startBattle(o); });
 $('tp-fast').addEventListener('change', e => TEST.fast = e.target.checked);
@@ -582,7 +704,7 @@ $('tp-lv').addEventListener('change', e => TEST.xp10 = e.target.checked);
 $('tp-reset').addEventListener('click', () => { localStorage.removeItem(SAVE_KEY); S = load(); toast('けしたよ'); go('home'); });
 document.addEventListener('keydown', e => {
   if (cur === 'battle' && '123'.includes(e.key) && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { turn(['tackle', 'skill', 'guard'][+e.key - 1]); return; }
-  if (!['home', 'scan', 'enc'].includes(cur) || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (!['home', 'scan', 'enc', 'sign'].includes(cur) || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   const k = e.key;
   if (k >= '1' && k <= '8') testFam(FAMILIES[+k - 1].id); else if (k === '9') testComp(); else if (k === '0') testRand();
 });
@@ -591,7 +713,7 @@ $('b-box').addEventListener('click', () => go('box'));
 $('b-zukan').addEventListener('click', () => go('zukan'));
 $('b-synth').addEventListener('click', () => go('synth'));
 if (/[?&]test=1/.test(location.search)) { $('testp').style.display = 'block'; }
-window.__mc = { matchupMul, startBattle, makeFighter, statsOf, B: () => B, S: () => S, encounter, resolve, single, compound, fuseResult, TEST, go, addMon, BY_KEY };
+window.__mc = { sign, reveal, matchupMul, startBattle, makeFighter, statsOf, B: () => B, S: () => S, encounter, resolve, single, compound, fuseResult, TEST, go, addMon, BY_KEY };
 showHome();
 </script>
 </body>
