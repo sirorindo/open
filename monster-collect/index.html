@@ -99,6 +99,14 @@ ruby rt{font-size:.45em;font-weight:normal}
 .glow.burst{transition:opacity .3s,transform .5s;transform:scale(12);opacity:1}
 .spark{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--ec,#ffd24a);z-index:3;animation:spark var(--d,.9s) ease-out forwards}
 @keyframes spark{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+.mini{height:6px;background:#0007;border-radius:4px;overflow:hidden;margin-top:3px}.mini>i{display:block;height:100%;background:linear-gradient(90deg,#3ccf91,#ffd24a)}
+.evoart{min-height:min(60vw,320px);display:flex;align-items:center;justify-content:center}
+.evoart img{width:min(60vw,320px);aspect-ratio:1;object-fit:contain}
+.evoart img.sil{filter:brightness(0) drop-shadow(0 0 24px #ffd24a);animation:orb 1.4s ease-in-out infinite}
+.evoart img.shaking{filter:brightness(0) drop-shadow(0 0 40px #fff);animation:eg2 .1s linear infinite}
+.orb.red{background:radial-gradient(circle at 35% 30%,#fff9,#ff6b4a66 40%,#a01a1a33 70%,#0000 72%);box-shadow:0 0 60px 20px #ff6b4a66}
+.gl{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:15px}.gl .bar{flex:1;margin:0;max-width:none}
+.dsil{width:56px;height:56px;object-fit:contain;filter:brightness(0) opacity(.6)}
 </style>
 </head>
 <body>
@@ -143,8 +151,20 @@ ruby rt{font-size:.45em;font-weight:normal}
     <div class="note" id="sg-sub"></div>
     <div class="row" style="margin-top:18px">
       <button class="main summon" id="b-summon"><ruby>召喚<rt>しょうかん</rt></ruby>する！</button>
+      <button class="main summon" id="b-fight" style="display:none;background:linear-gradient(#ff6b4a,#c0201a);color:#fff"><ruby>戦<rt>たたか</rt></ruby>う！</button>
     </div>
     <div class="hint" id="sg-hint"></div>
+  </div>
+</section>
+
+<!-- しんか -->
+<section id="s-evo" class="screen">
+  <div class="signbox">
+    <div class="evoart" id="evo-art"></div>
+    <div class="name" id="evo-title"></div>
+    <div class="note" id="evo-sub"></div>
+    <div class="row" id="evo-btns" style="margin-top:14px"><button class="main summon" id="b-evo-yes">しんかする！</button><button id="b-evo-no">このままがいい</button></div>
+    <div class="row" id="evo-done" style="display:none;margin-top:14px"><button class="ok" id="b-evo-ok">やったー！</button></div>
   </div>
 </section>
 
@@ -182,8 +202,10 @@ ruby rt{font-size:.45em;font-weight:normal}
   <div class="row" id="d-chips" style="margin:6px 0"></div>
   <div class="stat"><span class="pill" id="d-lv"></span><span class="pill" id="d-size"></span></div>
   <div class="bar"><i id="d-bar"></i></div>
+  <div class="note" id="d-gauge" style="margin:2px auto"></div>
+  <div class="row" id="d-evo" style="align-items:center;margin:6px 0"></div>
   <div class="note" id="d-note"></div>
-  <div class="row" style="margin-top:12px"><button class="main" id="b-train">💪 とっくん</button><button class="small" id="b-free">にがす</button></div>
+  <div class="row" style="margin-top:12px"><button class="main" id="b-train">💪 とっくん</button><button class="ok" id="b-evo-now" style="display:none">✨ しんか できる！</button><button class="small" id="b-free">にがす</button></div>
 </section>
 
 <!-- とっくん -->
@@ -198,7 +220,8 @@ ruby rt{font-size:.45em;font-weight:normal}
 
 <!-- バトル：えらぶ -->
 <section id="s-bpick" class="screen">
-  <div class="top"><button class="small" data-go="home">← もどる</button><h2>バトル！ だれで たたかう？</h2></div>
+  <div class="top"><button class="small" data-go="home" onclick="wildPend=null">← もどる</button><h2 id="bp-title">バトル！ だれで たたかう？</h2></div>
+  <div class="row"><button id="bp-solo" style="display:none">ひとりで いく</button></div>
   <div class="grid" id="bp-grid"></div>
 </section>
 
@@ -215,18 +238,20 @@ ruby rt{font-size:.45em;font-weight:normal}
   <div class="bt-side" id="bt-foe"></div>
   <div class="bt-side" id="bt-me"></div>
   <div class="note" id="bt-log" style="min-height:72px;font-size:18px;color:#fff;white-space:pre-line"></div>
+  <div id="bt-gauge" style="max-width:560px;margin:0 auto;width:100%"></div>
   <div class="row" id="bt-cmds">
     <button class="main" data-mv="tackle">たいあたり</button>
     <button data-mv="skill" style="background:#6a4bd6">とくぎ</button>
     <button data-mv="guard" style="background:#2b8c6b">まもる</button>
   </div>
-  <div class="row" id="bt-end" style="display:none;margin-top:8px"><button class="ok" id="bt-again">もういちど</button><button id="bt-home">もどる</button></div>
+  <div class="row" id="bt-end" style="display:none;margin-top:8px"><button class="main" id="bt-evo" style="display:none">✨ しんか できる！</button><button class="ok" id="bt-again">もういちど</button><button id="bt-home">もどる</button></div>
 </section>
 
 <!-- がったい -->
 <section id="s-synth" class="screen">
   <div class="top"><button class="small" data-go="home">← もどる</button><h2>がったい</h2></div>
-  <p class="note" id="sy-help">2たい えらんでね。ちがう ぞくの 2たい（または おなじ ふくごうの 2たい）を あわせると、うえの ランクが うまれる。つかった 2たいは きえるよ。</p>
+  <p class="note" id="sy-help">ちがう ぞくの 2たいを えらんでね。あたらしい ふくごうの こ（★1）が うまれるよ。もとの 2たいは きえないよ！</p>
+  <div class="note" id="sy-left" style="margin-top:0"></div>
   <div class="row" id="sy-pick" style="min-height:130px;align-items:center"></div>
   <div class="row"><button class="main" id="b-fuse" disabled>がったい！</button></div>
   <div class="note" id="sy-msg"></div>
@@ -254,7 +279,9 @@ ruby rt{font-size:.45em;font-weight:normal}
   <select id="tp-mon"></select>
   <div class="row"><button class="small" id="tp-mon-go">だす</button><button class="small" id="tp-add">なかまに すぐ いれる</button></div>
   <label><input type="checkbox" id="tp-nolimit"> 1日5たいの せいげんを はずす</label><br>
-  <label><input type="checkbox" id="tp-lv"> とっくんで けいけんち 10ばい</label>
+  <label><input type="checkbox" id="tp-lv"> ゲージ 4ばい（とっくん・バトル）</label>
+  <div class="row"><button class="small" id="tp-strong">つよい子（たたかって なかまに）</button></div>
+  <div class="row"><input type="text" id="tp-lvn" value="10" style="width:70px"><button class="small" id="tp-setlv">1ばんめの なかまを その Lv に</button></div>
   <div class="row"><button class="small" id="tp-battle">てすとバトル（なかまなしでも）</button></div>
   <label><input type="checkbox" id="tp-fast"> バトルを はやおくり</label>
   <div class="row"><button class="small" id="tp-reset">セーブを けす</button><button class="small" id="tp-close">とじる</button></div>
@@ -279,8 +306,13 @@ const TEST = { nolimit:false, xp10:false, fast:false };
 const SAVE_KEY = 'monsterCollect.v1';
 let S = load();
 function load() {
-  try { const j = JSON.parse(localStorage.getItem(SAVE_KEY)); if (j && j.mons) return j; } catch (e) {}
-  return { mons: [], seen: {}, day: '', today: 0, nextId: 1 };
+  try { const j = JSON.parse(localStorage.getItem(SAVE_KEY)); if (j && j.mons) return migrate(j); } catch (e) {}
+  return { mons: [], seen: {}, day: '', today: 0, nextId: 1, ver: 2, fday: '', fused: 0, battles: 0 };
+}
+// 前のセーブ（ver なし）：経験値の数字を、ゲージ（0〜99%）にかえる
+function migrate(j) {
+  if (!j.ver) { j.mons.forEach(o => { o.xp = Math.max(0, Math.min(99, Math.round((o.xp || 0) / (20 + 10 * ((o.lv - 1) / STEP)) * 100))); }); j.ver = 2; }
+  j.fday = j.fday || ''; j.fused = j.fused || 0; j.battles = j.battles || 0; return j;
 }
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
 function today() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
@@ -294,7 +326,17 @@ function findKey(prefix) { return MONSTERS.find(m => m.key.startsWith(prefix)).k
 const PAIR_NO = Object.fromEntries(PAIRS.map((f, n) => f ? [pairKey(f), n] : []).filter(x => x.length));
 function single(fam, tier) { return MONSTERS.find(m => m.fam.length === 1 && m.fam[0] === fam && m.tier === tier); }
 function compound(n, tier) { return BY_KEY[findKey('c' + String(n).padStart(2, '0') + '-' + tier + '-')]; }
-function rank() { const lv = S.mons.reduce((a, m) => a + (m.lv - 1) / STEP, 0); return Math.min(10, 1 + Math.floor(lv / 5)); }
+// ランク＝いちばん育った3体のレベルアップ回数のごうけい（体の数をふやしても上がらない）
+function rank() { const lv = S.mons.map(m => (m.lv - 1) / STEP).sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b, 0); return Math.min(10, 1 + Math.floor(lv / 6)); }
+const START_LV = { 1: 1, 2: 11, 3: 31 };
+const tierForLv = lv => lv >= 31 ? 3 : lv >= 11 ? 2 : 1;
+const EVO_LV = { 2: 11, 3: 31 };
+function sameLine(m, tier) { return m.fam.length === 1 ? single(m.fam[0], tier) : compound(PAIR_NO[pairKey(m.fam)], tier); }
+function nextEvo(o) { // しんかできるなら、つぎの姿の key
+  const m = BY_KEY[o.key], nt = m.tier + 1;
+  if (nt > 3 || tierForLv(o.lv) < nt || o.declined === nt) return null;
+  return sameLine(m, nt).key;
+}
 function pickTier() {
   const r = rank(), p3 = Math.max(0, (r - 5) * 0.1), p2 = Math.max(0, (r - 2) * 0.15), x = Math.random();
   return x < p3 ? 3 : x < p3 + p2 ? 2 : 1;
@@ -310,7 +352,13 @@ function resolve(className) {
   }
   return single(fam, pickTier());
 }
-function levelNeed(lv) { return 20 + 10 * ((lv - 1) / STEP); }
+// ゲージ：100%で1だん（5レベル）。かつと半分、まけても4分の1、とっくんも4分の1
+function addGauge(o, pct) {
+  pct = Math.round(pct * (TEST.xp10 ? 4 : 1)); let ups = 0; o.xp = (o.xp || 0) + pct;
+  while (o.lv < MAXLV && o.xp >= 100) { o.xp -= 100; o.lv = Math.min(MAXLV, o.lv + STEP); ups++; }
+  if (o.lv >= MAXLV) o.xp = 0;
+  save(); return { pct, ups };
+}
 
 /* ---------- 画面 ---------- */
 let cur = 'home';
@@ -352,7 +400,7 @@ function encounter(m, how) {
   $('enc-hint').textContent = full ? `きょうは もう ${DAILY_MAX}たい あつめたよ。また あした！` : `きょうの なかま ${S.today}/${DAILY_MAX}（ランク ${rank()}）`;
   $('flash').style.opacity = .9; setTimeout(() => $('flash').style.opacity = 0, 80);
 }
-function addMon(m) { const o = { id: S.nextId++, key: m.key, lv: 1, xp: 0 }; S.mons.push(o); S.seen[m.key] = 1; save(); return o; }
+function addMon(m) { const o = { id: S.nextId++, key: m.key, lv: START_LV[m.tier], xp: 0 }; S.mons.push(o); S.seen[m.key] = 1; save(); return o; }
 $('b-catch').addEventListener('click', () => {
   if (!enc) return; rollDay();
   if (S.today >= DAILY_MAX && !TEST.nolimit) return;
@@ -410,7 +458,7 @@ $('photo').addEventListener('change', async e => {
   const p = await model.classify(img, 1); URL.revokeObjectURL(img.src); e.target.value = '';
   if (p[0]) found(p[0].className);
 });
-function found(className) { sign(resolve(className), ja(className)); }
+function found(className) { sign(resolve(className), ja(className), S.mons.length > 0 && Math.random() < 0.2); }
 
 
 /* ---------- トップの絵 ---------- */
@@ -430,13 +478,15 @@ function renderHero() {
 /* ---------- なにかいる！ → 召喚 → たまご → 登場 ---------- */
 let pend = null;
 const K = () => TEST.fast ? .12 : 1;
-function sign(m, label) {
-  pend = { m, label }; go('sign'); cur = 'sign';
+function sign(m, label, strong) {
+  pend = { m, label, strong: !!strong }; go('sign'); cur = 'sign';
+  $('s-sign').querySelector('.orb').classList.toggle('red', !!strong);
+  $('b-summon').style.display = strong ? 'none' : ''; $('b-fight').style.display = strong ? '' : 'none';
   const box = document.querySelector('#s-sign .signbox'); box.classList.remove('sign-in'); void box.offsetWidth; box.classList.add('sign-in');
-  $('sg-title').textContent = 'なにか いる！';
-  $('sg-sub').textContent = `${label} の ちかくに、ふしぎな けはいが…！`;
+  $('sg-title').textContent = strong ? 'つよい けはい！' : 'なにか いる！';
+  $('sg-sub').textContent = strong ? `${label} の ちかくに、つよそうな やつが…！ たたかって よわらせると なかまに なるよ！` : `${label} の ちかくに、ふしぎな けはいが…！`;
   rollDay(); const full = S.today >= DAILY_MAX && !TEST.nolimit;
-  $('b-summon').disabled = full;
+  $('b-summon').disabled = full; $('b-fight').disabled = full;
   $('sg-hint').textContent = full ? `きょうは もう ${DAILY_MAX}たい あつめたよ。また あした！` : `きょうの なかま ${S.today}/${DAILY_MAX}`;
   $('flash').style.transition = 'none'; $('flash').style.opacity = .95; void $('flash').offsetWidth; $('flash').style.transition = 'opacity .6s'; $('flash').style.opacity = 0;
   if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
@@ -454,7 +504,7 @@ function sparks(n, color) {
 let eggTimers = [];
 $('b-summon').addEventListener('click', () => {
   if (!pend) return; rollDay(); if (S.today >= DAILY_MAX && !TEST.nolimit) return;
-  const { m, label } = pend, col = famColor(m); pend = null;
+  const { m, label } = pend, col = famColor(m); pend = null; if (!m) return;
   S.today++; addMon(m); save();
   go('egg'); cur = 'egg';
   const egg = $('egg'), glow = $('egg-glow'), st = $('egg-stage');
@@ -467,20 +517,20 @@ $('b-summon').addEventListener('click', () => {
   at(2900, () => { glow.classList.add('burst'); $('flash').style.transition = 'none'; $('flash').style.opacity = 1; void $('flash').offsetWidth; $('flash').style.transition = 'opacity .7s'; $('flash').style.opacity = 0; sparks(36, col); egg.style.visibility = 'hidden'; });
   at(3300, () => reveal(m, label));
 });
-function reveal(m, label) {
+function reveal(m, label, opt = {}) {
   go('enc'); cur = 'enc'; enc = null;
-  $('enc-title').textContent = `${label} から うまれた！`; $('enc-title').style.cssText = 'font-size:clamp(22px,5.5vw,34px);color:#ffd24a;text-align:center';
+  $('enc-title').textContent = opt.title || `${label} から うまれた！`; $('enc-title').style.cssText = 'font-size:clamp(22px,5.5vw,34px);color:#ffd24a;text-align:center';
   $('enc-hero').innerHTML = art(m.key, 'pop');
   setTimeout(() => { const i = $('enc-hero').firstElementChild; if (i) i.className = 'idle'; }, 800);
   $('enc-name').textContent = m.name; $('enc-chips').innerHTML = chips(m); $('enc-note').textContent = m.note || '';
   $('b-catch').style.display = 'none'; $('b-leave').textContent = 'やったー！';
-  $('enc-hint').textContent = `なかまに なったよ！（きょうの なかま ${S.today}/${DAILY_MAX}）`;
+  $('enc-hint').textContent = opt.hint || `なかまに なったよ！（きょうの なかま ${S.today}/${DAILY_MAX}）`;
 }
 
 /* ---------- なかま ---------- */
 function cardHtml(o, sel) {
   const m = BY_KEY[o.key];
-  return `<div class="card ${sel ? 'sel' : ''}" data-id="${o.id}"><img src="art/thumb/${o.key}.webp" alt=""><div>${m.name}</div><div class="lv">Lv${o.lv} ${'★'.repeat(m.tier)}</div></div>`;
+  return `<div class="card ${sel ? 'sel' : ''}" data-id="${o.id}"><img src="art/thumb/${o.key}.webp" alt=""><div>${m.name}</div><div class="lv">Lv${o.lv} ${'★'.repeat(m.tier)}</div><div class="mini"><i style="width:${o.xp || 0}%"></i></div></div>`;
 }
 function showBox() {
   $('box-title').textContent = `なかま（${S.mons.length}たい）`;
@@ -497,7 +547,11 @@ function renderDetail() {
   $('d-hero').innerHTML = art(o.key, 'idle'); $('d-name').textContent = m.name; $('d-chips').innerHTML = chips(m);
   $('d-lv').textContent = 'Lv ' + o.lv + (o.lv >= MAXLV ? '（さいだい）' : '');
   $('d-size').textContent = '';
-  $('d-bar').style.width = (o.lv >= MAXLV ? 100 : Math.round(o.xp / levelNeed(o.lv) * 100)) + '%';
+  $('d-bar').style.width = (o.lv >= MAXLV ? 100 : o.xp || 0) + '%';
+  $('d-gauge').textContent = o.lv >= MAXLV ? '' : `ゲージ ${o.xp || 0}%（100%で 5レベル あがるよ）`;
+  const nk = m.tier < 3 ? sameLine(m, m.tier + 1).key : null;
+  $('d-evo').innerHTML = nk ? `<img class="dsil" src="art/${nk}.webp" alt=""><span style="color:var(--sub)">Lv${EVO_LV[m.tier + 1]} で、べつの すがたに しんか！</span>` : '<span style="color:var(--sub)">いちばん うえの すがただよ</span>';
+  $('b-evo-now').style.display = nextEvo(o) ? '' : 'none';
   $('d-note').textContent = m.note || '';
   $('b-train').disabled = o.lv >= MAXLV;
   $('b-free').textContent = 'にがす'; $('b-free').dataset.sure = '';
@@ -508,6 +562,7 @@ $('b-free').addEventListener('click', () => {
   S.mons = S.mons.filter(o => o !== curMon); save(); toast('ばいばい！'); go('box');
 });
 $('b-train').addEventListener('click', () => startTrain());
+$('b-evo-now').addEventListener('click', () => offerEvo(curMon, () => { go('detail'); renderDetail(); }));
 let trainTimer = 0;
 function startTrain() {
   go('train'); cur = 'train'; const o = curMon;
@@ -522,29 +577,48 @@ function startTrain() {
     if (t <= 0) { clearInterval(trainTimer); z.onpointerdown = null; document.removeEventListener('keydown', key); finishTrain(n); }
   }, 1000);
 }
-function addXp(o, gain) {
-  let ups = 0; o.xp += gain;
-  while (o.lv < MAXLV && o.xp >= levelNeed(o.lv)) { o.xp -= levelNeed(o.lv); o.lv = Math.min(MAXLV, o.lv + STEP); ups++; }
-  if (o.lv >= MAXLV) o.xp = 0;
-  save(); return ups;
-}
 function finishTrain(n) {
-  const o = curMon, gain = Math.round(n / 2) * (TEST.xp10 ? 10 : 1), ups = addXp(o, gain);
+  const o = curMon, r = addGauge(o, 25 + Math.min(5, Math.floor(n / 10)));
   go('detail'); renderDetail();
-  toast(ups ? `けいけんち +${gain}！ レベルが あがった！ Lv${o.lv}` : `けいけんち +${gain}`, 3000);
+  toast(r.ups ? `ゲージ +${r.pct}%！ レベルが あがった！ Lv${o.lv}` : `ゲージ +${r.pct}%`, 3000);
+  if (nextEvo(o)) setTimeout(() => { if (cur === 'detail') offerEvo(o, () => { go('detail'); renderDetail(); }); }, 900 * K());
 }
+
+/* ---------- しんか ---------- */
+let evoMon = null, evoKey = null, evoBack = null;
+function offerEvo(o, back) {
+  const k = nextEvo(o); if (!k) { back && back(); return; }
+  evoMon = o; evoKey = k; evoBack = back || (() => go('home'));
+  go('evo'); cur = 'evo';
+  $('evo-art').innerHTML = `<img class="sil" src="art/${k}.webp" alt="">`;
+  $('evo-title').textContent = `${BY_KEY[o.key].name} の ようすが…！`;
+  $('evo-sub').textContent = 'しんか できそう！ どんな すがたに なるかな？';
+  $('evo-btns').style.display = ''; $('evo-done').style.display = 'none';
+}
+$('b-evo-no').addEventListener('click', () => { evoMon.declined = BY_KEY[evoMon.key].tier + 1; save(); evoBack(); });
+$('b-evo-yes').addEventListener('click', () => {
+  const o = evoMon, old = BY_KEY[o.key], nw = BY_KEY[evoKey]; $('evo-btns').style.display = 'none';
+  const img = $('evo-art').firstElementChild; img.className = 'shaking'; $('evo-sub').textContent = 'わっ、ひかってる…！';
+  setTimeout(() => {
+    $('flash').style.transition = 'none'; $('flash').style.opacity = 1; void $('flash').offsetWidth; $('flash').style.transition = 'opacity .8s'; $('flash').style.opacity = 0;
+    o.key = evoKey; S.seen[evoKey] = 1; save();
+    img.className = 'pop'; img.style.filter = ''; img.src = `art/${evoKey}.webp`;
+    $('evo-title').textContent = `${old.name} は ${nw.name} に しんかした！`; $('evo-sub').textContent = '';
+    $('evo-done').style.display = '';
+  }, 2200 * K());
+});
+$('b-evo-ok').addEventListener('click', () => offerEvo(evoMon, evoBack)); // つぎの しんかが あれば つづけて
 
 /* ---------- がったい ---------- */
 let pick = [];
-function fuseResult(a, b) {
-  const ma = BY_KEY[a.key], mb = BY_KEY[b.key], t = Math.min(3, Math.floor((ma.tier + mb.tier) / 2) + 1);
-  if (ma.fam.length === 1 && mb.fam.length === 1 && ma.fam[0] !== mb.fam[0]) return { m: compound(PAIR_NO[pairKey([ma.fam[0], mb.fam[0]])], t) };
-  if (ma.fam.length === 2 && pairKey(ma.fam) === pairKey(mb.fam)) {
-    if (ma.tier === 3 && mb.tier === 3) return { err: 'もう いちばん うえの ランクだよ' };
-    return { m: compound(PAIR_NO[pairKey(ma.fam)], t) };
-  }
-  return { err: 'この くみあわせは まだ できないよ' };
+function fuseResult(a, b) { // 元の2体はきえない。できるのは複合の★1
+  const ma = BY_KEY[a.key], mb = BY_KEY[b.key];
+  if (ma.fam.length !== 1 || mb.fam.length !== 1) return { err: 'ふくごうの こは がったいに つかえないよ' };
+  if (ma.fam[0] === mb.fam[0]) return { err: 'ちがう ぞくの 2たいを えらんでね' };
+  return { m: compound(PAIR_NO[pairKey([ma.fam[0], mb.fam[0]])], 1) };
 }
+function rollFuse() { if (S.fday !== today()) { S.fday = today(); S.fused = 0; save(); } }
+const FUSE_MAX = 3;
 function showSynth() { pick = []; renderSynth(); }
 function renderSynth() {
   $('sy-grid').innerHTML = S.mons.map(o => cardHtml(o, pick.includes(o.id))).join('') || '<p class="note">なかまが 2たい いると がったいできるよ</p>';
@@ -554,18 +628,18 @@ function renderSynth() {
   const [a, b] = pick.map(id => S.mons.find(o => o.id === id));
   $('sy-pick').innerHTML = [a, b].map(o => o ? `<div class="card" style="width:110px">${cardHtml(o).replace('class="card ', 'data-x="1" class="x ')}</div>` : `<div class="card" style="width:110px;min-height:110px;display:flex;align-items:center;justify-content:center;opacity:.5">？</div>`).join('<span style="font-size:30px">＋</span>');
   let msg = '', ok = false;
-  if (a && b) { const r = fuseResult(a, b); if (r.err) msg = r.err; else { ok = true; const t = r.m; msg = `できるのは…… ${'★'.repeat(t.tier)} ふくごうの ${FNAME[t.fam[0]]}×${FNAME[t.fam[1]]} ぞく（なにが うまれるかは おたのしみ！）`; } }
-  $('sy-msg').textContent = msg; $('b-fuse').disabled = !ok;
+  if (a && b) { const r = fuseResult(a, b); if (r.err) msg = r.err; else { ok = true; const t = r.m; msg = `できるのは…… ★ ふくごうの ${FNAME[t.fam[0]]}×${FNAME[t.fam[1]]} ぞく（なにが うまれるかは おたのしみ！）`; } }
+  rollFuse(); const left = FUSE_MAX - S.fused, lim = left <= 0 && !TEST.nolimit;
+  $('sy-left').textContent = `きょうの がったい ${S.fused}/${FUSE_MAX}` + (lim ? '　また あした！' : '');
+  $('sy-msg').textContent = msg; $('b-fuse').disabled = !ok || lim;
 }
 $('b-fuse').addEventListener('click', () => {
   const [a, b] = pick.map(id => S.mons.find(o => o.id === id)); if (!a || !b) return;
+  rollFuse(); if (S.fused >= FUSE_MAX && !TEST.nolimit) return;
   const r = fuseResult(a, b); if (!r.m) return;
-  S.mons = S.mons.filter(o => o !== a && o !== b); save();
-  const o = addMon(r.m); pick = [];
-  encounter(r.m, 'がったい せいこう！'); enc = null;
-  $('b-catch').style.display = 'none'; $('enc-hint').textContent = 'なかまに くわわったよ！（きょうの 1日5たいには ふくまれないよ）';
+  S.fused++; addMon(r.m); pick = [];
+  reveal(r.m, '', { title: 'がったい せいこう！', hint: `もとの 2たいは そのままだよ！（きょうの がったい ${S.fused}/${FUSE_MAX}）` });
 });
-
 
 /* ---------- バトル ----------
    ステータス：HP・攻撃・防御・命中・回避・賢さ・特殊防御。族ごとの「得意＋20／苦手−15」を、複合は2族の平均で。
@@ -585,22 +659,43 @@ function statsOf(key, lv) {
 }
 const R = (a, b) => a + Math.random() * (b - a);
 let B = null;
-function makeFighter(key, lv) { const st = statsOf(key, lv); return { key, lv, st, hp: st.hp, guard: false }; }
+function makeFighter(key, lv, scale = 1) {
+  const st = statsOf(key, lv); if (scale !== 1) for (const k of STATN) st[k] = Math.max(1, Math.round(st[k] * scale));
+  return { key, lv, st, hp: st.hp, guard: false };
+}
+// 相手：さいしょの3回は弱め（ステータス88%）。そのあとは自分と同じくらい〜ちょっと下
 function pickFoe(myLv) {
-  const k = Math.max(0, Math.min(19, (myLv - 1) / STEP + Math.floor(R(-1, 2)))), lv = 1 + k * STEP, t = pickTier();
+  const weak = (S.battles || 0) < 3, base = (myLv - 1) / STEP;
+  const k = Math.max(0, Math.min(19, base + Math.floor(R(-2, 1)))), lv = 1 + k * STEP, t = Math.min(pickTier(), tierForLv(lv));
   const m = Math.random() < 0.3 ? compound(1 + Math.floor(Math.random() * 28), t) : single(rnd(FAMILIES).id, t);
-  return makeFighter(m.key, lv);
+  return makeFighter(m.key, lv, weak ? .88 : 1);
 }
-function openBpick() {
-  $('bp-grid').innerHTML = S.mons.length ? S.mons.map(o => cardHtml(o)).join('') : '<p class="note">なかまが いないよ。まず「さがす」で なかまを あつめてね（てすとモードなら「てすとバトル」）</p>';
-  $('bp-grid').querySelectorAll('.card').forEach(c => c.addEventListener('click', () => startBattle(S.mons.find(o => o.id === +c.dataset.id))));
+// つよい子：自分より5レベル上。段階はレベルで決まる
+function strongFoe(m, myLv) {
+  const lv = Math.min(100, myLv + 5), t = tierForLv(lv), mm = sameLine(m, t);
+  return makeFighter(mm.key, lv);
 }
-function startBattle(mon, foe) {
+let wildPend = null, bpMain = null;
+function openBpick() { bpMain = null; renderBpick(); }
+function renderBpick() {
+  $('bp-title').textContent = wildPend ? (bpMain ? 'いっしょに つれていく？' : 'つよい こを よわらせよう！ だれで いく？') : (bpMain ? 'いっしょに つれていく？' : 'バトル！ だれで たたかう？');
+  $('bp-solo').style.display = bpMain ? '' : 'none';
+  const list = S.mons.filter(o => o !== bpMain);
+  $('bp-grid').innerHTML = S.mons.length ? list.map(o => cardHtml(o)).join('') : '<p class="note">なかまが いないよ。まず「さがす」で なかまを あつめてね（てすとモードなら「てすとバトル」）</p>';
+  $('bp-grid').querySelectorAll('.card').forEach(c => c.addEventListener('click', () => {
+    const o = S.mons.find(x => x.id === +c.dataset.id);
+    if (!bpMain) { if (S.mons.length < 2) startBattle(o); else { bpMain = o; renderBpick(); } } else startBattle(bpMain, null, o);
+  }));
+}
+$('bp-solo').addEventListener('click', () => startBattle(bpMain));
+function startBattle(mon, foe, comp) {
   go('battle'); cur = 'battle';
-  B = { mon, me: makeFighter(mon.key, mon.lv), foe: foe || pickFoe(mon.lv), over: false, busy: false };
-  S.seen[B.foe.key] = S.seen[B.foe.key] || 1; save();
-  $('bt-end').style.display = 'none'; $('bt-cmds').style.display = '';
-  renderBattle(); log(`${BY_KEY[B.foe.key].name} が しょうぶを しかけてきた！`);
+  const wild = wildPend && !foe ? wildPend : null;
+  B = { mon, comp: comp || null, me: makeFighter(mon.key, mon.lv), foe: foe || (wild ? strongFoe(wild, mon.lv) : pickFoe(mon.lv)), wild, over: false, busy: false };
+  S.battles = (S.battles || 0) + 1; S.seen[B.foe.key] = S.seen[B.foe.key] || 1; save();
+  $('bt-end').style.display = 'none'; $('bt-cmds').style.display = ''; $('bt-gauge').innerHTML = ''; $('bt-evo').style.display = 'none';
+  $('bt-title').textContent = comp ? `バトル（＋${BY_KEY[comp.key].name}）` : 'バトル';
+  renderBattle(); log(wild ? `つよい ${BY_KEY[B.foe.key].name} が あらわれた！\nHPを へらして よわらせよう！` : `${BY_KEY[B.foe.key].name} が しょうぶを しかけてきた！`);
 }
 function sideHtml(f, id) {
   const m = BY_KEY[f.key], p = Math.max(0, f.hp / f.st.hp * 100);
@@ -638,6 +733,7 @@ async function turn(mv) {
     if (m !== 'guard') { const di = $('img-' + (who === 'me' ? 'foe' : 'me')); if (di) { di.classList.remove('hit'); void di.offsetWidth; di.classList.add('hit'); } }
     renderBattleKeepAnim(); await sleep(TEST.fast ? 0 : 900);
     if (B !== b) return; // にげた／ほかの バトルに かわった
+    if (B.wild && who === 'me' && B.foe.hp <= B.foe.st.hp * 0.3) { B.captured = true; break; }
     if (def.hp <= 0) break;
   }
   B.busy = false; endCheck();
@@ -647,14 +743,20 @@ function renderBattleKeepAnim() {
   $('bt-me').innerHTML = sideHtml(B.me, 'me').replace('<div class="hp', vsTag(B.foe, B.me).replace('こっちが つよい', 'あいてが つよい').replace('こっちが よわい', 'あいてが よわい').replace('▲', '▼').replace('up', 'dn') + '<div class="hp');
 }
 function endCheck() {
-  if (B.me.hp > 0 && B.foe.hp > 0) { log(($('bt-log').textContent || '') + '\nつぎは どうする？'); return; }
+  if (B.me.hp > 0 && B.foe.hp > 0 && !B.captured) { log(($('bt-log').textContent || '') + '\nつぎは どうする？'); return; }
   B.over = true; $('bt-cmds').style.display = 'none'; $('bt-end').style.display = '';
-  if (B.foe.hp <= 0) {
-    const f = B.foe, gain = (10 + (f.lv - 1) + BY_KEY[f.key].tier * 5) * (TEST.xp10 ? 10 : 1);
-    let ups = 0; if (B.mon && S.mons.includes(B.mon)) ups = addXp(B.mon, gain);
-    log(`かった！ けいけんち +${gain}` + (ups ? `　レベルが あがった！ Lv${B.mon.lv}` : '')); B.won = true;
-  } else { log('まけちゃった…。とっくんして また ちょうせん！'); B.won = false; }
+  const won = !!(B.foe.hp <= 0 || B.captured); B.won = won;
+  const team = [B.mon, B.comp].filter(o => o && S.mons.includes(o)), before = team.map(o => ({ lv: o.lv, xp: o.xp || 0 }));
+  const gain = won ? 50 : 25, res = team.map(o => addGauge(o, gain));
+  $('bt-gauge').innerHTML = team.map((o, i) => `<div class="gl"><span style="min-width:96px">${BY_KEY[o.key].name}</span><div class="bar"><i style="width:${o.xp || 0}%"></i></div><span>+${res[i].pct}%${res[i].ups ? '　Lv' + o.lv + '！' : ''}</span></div>`).join('');
+  if (B.captured) {
+    const fm = BY_KEY[B.foe.key]; log(`よわった！ ${fm.name} は なかまに なりたそう…！\nなかまに なったよ！`);
+    S.today++; addMon(fm); save(); B.gotKey = fm.key;
+    $('bt-again').textContent = 'やったー！';
+  } else { log(won ? `かった！ ゲージ +${res[0] ? res[0].pct : gain}%` : `いい しょうぶ！ ちょっと つよくなった\n（ゲージ +${res[0] ? res[0].pct : gain}%）`); $('bt-again').textContent = 'もういちど'; }
+  const evoO = team.find(o => nextEvo(o)); B.evoO = evoO || null; $('bt-evo').style.display = evoO ? '' : 'none';
 }
+$('bt-evo').addEventListener('click', () => { if (B && B.evoO) offerEvo(B.evoO, () => go('home')); });
 let ringFrom = 'bpick';
 function showRing() {
   const R8 = MATCH.ring;
@@ -664,9 +766,14 @@ $('bt-ring').addEventListener('click', () => { ringFrom = 'battle'; $('s-battle'
 $('ring-back').addEventListener('click', () => { $('s-ring').classList.remove('on'); $('s-battle').classList.add('on'); });
 document.querySelectorAll('#bt-cmds [data-mv]').forEach(b => b.addEventListener('click', () => turn(b.dataset.mv)));
 $('bt-quit').addEventListener('click', () => { B = null; go('home'); });
-$('bt-home').addEventListener('click', () => { B = null; go('home'); });
-$('bt-again').addEventListener('click', () => { const m = B.mon; if (S.mons.includes(m)) startBattle(m); else go('home'); });
-$('b-battle').addEventListener('click', () => go('bpick'));
+$('bt-home').addEventListener('click', () => { B = null; wildPend = null; go('home'); });
+$('bt-again').addEventListener('click', () => {
+  const b = B; if (!b) return;
+  if (b.captured) { const m = BY_KEY[b.gotKey]; wildPend = null; reveal(m, '', { title: 'たたかって ともだちに なった！', hint: `なかまに なったよ！（きょうの なかま ${S.today}/${DAILY_MAX}）` }); return; }
+  if (S.mons.includes(b.mon)) { rollDay(); startBattle(b.mon, null, b.comp && S.mons.includes(b.comp) ? b.comp : null); } else go('home');
+});
+$('b-battle').addEventListener('click', () => { wildPend = null; go('bpick'); });
+$('b-fight').addEventListener('click', () => { if (!pend || !pend.strong) return; rollDay(); if (S.today >= DAILY_MAX && !TEST.nolimit) return; wildPend = pend.m; go('bpick'); });
 
 /* ---------- ずかん ---------- */
 function showZukan() {
@@ -698,6 +805,8 @@ $('tp-class-go').addEventListener('click', () => {
 $('tp-mon-go').addEventListener('click', () => sign(BY_KEY[$('tp-mon').value], 'てすと'));
 $('tp-add').addEventListener('click', () => { addMon(BY_KEY[$('tp-mon').value]); toast('いれたよ'); showHome(); });
 $('tp-battle').addEventListener('click', () => { const o = S.mons[0] || { id: 0, key: $('tp-mon').value, lv: 1, xp: 0 }; startBattle(o); });
+$('tp-strong').addEventListener('click', () => { if (!S.mons.length) { toast('なかまが いないよ（「なかまに すぐ いれる」で いれてね）'); return; } sign(single(rnd(FAMILIES).id, 1), 'てすと', true); });
+$('tp-setlv').addEventListener('click', () => { const o = S.mons[0]; if (!o) return; o.lv = Math.max(1, Math.min(100, 1 + STEP * Math.round(((+$('tp-lvn').value || 1) - 1) / STEP))); o.xp = 0; save(); toast('Lv' + o.lv + ' に したよ'); showHome(); });
 $('tp-fast').addEventListener('change', e => TEST.fast = e.target.checked);
 $('tp-nolimit').addEventListener('change', e => TEST.nolimit = e.target.checked);
 $('tp-lv').addEventListener('change', e => TEST.xp10 = e.target.checked);
@@ -713,7 +822,7 @@ $('b-box').addEventListener('click', () => go('box'));
 $('b-zukan').addEventListener('click', () => go('zukan'));
 $('b-synth').addEventListener('click', () => go('synth'));
 if (/[?&]test=1/.test(location.search)) { $('testp').style.display = 'block'; }
-window.__mc = { sign, reveal, matchupMul, startBattle, makeFighter, statsOf, B: () => B, S: () => S, encounter, resolve, single, compound, fuseResult, TEST, go, addMon, BY_KEY };
+window.__mc = { offerEvo, nextEvo, addGauge, fuseResult, strongFoe, pickFoe, sign, reveal, matchupMul, startBattle, makeFighter, statsOf, B: () => B, S: () => S, encounter, resolve, single, compound, fuseResult, TEST, go, addMon, BY_KEY };
 showHome();
 </script>
 </body>
