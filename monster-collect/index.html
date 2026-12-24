@@ -78,6 +78,27 @@ button:disabled{opacity:.4}
 @keyframes hop{40%{transform:translateY(-26px) scale(1.08)}}
 @keyframes pulse{50%{opacity:.4;transform:scale(1.2)}}
 ruby rt{font-size:.45em;font-weight:normal}
+/* ---- 案1：タイトル画面とメイン画面 ---- */
+.sky{background:radial-gradient(circle at 20% 15%,#fff9 0 1.5px,#0000 2px),radial-gradient(circle at 70% 25%,#fff9 0 1.5px,#0000 2px),radial-gradient(circle at 40% 70%,#fff7 0 1.5px,#0000 2px),radial-gradient(circle at 85% 80%,#fff7 0 1.5px,#0000 2px),radial-gradient(ellipse at 50% 38%,#5b4bd6 0,#2a2f78 38%,#141a33 75%)}
+#s-title{align-items:center;justify-content:center;text-align:center;cursor:pointer;gap:0}
+#s-title .logo{font-size:clamp(40px,9vw,84px);font-weight:900;letter-spacing:.06em;color:#ffd24a;text-shadow:0 4px 0 #b86a00,0 8px 24px #ff9d0088,0 0 40px #ffd24a66;margin:0;line-height:1.1}
+#s-title .logo small{display:block;font-size:.42em;color:#fff;letter-spacing:.3em;text-shadow:0 2px 10px #0008}
+#t-hero{position:relative;width:min(78vw,56vh,520px);aspect-ratio:1;margin:8px auto}
+#t-hero::before{content:"";position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle,#ffd24a66,#ffd24a00 68%);animation:pulse2 3s ease-in-out infinite}
+#t-hero img{position:relative;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 14px 18px #000a);animation:idle 2.6s ease-in-out infinite}
+.tap{font-size:clamp(22px,4.5vw,34px);font-weight:bold;animation:blink 1.4s ease-in-out infinite;margin-top:6px}
+@keyframes pulse2{50%{transform:scale(1.12);opacity:.7}}
+@keyframes blink{50%{opacity:.25}}
+#s-home .herorow{margin:0 auto;max-width:760px}
+#s-home .hm:nth-child(n+4){display:none}
+#s-home .hm:first-child{flex:1.7 1 0;max-width:330px}
+#s-home .menu{grid-template-columns:repeat(4,1fr);gap:10px;max-width:640px;margin:8px auto}
+#s-home .menu .main{grid-column:1/5;font-size:clamp(28px,6vw,40px);min-height:104px;border-radius:26px;box-shadow:0 8px 0 #b85a00,0 14px 28px #ff9d0066;animation:bob 2s ease-in-out infinite}
+#s-home .menu button:not(.main){min-height:84px;padding:8px 4px;font-size:15px;line-height:1.25;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#s-home .menu button:not(.main) b{font-size:30px;font-weight:normal;line-height:1}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.stat.s{margin:2px 0}.stat.s .pill{font-size:13px;padding:4px 10px}
+
 .signbox{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .orb{width:min(46vw,220px);aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(70px,18vw,120px);font-weight:bold;color:#fff;
  background:radial-gradient(circle at 35% 30%,#fff9,#ffd24a55 40%,#7a5cff33 70%,#0000 72%);box-shadow:0 0 60px 20px #ffd24a66;animation:orb 1.6s ease-in-out infinite}
@@ -112,19 +133,22 @@ ruby rt{font-size:.45em;font-weight:normal}
 <body>
 
 <!-- ホーム -->
-<section id="s-home" class="screen on">
-  <h1>モンスター あつめ</h1>
-  <p class="sub" id="h-cap">きょうは なにが でるかな？</p>
+<section id="s-title" class="screen on sky">
+  <div id="t-hero"></div>
+  <h1 class="logo"><small>しゅうしゅう・そだてよう</small>モンスター<br>あつめ</h1>
+  <div class="tap">タップして スタート！</div>
+</section>
+<section id="s-home" class="screen sky">
+  <div class="stat s"><span class="pill" id="h-rank"></span><span class="pill" id="h-today"></span><span class="pill" id="h-zukan"></span></div>
   <div class="herorow" id="h-hero"></div>
-  <div class="stat"><span class="pill" id="h-rank"></span><span class="pill" id="h-today"></span><span class="pill" id="h-zukan"></span></div>
+  <p class="sub" id="h-cap">きょうは なにが でるかな？</p>
   <div class="menu">
-    <button class="main" id="b-scan">📷 モンスターを さがす</button>
-    <button id="b-box">🎒 なかま</button>
-    <button id="b-zukan">📖 ずかん</button>
-    <button id="b-synth">🌀 がったい</button>
-    <button id="b-battle" style="grid-column:1/3">⚔ バトル</button>
+    <button class="main" id="b-scan">📷 モンスターを <ruby>探<rt>さが</rt></ruby>す！</button>
+    <button id="b-box"><b>🎒</b>なかま</button>
+    <button id="b-zukan"><b>📖</b>ずかん</button>
+    <button id="b-synth"><b>🌀</b>がったい</button>
+    <button id="b-battle"><b>⚔</b>バトル</button>
   </div>
-  <p class="hint">カメラの えいぞうは この たんまつの そとには でません。<br>まだ つくりかけの しさくひんです。</p>
   <div class="row" style="margin-top:auto"><button class="small" id="b-test">てすと（おとな用）</button></div>
 </section>
 
@@ -825,7 +849,13 @@ $('b-zukan').addEventListener('click', () => go('zukan'));
 $('b-synth').addEventListener('click', () => go('synth'));
 if (/[?&]test=1/.test(location.search)) { $('testp').style.display = 'block'; }
 window.__mc = { offerEvo, nextEvo, addGauge, strongFoe, pickFoe, sign, reveal, matchupMul, startBattle, makeFighter, statsOf, B: () => B, S: () => S, encounter, resolve, single, compound, fuseResult, TEST, go, addMon, BY_KEY };
-showHome();
+function renderTitle() {
+  const seen = MONSTERS.filter(m => S.seen[m.key]), pool = seen.length ? seen : MONSTERS.filter(m => m.tier === 3 && m.fam.length === 1);
+  const m = pool[Math.floor(Math.random() * pool.length)];
+  $('t-hero').innerHTML = `<img src="art/${m.key}.webp" alt="">`;
+}
+$('s-title').addEventListener('click', () => go('home'));
+renderTitle(); showHome();
 </script>
 </body>
 </html>
