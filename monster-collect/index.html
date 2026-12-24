@@ -477,7 +477,7 @@ function encounter(m, how) {
   $('flash').style.opacity = .9; setTimeout(() => $('flash').style.opacity = 0, 80);
 }
 const NICKS = ['ポチ', 'モフ', 'ココ', 'ハル', 'ソラ', 'ミミ', 'タロ', 'ルル', 'コロ', 'ポポ', 'マル', 'チョコ', 'ユキ', 'レオ', 'ララ', 'ナナ'];
-const nm = o => (o.nick && String(o.nick).slice(0, 8)) || BY_KEY[o.key].name;
+const nm = o => (o.nick && String(o.nick).replace(/[<>&"'`]/g, '').slice(0, 8)) || BY_KEY[o.key].name;
 let lastNew = false;
 function addMon(m) { lastNew = !S.seen[m.key]; const o = { id: S.nextId++, key: m.key, lv: START_LV[m.tier], xp: 0 }; S.mons.push(o); S.seen[m.key] = 1; save(); return o; }
 $('b-catch').addEventListener('click', () => {
