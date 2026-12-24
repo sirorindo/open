@@ -78,12 +78,66 @@ button:disabled{opacity:.4}
 @keyframes hop{40%{transform:translateY(-26px) scale(1.08)}}
 @keyframes pulse{50%{opacity:.4;transform:scale(1.2)}}
 ruby rt{font-size:.45em;font-weight:normal}
+/* ---- v4：なかまが いる トップ ---- */
+#s-home .herorow,.place{display:none}
+#s-home .field{position:absolute;left:0;right:0;top:8%;bottom:19%;z-index:2}
+.pet{position:absolute;transform:translate(-50%,-100%);width:calc(var(--sc,1) * min(30vw,28vh,220px));text-align:center;cursor:pointer;touch-action:manipulation}
+.pet img{width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 8px 6px #0004);animation:idle 2.4s ease-in-out infinite;animation-delay:var(--dl,0s);display:block}
+.pet .pn{display:inline-block;background:#ffffffd9;color:#13203a;border-radius:999px;padding:0 10px;font-size:clamp(12px,2.2vmin,16px);font-weight:bold}
+.pet .pg{width:70%;height:6px;background:#0003;border-radius:4px;margin:3px auto 0;overflow:hidden}.pet .pg i{display:block;height:100%;background:linear-gradient(90deg,#3ccf91,#ffd24a)}
+.pet.joy img{animation:joy .8s ease-out}
+@keyframes joy{15%{transform:translateY(-34px) scale(1.12,.9) rotate(-6deg)}40%{transform:translateY(0) scale(.92,1.1)}60%{transform:translateY(-22px) rotate(6deg)}100%{transform:none}}
+.bub{position:absolute;left:50%;top:-4px;transform:translate(-50%,-100%);background:#fff;color:#13203a;font-weight:bold;border-radius:16px;padding:4px 12px;font-size:clamp(15px,3vmin,22px);white-space:nowrap;box-shadow:0 4px 10px #0003;animation:bubup 1.2s ease-out forwards;pointer-events:none}
+@keyframes bubup{0%{opacity:0;transform:translate(-50%,-70%) scale(.6)}20%{opacity:1;transform:translate(-50%,-100%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-140%)}}
+.fl{position:absolute;pointer-events:none;font-size:clamp(22px,5vmin,36px);animation:flup 1.1s ease-out forwards;z-index:4}
+@keyframes flup{from{opacity:1;transform:translate(0,0) scale(.6)}to{opacity:0;transform:translate(var(--x),-90px) scale(1.3)}}
+.pet .et{display:flex;align-items:center;justify-content:center;gap:4px;margin:4px auto 0;background:#13203add;color:#fff;border-radius:999px;padding:2px 10px 2px 4px;font-size:clamp(11px,2vmin,15px);font-weight:bold;width:max-content;max-width:100%}
+.pet .et .dsil{width:clamp(22px,4.4vmin,34px);height:clamp(22px,4.4vmin,34px)}
+.pet .et.ready{background:linear-gradient(#ffe36a,#ffb000);color:#2a1500;border:0;min-height:0;animation:pulse2 1.4s ease-in-out infinite;box-shadow:0 0 18px #ffd24a}
+.egg0{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-weight:bold;color:#13203a}
+.egg0 .e{font-size:clamp(80px,22vmin,160px);animation:joy 2s ease-in-out infinite;display:block}
+.egg0 span.t{background:#ffffffd9;border-radius:16px;padding:4px 14px;display:inline-block;font-size:clamp(16px,3.2vmin,24px)}
+#s-home .dock{position:absolute;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));z-index:6;display:flex;gap:8px;justify-content:center;padding:0 10px}
+#s-home .dock button{flex:0 1 112px;min-height:0;padding:8px 4px 6px;border-radius:18px;background:#13203add;color:#fff;font-size:clamp(12px,2.3vmin,16px);display:flex;flex-direction:column;align-items:center;gap:1px;font-weight:bold}
+#s-home .dock button b{font-size:clamp(24px,5vmin,34px);font-weight:normal;line-height:1.1}
+#s-home .dock button.main{background:linear-gradient(#ffb000,#ff7a00);color:#2a1500;flex:0 1 150px;box-shadow:0 4px 0 #b85a00}
+
+/* ---- 案2：せかいの えが メインがめん ---- */
+#s-home{padding:0;background:linear-gradient(#7fd3ff 0,#bfeaff 38%,#e9f9ff 52%,#7ad96b 52.1%,#3fae4a 100%);color:#13203a;overflow:hidden}
+#s-home .stat{position:absolute;top:max(10px,env(safe-area-inset-top));left:0;right:0;z-index:5;margin:0}
+#s-home .pill{background:#ffffffcc;color:#13203a;font-weight:bold}
+.cloud{position:absolute;background:#fff;border-radius:999px;opacity:.85;filter:blur(1px)}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud.c1{width:120px;height:34px;top:14%;left:8%;animation:drift 40s linear infinite}.cloud.c1::before{width:50px;height:50px;left:18px;top:-22px}.cloud.c1::after{width:40px;height:40px;left:62px;top:-14px}
+.cloud.c2{width:90px;height:26px;top:24%;right:10%;animation:drift 55s linear infinite reverse}.cloud.c2::before{width:40px;height:40px;left:12px;top:-18px}.cloud.c2::after{width:30px;height:30px;left:48px;top:-10px}
+@keyframes drift{50%{transform:translateX(40px)}}
+#s-home .herorow{position:absolute;left:4%;right:4%;top:36%;height:26%;margin:0;max-width:none;width:auto;align-items:flex-end;justify-content:space-around;z-index:2}
+#s-home .hm{max-width:min(24vw,26vh,210px)}
+#s-home .hm:nth-child(n+4){display:none}
+#s-home .hm .hn{color:#13203a;background:#fffc;border-radius:999px;display:inline-block;padding:0 8px}
+#s-home #h-cap{display:none}
+.place{position:absolute;z-index:3;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;padding:0;min-height:0;border-radius:0;color:#13203a;transform:translate(-50%,-50%)}
+.place .ic{width:clamp(78px,15vmin,130px);aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(44px,9vmin,76px);background:radial-gradient(circle at 35% 30%,#fff,#ffe9a8 60%,#ffc94a);box-shadow:0 6px 0 #00000033,0 12px 20px #0003;animation:bob 2.6s ease-in-out infinite}
+.place .nm{background:#13203add;color:#fff;font-weight:bold;font-size:clamp(14px,2.6vmin,20px);padding:2px 12px;border-radius:999px;white-space:nowrap}
+.place.go1 .ic{width:clamp(110px,22vmin,190px);font-size:clamp(64px,13vmin,110px);background:radial-gradient(circle at 35% 30%,#d4ffb8,#5fd35a 60%,#2e9a3a);animation:bob 1.8s ease-in-out infinite,glow 2s ease-in-out infinite}
+.place.go1 .nm{background:linear-gradient(#ffb000,#ff7a00);color:#2a1500;font-size:clamp(18px,3.6vmin,28px)}
+.place:active{transform:translate(-50%,-50%) scale(.95)}
+@keyframes glow{50%{box-shadow:0 6px 0 #00000033,0 0 44px 12px #fff59d}}
+#s-home .tst{position:absolute;right:8px;bottom:8px;z-index:6;opacity:.7}
+
 .newtag{align-self:center;text-align:center;font-size:clamp(34px,8vw,56px);font-weight:900;color:#2a1500;background:linear-gradient(#ffe36a,#ffb000);border-radius:18px;padding:2px 26px;line-height:1.1;box-shadow:0 5px 0 #b86a00,0 0 30px #ffd24aaa;transform:rotate(-3deg)}
 .newtag small{display:block;font-size:.34em;font-weight:bold}
 .newtag.on{animation:newin .8s cubic-bezier(.2,1.8,.4,1) both,pulse2 1.6s .8s ease-in-out infinite}
 @keyframes newin{from{transform:scale(0) rotate(-30deg)}to{transform:scale(1) rotate(-3deg)}}
 @keyframes pulse2{50%{box-shadow:0 5px 0 #b86a00,0 0 50px #ffd24a}}
 .srcn{font-size:11px;color:var(--sub)}
+.worldbg{background:linear-gradient(#7fd3ff 0,#bfeaff 36%,#e9f9ff 52%,#7ad96b 52.1%,#3fae4a 100%) fixed}
+.worldbg .name,.worldbg h2,.worldbg h1{color:#13203a;text-shadow:0 1px 0 #fff8}
+.worldbg .note,.worldbg .sub,.worldbg .hint{color:#1f3a5c;font-weight:bold}
+.worldbg #d-evo span{color:#1f3a5c!important;font-weight:bold}
+.worldbg #enc-title{color:#b45a00!important;text-shadow:0 2px 0 #fff}
+#s-enc .hero img,#s-enc .hero video{width:min(84vw,54vh,500px)}
+#s-detail .hero img,#s-detail .hero video{width:min(70vw,40vh,420px)}
 .cand{position:relative;width:clamp(96px,22vw,140px);background:var(--panel);border-radius:16px;padding:8px 4px 6px;text-align:center;cursor:pointer;border:3px solid transparent}
 .cand img{width:100%;aspect-ratio:1;object-fit:contain}
 .cand.new img{filter:brightness(0) opacity(.55)}
@@ -126,19 +180,18 @@ ruby rt{font-size:.45em;font-weight:normal}
 
 <!-- ホーム -->
 <section id="s-home" class="screen on">
-  <h1>モンスター あつめ</h1>
-  <p class="sub" id="h-cap">きょうは なにが でるかな？</p>
-  <div class="herorow" id="h-hero"></div>
+  <div class="cloud c1"></div><div class="cloud c2"></div>
   <div class="stat"><span class="pill" id="h-rank"></span><span class="pill" id="h-today"></span><span class="pill" id="h-zukan"></span><span class="pill" id="h-food" style="display:none"></span></div>
-  <div class="menu">
-    <button class="main" id="b-scan">📷 モンスターを さがす</button>
-    <button id="b-box">🎒 なかま</button>
-    <button id="b-zukan">📖 ずかん</button>
-    <button id="b-synth">🌀 がったい</button>
-    <button id="b-battle" style="grid-column:1/3">⚔ バトル</button>
+  <p class="sub" id="h-cap" style="display:none"></p><div class="herorow" id="h-hero"></div>
+  <div class="field" id="h-field"></div>
+  <div class="dock">
+    <button id="b-box"><b>🎒</b>なかま</button>
+    <button id="b-zukan"><b>📖</b>ずかん</button>
+    <button class="main" id="b-scan"><b>📷</b><span><ruby>探<rt>さが</rt></ruby>す</span></button>
+    <button id="b-synth"><b>🥚</b>がったい</button>
+    <button id="b-battle"><b>🏟️</b>バトル</button>
   </div>
-  <p class="hint">カメラの えいぞうは この たんまつの そとには でません。<br>まだ つくりかけの しさくひんです。</p>
-  <div class="row" style="margin-top:auto"><button class="small" id="b-test">てすと（おとな用）</button></div>
+  <button class="small tst" id="b-test" style="bottom:auto;top:8px;right:8px">てすと</button>
 </section>
 
 <!-- さがす -->
@@ -191,7 +244,7 @@ ruby rt{font-size:.45em;font-weight:normal}
 </section>
 
 <!-- であう -->
-<section id="s-enc" class="screen">
+<section id="s-enc" class="screen worldbg">
   <div class="top"><button class="small" data-go="home">← もどる</button><h2 id="enc-title">あらわれた！</h2></div>
   <div class="newtag" id="enc-new" style="display:none">NEW!<small>はじめての なかま！</small></div>
   <div class="hero" id="enc-hero"></div>
@@ -203,13 +256,13 @@ ruby rt{font-size:.45em;font-weight:normal}
 </section>
 
 <!-- なかま -->
-<section id="s-box" class="screen">
+<section id="s-box" class="screen worldbg">
   <div class="top"><button class="small" data-go="home">← もどる</button><h2 id="box-title">なかま</h2></div>
   <div class="grid" id="box-grid"></div>
 </section>
 
 <!-- なかまの くわしく -->
-<section id="s-detail" class="screen">
+<section id="s-detail" class="screen worldbg">
   <div class="top"><button class="small" data-go="box">← なかま</button><h2>くわしく</h2></div>
   <div class="hero" id="d-hero"></div>
   <div class="name" id="d-name"></div>
@@ -220,6 +273,8 @@ ruby rt{font-size:.45em;font-weight:normal}
   <div class="row" id="d-evo" style="align-items:center;margin:6px 0"></div>
   <div class="note" id="d-note"></div>
   <div class="row" style="margin-top:12px"><button class="main" id="b-train">💪 とっくん</button><button class="ok" id="b-evo-now" style="display:none">✨ しんか できる！</button><button class="ok" id="b-feed" style="display:none"></button></div>
+  <div class="row" style="margin-top:10px"><button id="b-buddy">💛 あいぼうに する</button><button id="b-name">✏️ なまえ</button></div>
+  <div class="row" id="d-names" style="display:none;margin-top:8px"></div>
   <div class="row" style="margin-top:56px"><button class="small" id="b-free" style="opacity:.55;background:none;text-decoration:underline">にがす</button></div>
 </section>
 
@@ -263,7 +318,7 @@ ruby rt{font-size:.45em;font-weight:normal}
 </section>
 
 <!-- がったい -->
-<section id="s-synth" class="screen">
+<section id="s-synth" class="screen worldbg">
   <div class="top"><button class="small" data-go="home">← もどる</button><h2>がったい</h2></div>
   <p class="note" id="sy-help">2たい えらぶと、うまれる子を えらべるよ（ふくごうの ★1）。もとの 2たいは きえないよ！</p>
   <div class="note" id="sy-left" style="margin-top:0"></div>
@@ -275,7 +330,7 @@ ruby rt{font-size:.45em;font-weight:normal}
 </section>
 
 <!-- ずかん -->
-<section id="s-zukan" class="screen">
+<section id="s-zukan" class="screen worldbg">
   <div class="top"><button class="small" data-go="home">← もどる</button><h2 id="z-title">ずかん</h2></div>
   <div id="z-body"></div>
 </section>
@@ -400,7 +455,7 @@ function showHome() {
   $('h-today').textContent = `きょうの なかま ${S.today}/${DAILY_MAX}`;
   $('h-zukan').textContent = `ずかん ${Object.keys(S.seen).length}/108`;
   $('h-food').style.display = S.food > 0 ? '' : 'none'; $('h-food').textContent = `🍙 ごはん ${S.food}`;
-  renderHero();
+  renderHero(); renderField();
 }
 
 /* ---------- であう ---------- */
@@ -421,6 +476,8 @@ function encounter(m, how) {
   $('enc-hint').textContent = full ? `きょうは もう ${DAILY_MAX}たい あつめたよ。また あした！` : `きょうの なかま ${S.today}/${DAILY_MAX}（ランク ${rank()}）`;
   $('flash').style.opacity = .9; setTimeout(() => $('flash').style.opacity = 0, 80);
 }
+const NICKS = ['ポチ', 'モフ', 'ココ', 'ハル', 'ソラ', 'ミミ', 'タロ', 'ルル', 'コロ', 'ポポ', 'マル', 'チョコ', 'ユキ', 'レオ', 'ララ', 'ナナ'];
+const nm = o => (o.nick && String(o.nick).slice(0, 8)) || BY_KEY[o.key].name;
 let lastNew = false;
 function addMon(m) { lastNew = !S.seen[m.key]; const o = { id: S.nextId++, key: m.key, lv: START_LV[m.tier], xp: 0 }; S.mons.push(o); S.seen[m.key] = 1; save(); return o; }
 $('b-catch').addEventListener('click', () => {
@@ -497,6 +554,34 @@ function renderHero() {
   $('h-cap').textContent = Object.keys(S.seen).length ? 'きょうは なにが でるかな？' : 'ものを うつすと、モンスターが うまれるよ！';
 }
 
+/* ---------- トップの「なかま」 ---------- */
+const JOY = ['えへへ♪', 'やったー！', 'もっと もっと！', 'だいすき！', 'わーい！', 'くすぐったい〜', 'いっしょに あそぼ！'];
+function beep(f) { try { const a = beep.a || (beep.a = new (window.AudioContext || window.webkitAudioContext)()), o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f, a.currentTime); o.frequency.exponentialRampToValueAtTime(f * 1.6, a.currentTime + .12); g.gain.setValueAtTime(.18, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .25); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .26); } catch (e) {} }
+function renderField() {
+  const f = $('h-field'); if (!f) return;
+  const bud = S.mons.find(o => o.id === S.buddy);
+  const rest = S.mons.filter(o => o !== bud).sort((a, b) => b.lv - a.lv || a.id - b.id);
+  const list = (bud ? [bud, ...rest] : rest).slice(0, 5);
+  if (!list.length) { f.innerHTML = '<div class="egg0"><span class="e">🥚</span><span class="t">ものを うつして、なかまを よぼう！</span></div>'; return; }
+  const SL = [[50, 100, 1.25], [17, 84, .95], [83, 86, .95], [32, 62, .8], [70, 64, .8]];
+  f.innerHTML = list.map((o, i) => {
+    const m = BY_KEY[o.key], sl = SL[i], nk = m.tier < 3 ? sameLine(m, m.tier + 1) : null;
+    const ready = !!nextEvo(o, true), near = nk && !ready && tierForLv(o.lv + STEP) > m.tier && (o.xp || 0) >= 60;
+    const tag = ready ? `<button class="et ready" data-evo="${o.id}"><img class="dsil" src="art/${nk.key}.webp" alt="">✨ しんか できる！</button>` : (near || (o === bud && nk)) ? `<div class="et"><img class="dsil" src="art/${nk.key}.webp" alt="">${near ? 'あと すこし！' : `Lv${EVO_LV[m.tier + 1]} で しんか`}</div>` : '';
+    return `<div class="pet" data-id="${o.id}" style="left:${sl[0]}%;top:${sl[1]}%;--dl:${-i * .5}s;--sc:${sl[2]};z-index:${Math.round(sl[1])}"><img src="art/${o.key}.webp" alt="${m.name}"><span class="pn">${o === bud ? '💛' : ''}${nm(o)} Lv${o.lv}</span><div class="pg"><i style="width:${o.xp || 0}%"></i></div>${tag}</div>`;
+  }).join('');
+  f.querySelectorAll('.et.ready').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); const o = S.mons.find(x => x.id === +b.dataset.evo); if (o) offerEvo(o, () => go('home')); }));
+  f.querySelectorAll('.pet').forEach(e => e.addEventListener('click', () => {
+    const o = S.mons.find(x => x.id === +e.dataset.id); if (!o) return;
+    e.classList.remove('joy'); void e.offsetWidth; e.classList.add('joy');
+    e.querySelectorAll('.bub').forEach(b => b.remove());
+    const b = document.createElement('div'); b.className = 'bub'; b.textContent = JOY[Math.floor(Math.random() * JOY.length)]; e.appendChild(b); setTimeout(() => b.remove(), 1250);
+    const r = e.getBoundingClientRect(), root = $('s-home').getBoundingClientRect();
+    ['💖', '⭐', '✨', '💖', '🎵'].forEach((c, k) => { const d = document.createElement('div'); d.className = 'fl'; d.textContent = c; d.style.left = (r.left - root.left + r.width * (.2 + Math.random() * .6)) + 'px'; d.style.top = (r.top - root.top + r.height * .3) + 'px'; d.style.setProperty('--x', (Math.random() * 80 - 40) + 'px'); d.style.animationDelay = (k * .07) + 's'; $('s-home').appendChild(d); setTimeout(() => d.remove(), 1400); });
+    beep(380 + (o.id % 5) * 70);
+  }));
+}
+
 /* ---------- なにかいる！ → 召喚 → たまご → 登場 ---------- */
 let pend = null;
 const K = () => TEST.fast ? .12 : 1;
@@ -560,7 +645,7 @@ function reveal(m, label, opt = {}) {
 /* ---------- なかま ---------- */
 function cardHtml(o, sel) {
   const m = BY_KEY[o.key];
-  return `<div class="card ${sel ? 'sel' : ''}" data-id="${o.id}"><img src="art/thumb/${o.key}.webp" alt=""><div>${m.name}</div><div class="lv">Lv${o.lv} ${'★'.repeat(m.tier)}</div><div class="mini"><i style="width:${o.xp || 0}%"></i></div></div>`;
+  return `<div class="card ${sel ? 'sel' : ''}" data-id="${o.id}"><img src="art/thumb/${o.key}.webp" alt=""><div>${S.buddy === o.id ? '💛' : ''}${nm(o)}</div><div class="lv">Lv${o.lv} ${'★'.repeat(m.tier)}</div><div class="mini"><i style="width:${o.xp || 0}%"></i></div></div>`;
 }
 function showBox() {
   $('box-title').textContent = `なかま（${S.mons.length}たい）`;
@@ -574,7 +659,7 @@ function openDetail(id) {
 }
 function renderDetail() {
   const o = curMon, m = BY_KEY[o.key];
-  $('d-hero').innerHTML = art(o.key, 'idle'); $('d-name').textContent = m.name; $('d-chips').innerHTML = chips(m);
+  $('d-hero').innerHTML = art(o.key, 'idle'); $('d-name').textContent = nm(o); $('d-chips').innerHTML = chips(m);
   $('d-lv').textContent = 'Lv ' + o.lv + (o.lv >= MAXLV ? '（さいだい）' : '');
   $('d-bar').style.width = (o.lv >= MAXLV ? 100 : o.xp || 0) + '%';
   $('d-gauge').textContent = o.lv >= MAXLV ? '' : `ゲージ ${o.xp || 0}%（100%で 5レベル あがるよ）`;
@@ -583,9 +668,19 @@ function renderDetail() {
   $('b-evo-now').style.display = nextEvo(o, true) ? '' : 'none';
   $('d-note').textContent = m.note || '';
   $('b-train').disabled = o.lv >= MAXLV;
+  $('b-buddy').textContent = S.buddy === o.id ? '💛 あいぼう（ずっと いっしょ）' : '💛 あいぼうに する'; $('d-names').style.display = 'none';
   $('b-feed').style.display = S.food > 0 ? '' : 'none'; $('b-feed').textContent = `🍙 ごはん（${S.food}）`; $('b-feed').disabled = o.lv >= MAXLV;
   $('b-free').textContent = 'にがす'; $('b-free').dataset.sure = '';
 }
+$('b-buddy').addEventListener('click', () => { const o = curMon; if (!o) return; S.buddy = S.buddy === o.id ? 0 : o.id; save(); renderDetail(); toast(S.buddy ? `${nm(o)} が あいぼうに なったよ！` : 'あいぼうを やめたよ', 2200); sfx.dup(); });
+$('b-name').addEventListener('click', () => {
+  const o = curMon; if (!o) return; const box = $('d-names');
+  if (box.style.display !== 'none') { box.style.display = 'none'; return; }
+  const c = NICKS.slice().sort(() => Math.random() - .5).slice(0, 6);
+  box.innerHTML = c.map(n => `<button class="small" data-n="${n}">${n}</button>`).join('') + `<button class="small" data-n="">もとの なまえ</button>`;
+  box.style.display = 'flex'; box.style.flexWrap = 'wrap'; box.style.justifyContent = 'center';
+  box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { o.nick = b.dataset.n || ''; save(); renderDetail(); toast(o.nick ? `なまえは「${o.nick}」！` : 'もとの なまえに もどしたよ', 2200); sfx.pop(); }));
+});
 $('b-feed').addEventListener('click', () => {
   const o = curMon; if (!o || !(S.food > 0) || o.lv >= MAXLV) return;
   S.food--; const r = addGauge(o, 25); sfx.eat(); save(); renderDetail();
@@ -627,7 +722,7 @@ function offerEvo(o, back) {
   evoMon = o; evoKey = k; evoBack = back || (() => go('home'));
   go('evo'); cur = 'evo';
   $('evo-art').innerHTML = `<img class="sil" src="art/${k}.webp" alt="">`;
-  $('evo-title').textContent = `${BY_KEY[o.key].name} の ようすが…！`;
+  $('evo-title').textContent = `${nm(o)} の ようすが…！`;
   $('evo-sub').textContent = 'しんか できそう！ どんな すがたに なるかな？';
   $('evo-btns').style.display = ''; $('evo-done').style.display = 'none';
 }
@@ -639,7 +734,7 @@ $('b-evo-yes').addEventListener('click', () => {
     $('flash').style.transition = 'none'; $('flash').style.opacity = 1; void $('flash').offsetWidth; $('flash').style.transition = 'opacity .8s'; $('flash').style.opacity = 0;
     o.key = evoKey; S.seen[evoKey] = 1; save();
     img.className = 'pop'; img.style.filter = ''; img.src = `art/${evoKey}.webp`;
-    $('evo-title').textContent = `${old.name} は ${nw.name} に しんかした！`; $('evo-sub').textContent = '';
+    $('evo-title').textContent = `${o.nick ? nm(o) : old.name} は ${nw.name} に しんかした！`; $('evo-sub').textContent = '';
     $('evo-done').style.display = '';
   }, 2200 * K());
 });
@@ -870,7 +965,7 @@ $('b-box').addEventListener('click', () => go('box'));
 $('b-zukan').addEventListener('click', () => go('zukan'));
 $('b-synth').addEventListener('click', () => go('synth'));
 if (/[?&]test=1/.test(location.search)) { $('testp').style.display = 'block'; }
-window.__mc = { fuseCands, lineMonster, candLines, hashStr, offerEvo, nextEvo, addGauge, strongFoe, pickFoe, sign, reveal, matchupMul, startBattle, makeFighter, statsOf, B: () => B, S: () => S, encounter, resolve, single, compound, fuseResult, TEST, go, addMon, BY_KEY };
+window.__mc = { nm, fuseCands, lineMonster, candLines, hashStr, offerEvo, nextEvo, addGauge, strongFoe, pickFoe, sign, reveal, matchupMul, startBattle, makeFighter, statsOf, B: () => B, S: () => S, encounter, resolve, single, compound, fuseResult, TEST, go, addMon, BY_KEY };
 showHome();
 </script>
 </body>
