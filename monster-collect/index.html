@@ -429,7 +429,7 @@ function resolve(className) {
 }
 // ゲージ：100%で1だん（5レベル）。かつと半分、まけても4分の1、とっくんも4分の1
 function addGauge(o, pct) {
-  pct = Math.round(pct * (TEST.xp10 ? 4 : 1)); let ups = 0; o.xp = (o.xp || 0) + pct;
+  pct = Math.round(pct * (TEST.xp10 ? 4 : 1)); let ups = 0; if (o.lv >= MAXLV) { o.xp = 0; return { pct: 0, ups: 0 }; } o.xp = (o.xp || 0) + pct;
   while (o.lv < MAXLV && o.xp >= 100) { o.xp -= 100; o.lv = Math.min(MAXLV, o.lv + STEP); ups++; }
   if (o.lv >= MAXLV) o.xp = 0;
   save(); return { pct, ups };
@@ -455,7 +455,7 @@ function showHome() {
   $('h-today').textContent = `きょうの なかま ${S.today}/${DAILY_MAX}`;
   $('h-zukan').textContent = `ずかん ${Object.keys(S.seen).length}/108`;
   $('h-food').style.display = S.food > 0 ? '' : 'none'; $('h-food').textContent = `🍙 ごはん ${S.food}`;
-  renderHero(); renderField();
+  renderField();
 }
 
 /* ---------- であう ---------- */
@@ -613,7 +613,7 @@ function sparks(n, color) {
 let eggTimers = [];
 $('b-summon').addEventListener('click', () => {
   if (!pend) return; rollDay(); if (S.today >= DAILY_MAX && !TEST.nolimit) return;
-  const { m, label } = pend, col = famColor(m); pend = null; if (!m) return;
+  const { m, label } = pend; pend = null; if (!m) return; const col = famColor(m);
   const owned = S.mons.some(o => o.key === m.key), isNew = !S.seen[m.key];
   S.today++; if (label && label !== 'てすと' && !S.src[m.key]) S.src[m.key] = label;
   if (owned) { S.food = (S.food || 0) + 1; S.seen[m.key] = 1; save(); } else addMon(m);
@@ -690,7 +690,7 @@ $('b-feed').addEventListener('click', () => {
 $('b-free').addEventListener('click', () => {
   const b = $('b-free');
   if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'ほんとうに にがす？'; return; }
-  S.mons = S.mons.filter(o => o !== curMon); save(); toast('ばいばい！'); go('box');
+  if (S.buddy === curMon.id) S.buddy = 0; S.mons = S.mons.filter(o => o !== curMon); save(); toast('ばいばい！'); go('box');
 });
 $('b-train').addEventListener('click', () => startTrain());
 $('b-evo-now').addEventListener('click', () => { curMon.declined = 0; offerEvo(curMon, () => { go('detail'); renderDetail(); }); });
@@ -887,11 +887,11 @@ function renderBattleKeepAnim() {
 function endCheck() {
   if (B.me.hp > 0 && B.foe.hp > 0 && !B.captured) { log(($('bt-log').textContent || '') + '\nつぎは どうする？'); return; }
   B.over = true; $('bt-cmds').style.display = 'none'; $('bt-end').style.display = '';
+  if (B.captured) { rollDay(); if (S.today >= DAILY_MAX && !TEST.nolimit) B.captured = false; }
   const won = !!(B.foe.hp <= 0 || B.captured); B.won = won;
   const team = [B.mon, B.comp].filter(o => o && S.mons.includes(o)), before = team.map(o => ({ lv: o.lv, xp: o.xp || 0 }));
   const gain = won ? 50 : 25, res = team.map(o => addGauge(o, gain));
   $('bt-gauge').innerHTML = team.map((o, i) => `<div class="gl"><span style="min-width:96px">${BY_KEY[o.key].name}</span><div class="bar"><i style="width:${o.xp || 0}%"></i></div><span>+${res[i].pct}%${res[i].ups ? '　Lv' + o.lv + '！' : ''}</span></div>`).join('');
-  if (B.captured) { rollDay(); if (S.today >= DAILY_MAX && !TEST.nolimit) B.captured = false; }
   if (B.captured) {
     const fm = BY_KEY[B.foe.key]; log(`よわった！ ${fm.name} は なかまに なりたそう…！\nなかまに なったよ！`);
     S.today++; addMon(fm); save(); B.gotKey = fm.key;
