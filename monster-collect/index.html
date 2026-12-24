@@ -84,6 +84,13 @@ ruby rt{font-size:.45em;font-weight:normal}
 @keyframes newin{from{transform:scale(0) rotate(-30deg)}to{transform:scale(1) rotate(-3deg)}}
 @keyframes pulse2{50%{box-shadow:0 5px 0 #b86a00,0 0 50px #ffd24a}}
 .srcn{font-size:11px;color:var(--sub)}
+.cand{position:relative;width:clamp(96px,22vw,140px);background:var(--panel);border-radius:16px;padding:8px 4px 6px;text-align:center;cursor:pointer;border:3px solid transparent}
+.cand img{width:100%;aspect-ratio:1;object-fit:contain}
+.cand.new img{filter:brightness(0) opacity(.55)}
+.cand.sel{border-color:#ffd24a;background:var(--panel2);box-shadow:0 0 18px #ffd24a88}
+.cand .cn{font-size:14px;font-weight:bold}
+.cand .nq{position:absolute;top:-8px;right:-6px;background:linear-gradient(#ffe36a,#ffb000);color:#2a1500;font-size:12px;font-weight:900;border-radius:10px;padding:1px 7px;transform:rotate(8deg)}
+.cand .cf{display:flex;gap:4px;justify-content:center;margin-top:3px}.cand .cf i{width:14px;height:6px;border-radius:3px}
 .signbox{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .orb{width:min(46vw,220px);aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(70px,18vw,120px);font-weight:bold;color:#fff;
  background:radial-gradient(circle at 35% 30%,#fff9,#ffd24a55 40%,#7a5cff33 70%,#0000 72%);box-shadow:0 0 60px 20px #ffd24a66;animation:orb 1.6s ease-in-out infinite}
@@ -258,9 +265,10 @@ ruby rt{font-size:.45em;font-weight:normal}
 <!-- がったい -->
 <section id="s-synth" class="screen">
   <div class="top"><button class="small" data-go="home">← もどる</button><h2>がったい</h2></div>
-  <p class="note" id="sy-help">ちがう ぞくの 2たいを えらんでね。あたらしい ふくごうの こ（★1）が うまれるよ。もとの 2たいは きえないよ！</p>
+  <p class="note" id="sy-help">2たい えらぶと、うまれる子を えらべるよ（ふくごうの ★1）。もとの 2たいは きえないよ！</p>
   <div class="note" id="sy-left" style="margin-top:0"></div>
   <div class="row" id="sy-pick" style="min-height:130px;align-items:center"></div>
+  <div class="row" id="sy-cands" style="min-height:8px"></div>
   <div class="row"><button class="main" id="b-fuse" disabled>がったい！</button></div>
   <div class="note" id="sy-msg"></div>
   <div class="grid" id="sy-grid"></div>
@@ -639,24 +647,34 @@ $('b-evo-ok').addEventListener('click', () => offerEvo(evoMon, evoBack)); // つ
 
 /* ---------- がったい ---------- */
 let pick = [];
-function fuseResult(a, b) { // 元の2体はきえない。できるのは複合の★1
-  const ma = BY_KEY[a.key], mb = BY_KEY[b.key];
-  if (ma.fam.length !== 1 || mb.fam.length !== 1) return { err: 'ふくごうの こは がったいに つかえないよ' };
-  if (ma.fam[0] === mb.fam[0]) return { err: 'ちがう ぞくの 2たいを えらんでね' };
-  return { m: compound(PAIR_NO[pairKey([ma.fam[0], mb.fam[0]])], 1) };
+// がったい：2体の族から1つずつ えらんだ「ちがう族の くみあわせ」が、うまれる子の こうほ（★1・Lv1）。おや自身の くみあわせは のぞく
+function fuseCands(a, b) {
+  const fa = BY_KEY[a.key].fam, fb = BY_KEY[b.key].fam, own = new Set();
+  [fa, fb].forEach(f => { if (f.length === 2) own.add(pairKey(f)); });
+  const done = new Set(), out = [];
+  for (const x of fa) for (const y of fb) {
+    if (x === y) continue; const k = pairKey([x, y]);
+    if (own.has(k) || done.has(k)) continue; done.add(k); out.push(compound(PAIR_NO[k], 1));
+  }
+  if (!out.length) return { err: fa.length === 1 && fb.length === 1 && fa[0] === fb[0] ? 'ちがう ぞくの 2たいを えらんでね' : 'この 2たいは くみあわせが ないよ。ほかの 2たいを えらんでね' };
+  return { cands: out };
 }
+function fuseResult(a, b, key) { const r = fuseCands(a, b); if (r.err) return r; const m = r.cands.find(c => c.key === key) || (r.cands.length === 1 ? r.cands[0] : null); return m ? { m } : { err: 'うまれる子を えらんでね' }; }
+let candSel = null;
 function rollFuse() { if (S.fday !== today()) { S.fday = today(); S.fused = 0; save(); } }
 const FUSE_MAX = 3;
-function showSynth() { pick = []; renderSynth(); }
+function showSynth() { pick = []; candSel = null; renderSynth(); }
 function renderSynth() {
   $('sy-grid').innerHTML = S.mons.map(o => cardHtml(o, pick.includes(o.id))).join('') || '<p class="note">なかまが 2たい いると がったいできるよ</p>';
   $('sy-grid').querySelectorAll('.card').forEach(c => c.addEventListener('click', () => {
-    const id = +c.dataset.id; pick = pick.includes(id) ? pick.filter(x => x !== id) : [...pick, id].slice(-2); renderSynth();
+    const id = +c.dataset.id; pick = pick.includes(id) ? pick.filter(x => x !== id) : [...pick, id].slice(-2); candSel = null; renderSynth();
   }));
   const [a, b] = pick.map(id => S.mons.find(o => o.id === id));
   $('sy-pick').innerHTML = [a, b].map(o => o ? `<div class="card" style="width:110px">${cardHtml(o).replace('class="card ', 'data-x="1" class="x ')}</div>` : `<div class="card" style="width:110px;min-height:110px;display:flex;align-items:center;justify-content:center;opacity:.5">？</div>`).join('<span style="font-size:30px">＋</span>');
-  let msg = '', ok = false;
-  if (a && b) { const r = fuseResult(a, b); if (r.err) msg = r.err; else { ok = true; const t = r.m; msg = `できるのは…… ★ ふくごうの ${FNAME[t.fam[0]]}×${FNAME[t.fam[1]]} ぞく（なにが うまれるかは おたのしみ！）`; } }
+  let msg = '', ok = false, cands = [];
+  if (a && b) { const r = fuseCands(a, b); if (r.err) msg = r.err; else { cands = r.cands; if (cands.length === 1) candSel = cands[0].key; ok = !!candSel; msg = cands.length === 1 ? 'うまれるのは、この子！' : 'うまれる子を えらんでね！'; } }
+  $('sy-cands').innerHTML = cands.map(m => { const sn = S.seen[m.key]; return `<div class="cand ${candSel === m.key ? 'sel' : ''} ${sn ? '' : 'new'}" data-k="${m.key}"><img src="art/thumb/${m.key}.webp" alt=""><div class="cn">${sn ? m.name : '？？？'}</div>${sn ? '' : '<div class="nq">NEW?</div>'}<div class="cf">${m.fam.map(f => `<i style="background:${FCOL[f]}"></i>`).join('')}</div></div>`; }).join('');
+  $('sy-cands').querySelectorAll('.cand').forEach(c => c.addEventListener('click', () => { candSel = c.dataset.k; renderSynth(); }));
   rollFuse(); const left = FUSE_MAX - S.fused, lim = left <= 0 && !TEST.nolimit;
   $('sy-left').textContent = `きょうの がったい ${S.fused}/${FUSE_MAX}` + (lim ? '　また あした！' : '');
   $('sy-msg').textContent = msg; $('b-fuse').disabled = !ok || lim;
@@ -664,8 +682,8 @@ function renderSynth() {
 $('b-fuse').addEventListener('click', () => {
   const [a, b] = pick.map(id => S.mons.find(o => o.id === id)); if (!a || !b) return;
   rollFuse(); if (S.fused >= FUSE_MAX && !TEST.nolimit) return;
-  const r = fuseResult(a, b); if (!r.m) return;
-  S.fused++; addMon(r.m); pick = [];
+  const r = fuseResult(a, b, candSel); if (!r.m) return;
+  S.fused++; addMon(r.m); pick = []; candSel = null;
   reveal(r.m, '', { title: 'がったい せいこう！', hint: `もとの 2たいは そのままだよ！（きょうの がったい ${S.fused}/${FUSE_MAX}）` });
 });
 
@@ -852,7 +870,7 @@ $('b-box').addEventListener('click', () => go('box'));
 $('b-zukan').addEventListener('click', () => go('zukan'));
 $('b-synth').addEventListener('click', () => go('synth'));
 if (/[?&]test=1/.test(location.search)) { $('testp').style.display = 'block'; }
-window.__mc = { lineMonster, candLines, hashStr, offerEvo, nextEvo, addGauge, strongFoe, pickFoe, sign, reveal, matchupMul, startBattle, makeFighter, statsOf, B: () => B, S: () => S, encounter, resolve, single, compound, fuseResult, TEST, go, addMon, BY_KEY };
+window.__mc = { fuseCands, lineMonster, candLines, hashStr, offerEvo, nextEvo, addGauge, strongFoe, pickFoe, sign, reveal, matchupMul, startBattle, makeFighter, statsOf, B: () => B, S: () => S, encounter, resolve, single, compound, fuseResult, TEST, go, addMon, BY_KEY };
 showHome();
 </script>
 </body>
