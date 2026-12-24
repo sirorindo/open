@@ -92,7 +92,12 @@ ruby rt{font-size:.45em;font-weight:normal}
 .fl{position:absolute;pointer-events:none;font-size:clamp(22px,5vmin,36px);animation:flup 1.1s ease-out forwards;z-index:4}
 @keyframes flup{from{opacity:1;transform:translate(0,0) scale(.6)}to{opacity:0;transform:translate(var(--x),-90px) scale(1.3)}}
 .pet .et{display:flex;align-items:center;justify-content:center;gap:4px;margin:4px auto 0;background:#13203add;color:#fff;border-radius:999px;padding:2px 10px 2px 4px;font-size:clamp(11px,2vmin,15px);font-weight:bold;width:max-content;max-width:100%}
-.pet .et .dsil{width:clamp(22px,4.4vmin,34px);height:clamp(22px,4.4vmin,34px)}
+.pet .et .dsil,.plabel .et .dsil{width:clamp(22px,4.4vmin,34px);height:clamp(22px,4.4vmin,34px);filter:brightness(0) opacity(.8);animation:none;aspect-ratio:auto}
+.plabel{position:absolute;transform:translate(-50%,0);z-index:300;text-align:center;width:max-content;max-width:46%;cursor:pointer;margin-top:2px}
+.plabel .pn{display:inline-block;background:#ffffffe6;color:#13203a;border-radius:999px;padding:0 10px;font-size:clamp(12px,2.2vmin,16px);font-weight:bold;box-shadow:0 2px 4px #0002}
+.plabel .pg{width:80px;height:6px;background:#0003;border-radius:4px;margin:3px auto 0;overflow:hidden}.plabel .pg i{display:block;height:100%;background:linear-gradient(90deg,#3ccf91,#ffd24a)}
+.plabel .et{display:flex;align-items:center;justify-content:center;gap:4px;margin:4px auto 0;background:#13203add;color:#fff;border-radius:999px;padding:2px 10px 2px 4px;font-size:clamp(11px,2vmin,15px);font-weight:bold;width:max-content}
+.plabel .et.ready{background:linear-gradient(#ffe36a,#ffb000);color:#2a1500;border:0;min-height:0;animation:pulse2 1.4s ease-in-out infinite;box-shadow:0 0 18px #ffd24a}
 .pet .et.ready{background:linear-gradient(#ffe36a,#ffb000);color:#2a1500;border:0;min-height:0;animation:pulse2 1.4s ease-in-out infinite;box-shadow:0 0 18px #ffd24a}
 .egg0{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-weight:bold;color:#13203a}
 .egg0 .e{font-size:clamp(80px,22vmin,160px);animation:joy 2s ease-in-out infinite;display:block}
@@ -568,8 +573,9 @@ function renderField() {
     const m = BY_KEY[o.key], sl = SL[i], nk = m.tier < 3 ? sameLine(m, m.tier + 1) : null;
     const ready = !!nextEvo(o, true), near = nk && !ready && tierForLv(o.lv + STEP) > m.tier && (o.xp || 0) >= 60;
     const tag = ready ? `<button class="et ready" data-evo="${o.id}"><img class="dsil" src="art/${nk.key}.webp" alt="">✨ しんか できる！</button>` : (near || (o === bud && nk)) ? `<div class="et"><img class="dsil" src="art/${nk.key}.webp" alt="">${near ? 'あと すこし！' : `Lv${EVO_LV[m.tier + 1]} で しんか`}</div>` : '';
-    return `<div class="pet" data-id="${o.id}" style="left:${sl[0]}%;top:${sl[1]}%;--dl:${-i * .5}s;--sc:${sl[2]};z-index:${Math.round(sl[1])}"><img src="art/${o.key}.webp" alt="${m.name}"><span class="pn">${o === bud ? '💛' : ''}${nm(o)} Lv${o.lv}</span><div class="pg"><i style="width:${o.xp || 0}%"></i></div>${tag}</div>`;
+    return `<div class="pet" data-id="${o.id}" style="left:${sl[0]}%;top:${sl[1]}%;--dl:${-i * .5}s;--sc:${sl[2]};z-index:${Math.round(sl[1])}"><img src="art/${o.key}.webp" alt="${m.name}"></div><div class="plabel" data-id="${o.id}" style="left:${sl[0]}%;top:${sl[1]}%"><span class="pn">${o === bud ? '💛' : ''}${nm(o)} Lv${o.lv}</span><div class="pg"><i style="width:${o.xp || 0}%"></i></div>${tag}</div>`;
   }).join('');
+  f.querySelectorAll('.plabel').forEach(l => l.addEventListener('click', () => { const pt = f.querySelector(`.pet[data-id="${l.dataset.id}"]`); if (pt) pt.click(); }));
   f.querySelectorAll('.et.ready').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); const o = S.mons.find(x => x.id === +b.dataset.evo); if (o) offerEvo(o, () => go('home')); }));
   f.querySelectorAll('.pet').forEach(e => e.addEventListener('click', () => {
     const o = S.mons.find(x => x.id === +e.dataset.id); if (!o) return;
