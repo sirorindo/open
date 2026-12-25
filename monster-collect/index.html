@@ -378,7 +378,8 @@ const $ = id => document.getElementById(id);
 const FCOL = {kemono:'#b5835a',tsubasa:'#3aa6e0',mizu:'#2f6fd6',machine:'#d44a4a',golem:'#7d838f',tsukumo:'#8e5bd0',kakuto:'#f08a24',akuma:'#e65aa7'};
 const FNAME = Object.fromEntries(FAMILIES.map(f => [f.id, f.name]));
 const BY_KEY = Object.fromEntries(MONSTERS.map(m => [m.key, m]));
-const DAILY_MAX = 5, STEP = 5, MAXLV = 100;
+const UNLIM = true, DAILY_MAX = UNLIM ? Infinity : 5, STEP = 5, MAXLV = 100; // 1日の召喚の上限（UNLIM=true で なし）
+const cnt = () => UNLIM ? `${S.today}` : `${cnt()}`;
 const VIDEOS = new Set(); // 動画（Wan）ができた子の key をここに足す。video/<key>.mp4 を絵のかわりに流す
 const TEST = { nolimit:false, xp10:false, fast:false };
 
@@ -461,7 +462,7 @@ function chips(m) { return m.fam.map(f => `<span class="chip" style="background:
 function showHome() {
   rollDay();
   $('h-rank').textContent = 'ランク ' + rank();
-  $('h-today').textContent = `きょうの なかま ${S.today}/${DAILY_MAX}`;
+  $('h-today').textContent = `きょうの なかま ${cnt()}`;
   $('h-zukan').textContent = `ずかん ${Object.keys(S.seen).length}/108`;
   $('h-food').style.display = S.food > 0 ? '' : 'none'; $('h-food').textContent = `🍙 ごはん ${S.food}`;
   renderField();
@@ -482,7 +483,7 @@ function encounter(m, how) {
   rollDay();
   const full = S.today >= DAILY_MAX && !TEST.nolimit;
   $('b-catch').disabled = full; $('b-catch').style.display = ''; $('b-leave').textContent = 'にがす'; $('enc-title').style.cssText = '';
-  $('enc-hint').textContent = full ? `きょうは もう ${DAILY_MAX}たい あつめたよ。また あした！` : `きょうの なかま ${S.today}/${DAILY_MAX}（ランク ${rank()}）`;
+  $('enc-hint').textContent = full ? `きょうは もう ${DAILY_MAX}たい あつめたよ。また あした！` : `きょうの なかま ${cnt()}（ランク ${rank()}）`;
   $('flash').style.opacity = .9; setTimeout(() => $('flash').style.opacity = 0, 80);
 }
 const NICKS = ['ポチ', 'モフ', 'ココ', 'ハル', 'ソラ', 'ミミ', 'タロ', 'ルル', 'コロ', 'ポポ', 'マル', 'チョコ', 'ユキ', 'レオ', 'ララ', 'ナナ'];
@@ -613,7 +614,7 @@ function sign(m, label, strong) {
   $('sg-sub').textContent = strong ? `${lb} の ちかくに、つよそうな やつが…！ たたかって よわらせると なかまに なるよ！` : `${lb} の ちかくに、ふしぎな けはいが…！`;
   rollDay(); const full = S.today >= DAILY_MAX && !TEST.nolimit;
   $('b-summon').disabled = full; $('b-fight').disabled = full;
-  $('sg-hint').textContent = full ? `きょうは もう ${DAILY_MAX}たい あつめたよ。また あした！` : `きょうの なかま ${S.today}/${DAILY_MAX}`;
+  $('sg-hint').textContent = full ? `きょうは もう ${DAILY_MAX}たい あつめたよ。また あした！` : `きょうの なかま ${cnt()}`;
   $('flash').style.transition = 'none'; $('flash').style.opacity = .95; void $('flash').offsetWidth; $('flash').style.transition = 'opacity .6s'; $('flash').style.opacity = 0;
   if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
 }
@@ -656,7 +657,7 @@ function reveal(m, label, opt = {}) {
   $('b-catch').style.display = 'none'; $('b-leave').textContent = 'やったー！';
   const isNew = opt.isNew !== undefined ? opt.isNew : lastNew;
   const nt = $('enc-new'); nt.className = 'newtag'; nt.style.display = isNew ? '' : 'none'; if (isNew) { void nt.offsetWidth; nt.classList.add('on'); sfx.fanfare(); $('flash').style.transition = 'none'; $('flash').style.opacity = .8; void $('flash').offsetWidth; $('flash').style.transition = 'opacity .8s'; $('flash').style.opacity = 0; } else if (opt.dup) sfx.dup(); else sfx.pop();
-  $('enc-hint').textContent = opt.hint || (opt.dup ? `もう いるよ！ ごはんに なったよ 🍙（ごはん ${S.food}）　きょうの なかま ${S.today}/${DAILY_MAX}` : isNew ? `はじめての なかま！（きょうの なかま ${S.today}/${DAILY_MAX}）` : `また あえたね！（きょうの なかま ${S.today}/${DAILY_MAX}）`);
+  $('enc-hint').textContent = opt.hint || (opt.dup ? `もう いるよ！ ごはんに なったよ 🍙（ごはん ${S.food}）　きょうの なかま ${cnt()}` : isNew ? `はじめての なかま！（きょうの なかま ${cnt()}）` : `また あえたね！（きょうの なかま ${cnt()}）`);
 }
 
 /* ---------- なかま ---------- */
@@ -930,7 +931,7 @@ $('bt-quit').addEventListener('click', () => { B = null; wildPend = null; go('ho
 $('bt-home').addEventListener('click', () => { B = null; wildPend = null; go('home'); });
 $('bt-again').addEventListener('click', () => {
   const b = B; if (!b) return;
-  if (b.captured) { const m = BY_KEY[b.gotKey]; wildPend = null; reveal(m, '', { title: 'たたかって ともだちに なった！', hint: `なかまに なったよ！（きょうの なかま ${S.today}/${DAILY_MAX}）` }); return; }
+  if (b.captured) { const m = BY_KEY[b.gotKey]; wildPend = null; reveal(m, '', { title: 'たたかって ともだちに なった！', hint: `なかまに なったよ！（きょうの なかま ${cnt()}）` }); return; }
   if (S.mons.includes(b.mon)) { rollDay(); if (b.wild) { if (S.today >= DAILY_MAX && !TEST.nolimit) { go('home'); toast('きょうは もう 5たい なかまに なったよ。また あした！', 3000); return; } wildPend = b.wild; } startBattle(b.mon, null, b.comp && S.mons.includes(b.comp) ? b.comp : null); } else go('home');
 });
 $('b-battle').addEventListener('click', () => { wildPend = null; go('bpick'); });

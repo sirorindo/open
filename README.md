@@ -29,6 +29,7 @@
 | [body-target/](body-target/) | からだで パンチ（体を動かす的当て・試作） | — | https://sirorindo.github.io/open/body-target/ |
 | [sword-shake/](sword-shake/) | iPhoneを振ると剣が動く（つなぎ方くらべ・試作） | — | https://sirorindo.github.io/open/sword-shake/ |
 | [monster-collect/](monster-collect/) | モンスター あつめ（試作） | — | https://sirorindo.github.io/open/monster-collect/ |
+| [kuku-burst/](kuku-burst/) | 九九バースト！（試作） | — | https://sirorindo.github.io/open/kuku-burst/ |
 | [trash/](trash/) | しさくばこ（あそびばに載せていないページのリンク集） | — | https://sirorindo.github.io/open/trash/ |
 
 `shots/` はあそびばのカードに使っている画面写真です。
