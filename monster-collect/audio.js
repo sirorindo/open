@@ -202,6 +202,7 @@
     eggTick(v) { const t = T(); noise(A.se, t, .03, .2 * v, { type: 'bandpass', f: 1500, q: 2 }); osc(A.se, 'sine', 900, t, .05, .2 * v, { to: 500 }); },
     crack() { const t = T(); noise(A.se, t, .25, .45, { f: 3000 }); [1400, 2100, 2800].forEach((f, k) => osc(A.se, 'triangle', f, t + k * .03, .08, .1, { to: f * .6 })); },
     burst() { const t = T(); noise(A.se, t, .9, .3, { type: 'bandpass', f: 6000, to: 800, q: .6 }); kick(A.se, t, .9, 120); [72, 76, 79, 84].forEach((n, k) => bell(A.se, mtof(n), t + k * .04, 1, .12)); sparkle(A.se, t + .1, 8, 84, 14, .05); },
+    kira() { const t = T(); noise(A.se, t, .9, .16, { type: 'bandpass', f: 3000, to: 9000, q: 1.2, att: .4 }); [84, 88, 91, 96, 100, 103].forEach((n, k) => bell(A.se, mtof(n), t + k * .08, .9, .16)); sparkle(A.se, t + .5, 10, 90, 14, .06); },
     levelUp() { const t = T(); [72, 76, 79, 84, 88].forEach((n, k) => bell(A.se, mtof(n), t + k * .07, .6, .22)); sparkle(A.se, t + .3, 5, 88, 10, .05); },
     gauge(n) { const t = T(); for (let k = 0; k < n; k++) osc(A.se, 'sine', 600 + k * 70, t + k * .07, .06, .16); },
     eat() { const t = T(); [0, .1, .2].forEach(d => { osc(A.se, 'square', 150, t + d, .06, .16, { to: 100, lp: 700 }); noise(A.se, t + d, .04, .07, { type: 'bandpass', f: 900 }); }); bell(A.se, 880, t + .32, .35, .2); },
@@ -300,11 +301,12 @@
     // 画面が かわるとき：BGM を ちがうものに
     wrap('go', name => { scene(name); if (name === 'egg') eggSeq(); if (name === 'battle') setTimeout(() => scene('battle'), 0); });
     // なにかいる！
-    wrap('sign', (m, label, strong) => { scene('sign'); play('alert', !!strong); });
+    wrap('sign', (m, label, strong, kiraHit) => { scene('sign'); play('alert', !!strong); if (kiraHit) setTimeout(() => play('kira'), 250); });
     // 登場：★で ちがう音。NEWは さらに おおきく
     wrapBefore('reveal', (m, label, opt) => {
       opt = opt || {}; const isNew = opt.isNew !== undefined ? opt.isNew : (typeof lastNew !== 'undefined' ? lastNew : false);
       if (opt.dup) play('dup'); else play('reveal', (m && m.tier) || 1, !!isNew);
+      if (opt.kira) setTimeout(() => play('kira'), 700);
       const wait = ((!opt.dup && m && m.tier >= 3) || isNew ? 4200 : 2600);
       setTimeout(() => { clearTimeout(calmTimer); calmTimer = setTimeout(() => { if (A && mode === 0 && typeof cur !== 'undefined' && cur === 'enc') startTrack('calm'); }, wait); }, 0); // go('enc') が タイマーを けすので、そのあとで セット
     });
