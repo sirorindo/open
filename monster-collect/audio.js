@@ -253,9 +253,9 @@
     const m = { home: 'home', scan: 'scan', sign: strong ? 'danger' : 'sign', egg: null, enc: null, battle: wild ? 'boss' : 'battle', train: 'train', evo: 'mystic', synth: 'mystic' };
     return name in m ? m[name] : 'calm';
   }
-  let calmTimer = 0;
+  let calmTimer = 0, evoT = [];
   function scene(name) {
-    clearTimeout(calmTimer);
+    clearTimeout(calmTimer); if (name !== 'evo') { evoT.forEach(clearTimeout); evoT = []; }
     if (eggBus && name !== 'egg' && name !== 'enc' && A) { const o = eggBus; eggBus = null; try { const n = A.c.currentTime; o.gain.setValueAtTime(1, n); o.gain.linearRampToValueAtTime(0.0001, n + .6); } catch (e) { /* ok */ } setTimeout(() => { try { o.disconnect(); } catch (e) { /* ok */ } }, 1200); }
     if (!A) return;
     const tr = trackFor(name);
@@ -280,7 +280,7 @@
   }
 
   function ensure() {
-    if (A) { if (A.c.state === 'suspended') A.c.resume(); return true; }
+    if (A) { if (A.c.state !== 'running') A.c.resume(); return true; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* ok */ }
     A = build(new AC()); applyMode(); return true;
@@ -310,7 +310,7 @@
     });
     // レベルが あがった
     const ag = window.addGauge;
-    window.addGauge = function (o, pct) {
+    if (typeof ag === 'function') window.addGauge = function (o, pct) {
       const r = ag.apply(this, arguments);
       try { if (r && r.ups) setTimeout(() => play('levelUp'), (typeof cur !== 'undefined' && cur === 'battle') ? 1300 : 250); } catch (e) { /* ok */ }
       return r;
@@ -350,7 +350,7 @@
       const id = b.id || '';
       if (id === 'b-summon') play('summon');
       else if (id === 'b-fight' || id === 'bp-solo') play('cmd');
-      else if (id === 'b-evo-yes') { const k = (typeof K === 'function') ? K() : 1; clearTimeout(calmTimer); stopTrack(.3); play('evoCharge', 2.2 * k); setTimeout(() => play('evoBurst'), 2200 * k); setTimeout(() => { if (typeof cur !== 'undefined' && cur === 'evo') startTrack('mystic'); }, 2200 * k + 3200); }
+      else if (id === 'b-evo-yes') { const k = (typeof K === 'function') ? K() : 1; clearTimeout(calmTimer); stopTrack(.3); play('evoCharge', 2.2 * k); evoT.forEach(clearTimeout); evoT = [setTimeout(() => play('evoBurst'), 2200 * k), setTimeout(() => { if (typeof cur !== 'undefined' && cur === 'evo') startTrack('mystic'); }, 2200 * k + 3200)]; }
       else if (id === 'b-fuse') play('fuseCharge');
       else if (id === 'b-train') { trainN = 0; play('ok'); }
       else if (id === 'b-feed' || id === 'b-free') { if (id === 'b-free') play('click'); }
@@ -363,7 +363,7 @@
 
     // ミュートボタン
     const btn = document.createElement('button'); btn.id = 'mca-mute'; btn.type = 'button';
-    btn.style.cssText = 'position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2000;width:44px;height:44px;border-radius:50%;border:2px solid #fff;background:#ffffffd9;color:#13203a;font-size:22px;line-height:44px;padding:0;cursor:pointer;touch-action:manipulation';
+    btn.style.cssText = 'position:fixed;right:10px;top:calc(60px + env(safe-area-inset-top,0px));z-index:2000;width:44px;height:44px;border-radius:50%;border:2px solid #fff;background:#ffffffd9;color:#13203a;font-size:22px;line-height:44px;padding:0;cursor:pointer;touch-action:manipulation';
     const ICON = ['🎵', '🔔', '🔇'], MSG = ['おんがく ＋ こうかおん', 'こうかおん だけ', 'おとなし'];
     const paint = () => { btn.textContent = ICON[mode]; btn.setAttribute('aria-label', MSG[mode]); };
     btn.addEventListener('click', () => {
