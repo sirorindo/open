@@ -185,7 +185,7 @@ function nextLeg(){
 function newCargo(){cargo=roadPoint(700);do drop=roadPoint(0);while(Math.hypot(drop.x-cargo.x,drop.y-cargo.y)<1500);held=false}
 
 // ---- 入力 ----
-$("next").onclick=next;$("menu").onclick=menu;$("toMenu").onclick=menu;$("view").onclick=toggleView;$("back").onclick=()=>showSet("modes");
+$("next").onclick=next;$("menu").onclick=menu;$("toMenu").onclick=menu;$("view").onclick=()=>{toggleView();$("view").blur()};$("back").onclick=()=>showSet("modes");
 document.querySelectorAll("#modes .mode").forEach((b,i)=>b.onclick=()=>{menuSet="modes";pick(i);enter()});
 document.querySelectorAll("#jobs .mode").forEach((b,i)=>b.onclick=()=>{menuSet="jobs";pick(i);enter()});
 $("horn").onpointerdown=horn;
@@ -199,6 +199,9 @@ onkeydown=e=>{if(map[e.key])keys[map[e.key]]=1;if((e.key==="v"||e.key==="V")&&st
  else if(state==="clear"&&ready()){if(e.key==="Enter")next();if(e.key==="Escape")menu()}
  else if(state==="play"&&e.key==="Escape")menu()};
 onkeyup=e=>{if(map[e.key])keys[map[e.key]]=0};
+// 別の窓へ移ると keyup が届かないので、押しっぱなしを消す。裏に回ったら音も止める
+addEventListener("blur",()=>{keys={}});
+document.addEventListener('visibilitychange',()=>{if(!ac)return;try{document.hidden?ac.suspend():ac.resume()}catch(e){}});
 document.addEventListener("contextmenu",e=>e.preventDefault());
 
 function input(){
