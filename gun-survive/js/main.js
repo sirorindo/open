@@ -151,13 +151,15 @@ window.addEventListener('resize', resize);
 let state = 'title'; // title | play | pause | settings | result
 let settingsFrom = 'title';
 let playTime = 0, kills = 0, shots = 0, hits = 0;
+let clearT = 0; // ぜんぶ倒してからの時間
 
 function newGame() {
   player.reset();
   weapon.reset();
   enemies.reset();
   fx.clear();
-  playTime = 0; kills = 0; shots = 0; hits = 0;
+  playTime = 0; kills = 0; shots = 0; hits = 0; clearT = 0;
+  hud.clearVignette();
   weapon.shotCount = 0;
   hud.setEnemies(enemies.alive);
 }
@@ -199,6 +201,7 @@ function toTitle() {
 }
 function endGame(win) {
   state = 'result';
+  hud.clearVignette();
   input.exitLock();
   $('resultTitle').textContent = win ? 'ぜんぶ たおした！' : 'やられた…';
   const acc = shots ? Math.round((hits / shots) * 100) : 0;
@@ -212,7 +215,6 @@ enemies.onKill = (e) => {
   hud.setEnemies(enemies.alive);
   hud.toastMsg(e.kind === 'drone' ? 'ドローン げきは！' : '的 げきは！', 0.9);
   input.rumble(0.6, 0.8, 140);
-  if (enemies.alive === 0) setTimeout(() => { if (state === 'play') endGame(true); }, 900);
 };
 enemies.onPlayerHit = (n) => {
   if (state !== 'play') return;
@@ -415,6 +417,8 @@ function update(dt) {
     const fov = baseFov * (1 + (MACHINE_GUN.adsFov - 1) * weapon.adsT) * (1 + weapon.sprintT * 0.06);
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     hud.update(dt, { player, weapon, camera, onTarget: aim.onTarget, ads: weapon.adsT });
+    // さいごの1体のあと 0.9 秒で結果へ（一時停止しても、つづければ進む）
+    if (state === 'play' && enemies.alive === 0) { clearT += dt; if (clearT >= 0.9) endGame(true); }
   } else {
     menu.update(dt);
     sfx.setHum(99, 0);
