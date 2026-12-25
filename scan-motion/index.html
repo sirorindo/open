@@ -85,6 +85,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .zc.no img{filter:brightness(0);opacity:.22}
 #toast{position:absolute;left:50%;top:30%;transform:translateX(-50%);background:rgba(255,248,230,.95);color:#1d2b3a;font-weight:900;font-size:clamp(22px,4vw,34px);padding:14px 22px;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap}
 /* タブレット（指で持つ大きな画面）：スキャンボタンを右下寄りにして、右手の親指で押しやすくする。iPhone（小さい画面）はそのまま */
+@media (max-width:480px){#dbgBtn{bottom:calc(108px + env(safe-area-inset-bottom))}#dbg{bottom:calc(160px + env(safe-area-inset-bottom))}} /* せまい画面：スキャンボタンと重ねない */
 @media (min-width:700px) and (min-height:600px) and (pointer:coarse){
   #scan{left:auto;right:calc(28px + env(safe-area-inset-right));transform:none}
   #scan.alert{animation-name:shkR}#scan.hint2{animation-name:shk2R}
@@ -441,7 +442,19 @@ function startWatch() { if (watchOn) return; watchOn = true; setTimeout(watchSte
 $('dbgMild').checked = mild; $('dbgMild').addEventListener('change', e => { mild = e.target.checked; try { localStorage.setItem('scanMotion.mild', mild ? '1' : '0'); } catch (x) {} applyStage(); });
 $('dbgAlert').addEventListener('click', () => { if (!busy) { unlockAudio(); startAlert('test', false); } });
 $('dbgAlertSp').addEventListener('click', () => { if (!busy) { unlockAudio(); startAlert('test', true); } });
-$('dbgSeen').addEventListener('click', () => { seen = new Set(); try { localStorage.removeItem(SEEN_KEY); } catch (e) {} $('status').textContent = '「はじめて」の記録を消しました'; if (!$('zukan').hidden) renderZukan(); });
+// 記録を消すボタン：1回目は確認だけ、2回目で消す（5秒たつ・おとな用を開き直すと、確認は元にもどる）
+const eraseResets = [];
+function eraseBtn(id, fn) {
+  const b = $(id), label = b.textContent; let at = 0, timer = 0;
+  const reset = () => { at = 0; clearTimeout(timer); b.textContent = label; };
+  eraseResets.push(reset);
+  b.addEventListener('click', () => {
+    if (!at) { at = Date.now(); b.textContent = 'ほんとうに消す？（もう一度おす）'; timer = setTimeout(reset, 5000); return; }
+    if (Date.now() - at < 400) return;
+    reset(); fn();
+  });
+}
+eraseBtn('dbgSeen', () => { seen = new Set(); try { localStorage.removeItem(SEEN_KEY); } catch (e) {} $('status').textContent = '「はじめて」の記録を消しました'; if (!$('zukan').hidden) renderZukan(); });
 // 写真：カメラが使えないところ（claude.ai のページなど）。選んだ1枚を、1回だけ判定してスキャン扱いにする
 $('file').addEventListener('change', async e => {
   unlockAudio(); const f = e.target.files[0]; e.target.value = '';
@@ -456,7 +469,7 @@ $('file').addEventListener('change', async e => {
   } catch (err) { msg.textContent = 'よめなかった。もういちど！'; $('status').textContent = 'エラー：' + err.message; }
   finally { photo.hidden = true; clearWords(false); URL.revokeObjectURL(url); busy = false; }
 });
-$('dbgBtn').addEventListener('click', () => { $('dbg').hidden = !$('dbg').hidden; });
+$('dbgBtn').addEventListener('click', () => { $('dbg').hidden = !$('dbg').hidden; eraseResets.forEach(f => f()); });
 
 // ===== 音（ブラウザで作る音） =====
 function unlockAudio() {
