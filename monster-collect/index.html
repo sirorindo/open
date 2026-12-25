@@ -179,6 +179,9 @@ ruby rt{font-size:.45em;font-weight:normal}
 .orb.red{background:radial-gradient(circle at 35% 30%,#fff9,#ff6b4a66 40%,#a01a1a33 70%,#0000 72%);box-shadow:0 0 60px 20px #ff6b4a66}
 .gl{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:15px}.gl .bar{flex:1;margin:0;max-width:none}
 .dsil{width:56px;height:56px;object-fit:contain;filter:brightness(0) opacity(.6)}
+#s-synth>*{flex-shrink:0}
+@media (max-width:720px){#s-home .stat{padding-right:80px}}
+@media (max-width:480px){.plabel .et{padding:2px 6px 2px 2px;gap:2px}.plabel .et .dsil{width:16px;height:16px}}
 </style>
 </head>
 <body>
@@ -388,7 +391,7 @@ function load() {
 // 前のセーブ（ver なし）：経験値の数字を、ゲージ（0〜99%）にかえる
 function migrate(j) {
   if (!j.ver) { j.mons.forEach(o => { o.xp = Math.max(0, Math.min(99, Math.round((o.xp || 0) / (20 + 10 * ((o.lv - 1) / STEP)) * 100))); }); j.ver = 2; }
-  j.fday = j.fday || ''; j.fused = j.fused || 0; j.battles = j.battles || 0; j.src = j.src || {}; j.food = j.food || 0; j.ver = Math.max(j.ver || 0, 3); return j;
+  j.fday = j.fday || ''; j.fused = j.fused || 0; j.battles = j.battles || 0; j.src = j.src || {}; j.seen = j.seen || {}; j.food = j.food || 0; j.ver = Math.max(j.ver || 0, 3); return j;
 }
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
 function today() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
@@ -499,6 +502,10 @@ $('b-leave').addEventListener('click', () => { enc = null; go('home'); });
 let model = null, stream = null, loopId = 0, JA = {};
 fetch('../scan-motion/labels-ja.json').then(r => r.ok ? r.json() : {}).then(j => JA = j || {}).catch(() => {});
 const ja = n => (JA[n] || n.split(',')[0]);
+// 銃・下着・酒・たばこ・刃物の武器にあたる判定名は、画面に出すときだけ「なにか」にする（判定と保存は そのまま）
+const HIDE_NAMES = new Set(['ライフル銃', 'ライフル', 'リボルバー（銃）', 'ホルスター', '防弾チョッキ', '大砲', '砲弾', 'ミサイル', '刀のさや', 'ブラジャー', 'ビキニ', 'ビール瓶', 'ビールグラス', 'ワインボトル', '赤ワイン', 'ウイスキーのかめ', 'たばこ屋',
+  'assault rifle', 'rifle', 'revolver', 'holster', 'bulletproof vest', 'cannon', 'projectile', 'missile', 'scabbard', 'brassiere', 'bikini', 'beer bottle', 'beer glass', 'wine bottle', 'red wine', 'whiskey jug', 'tobacco shop']);
+const showName = t => HIDE_NAMES.has(t) ? 'なにか' : t;
 async function loadModel() {
   if (model) return model;
   const h = tf.io.browserHTTPRequest('../scan-motion/model/model.json', { onProgress: f => $('scan-msg').textContent = `じゅんびちゅう… ${Math.round(f * 100)}%` });
@@ -510,12 +517,14 @@ let last = null, hits = 0;
 async function startScan() {
   const my = ++loopId; last = null; hits = 0;
   $('b-shot').disabled = true; $('scan-bar').style.width = 0; $('scan-msg').textContent = 'じゅんびちゅう…';
-  try { await loadModel(); } catch (e) { $('scan-msg').textContent = 'よみこめなかった（てすとモードなら あそべるよ）'; return; }
+  try { await loadModel(); } catch (e) { if (my === loopId) $('scan-msg').textContent = 'よみこめなかった（てすとモードなら あそべるよ）'; return; }
+  if (my !== loopId) return; // じゅんび中に ほかの画面へ うつった
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-    if (my !== loopId) { stopCam(); return; }
+    const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    if (my !== loopId) { st.getTracks().forEach(t => t.stop()); return; }
+    stream = st;
     const v = $('video'); v.srcObject = stream; await v.play();
-  } catch (e) { $('scan-msg').textContent = 'カメラが つかえないよ。「しゃしんで さがす」か てすとモードで ためしてね'; return; }
+  } catch (e) { if (my !== loopId) return; $('scan-msg').textContent = 'カメラが つかえないよ。「しゃしんで さがす」か てすとモードで ためしてね'; return; }
   $('b-shot').disabled = false; $('scan-msg').textContent = 'ものを まんなかに うつしてね';
   while (my === loopId) {
     let p = [];
@@ -523,7 +532,7 @@ async function startScan() {
     if (my !== loopId) return;
     const top = p[0]; if (!top) { await sleep(500); continue; }
     $('scan-bar').style.width = Math.round(top.probability * 100) + '%';
-    $('scan-msg').textContent = `${ja(top.className)}？  ${Math.round(top.probability * 100)}%`;
+    $('scan-msg').textContent = `${showName(ja(top.className))}？  ${Math.round(top.probability * 100)}%`;
     if (top.probability >= .25 && last === top.className) hits++; else hits = top.probability >= .25 ? 1 : 0;
     last = top.className;
     if (hits >= 2) { found(top.className); return; }
@@ -568,7 +577,7 @@ function renderField() {
   const rest = S.mons.filter(o => o !== bud).sort((a, b) => b.lv - a.lv || a.id - b.id);
   const list = (bud ? [bud, ...rest] : rest).slice(0, 5);
   if (!list.length) { f.innerHTML = '<div class="egg0"><span class="e">🥚</span><span class="t">ものを うつして、なかまを よぼう！</span></div>'; return; }
-  const SL = [[50, 100, 1.25], [17, 84, .95], [83, 86, .95], [32, 62, .8], [70, 64, .8]];
+  const SL = [[50, 94, 1.25], [17, 84, .95], [83, 86, .95], [32, 62, .8], [70, 64, .8]];
   f.innerHTML = list.map((o, i) => {
     const m = BY_KEY[o.key], sl = SL[i], nk = m.tier < 3 ? sameLine(m, m.tier + 1) : null;
     const ready = !!nextEvo(o, true), near = nk && !ready && tierForLv(o.lv + STEP) > m.tier && (o.xp || 0) >= 60;
@@ -599,7 +608,8 @@ function sign(m, label, strong) {
   $('b-summon').style.display = strong ? 'none' : ''; $('b-fight').style.display = strong ? '' : 'none';
   const box = document.querySelector('#s-sign .signbox'); box.classList.remove('sign-in'); void box.offsetWidth; box.classList.add('sign-in');
   $('sg-title').textContent = strong ? 'つよい けはい！' : 'なにか いる！';
-  $('sg-sub').textContent = strong ? `${label} の ちかくに、つよそうな やつが…！ たたかって よわらせると なかまに なるよ！` : `${label} の ちかくに、ふしぎな けはいが…！`;
+  const lb = showName(label);
+  $('sg-sub').textContent = strong ? `${lb} の ちかくに、つよそうな やつが…！ たたかって よわらせると なかまに なるよ！` : `${lb} の ちかくに、ふしぎな けはいが…！`;
   rollDay(); const full = S.today >= DAILY_MAX && !TEST.nolimit;
   $('b-summon').disabled = full; $('b-fight').disabled = full;
   $('sg-hint').textContent = full ? `きょうは もう ${DAILY_MAX}たい あつめたよ。また あした！` : `きょうの なかま ${S.today}/${DAILY_MAX}`;
@@ -637,7 +647,7 @@ $('b-summon').addEventListener('click', () => {
 });
 function reveal(m, label, opt = {}) {
   go('enc'); cur = 'enc'; enc = null;
-  $('enc-title').textContent = opt.title || `${label} から うまれた！`; $('enc-title').style.cssText = 'font-size:clamp(22px,5.5vw,34px);color:#ffd24a;text-align:center';
+  $('enc-title').textContent = opt.title || `${showName(label)} から うまれた！`; $('enc-title').style.cssText = 'font-size:clamp(22px,5.5vw,34px);color:#ffd24a;text-align:center';
   $('enc-hero').innerHTML = art(m.key, 'pop');
   setTimeout(() => { const i = $('enc-hero').firstElementChild; if (i) i.className = 'idle'; }, 800);
   $('enc-name').textContent = m.name; $('enc-chips').innerHTML = chips(m); $('enc-note').textContent = m.note || '';
@@ -695,7 +705,8 @@ $('b-feed').addEventListener('click', () => {
 });
 $('b-free').addEventListener('click', () => {
   const b = $('b-free');
-  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'ほんとうに にがす？'; return; }
+  if (!b.dataset.sure) { b.dataset.sure = Date.now(); b.textContent = 'ほんとうに にがす？'; return; }
+  if (Date.now() - b.dataset.sure < 400) return; // 2ど押しで にがさない
   if (S.buddy === curMon.id) S.buddy = 0; S.mons = S.mons.filter(o => o !== curMon); save(); toast('ばいばい！'); go('box');
 });
 $('b-train').addEventListener('click', () => startTrain());
@@ -823,7 +834,7 @@ function strongFoe(m, myLv) {
   const lv = Math.min(100, myLv + 5), t = tierForLv(lv), mm = sameLine(m, t);
   return makeFighter(mm.key, lv);
 }
-let wildPend = null, bpMain = null;
+let wildPend = null, bpMain = null, bpAt = 0; // bpAt＝1体目を えらんだ時こく（直後の2ど押しを 受けつけない）
 function openBpick() { bpMain = null; renderBpick(); }
 function renderBpick() {
   $('bp-title').textContent = wildPend ? (bpMain ? 'いっしょに つれていく？' : 'つよい こを よわらせよう！ だれで いく？') : (bpMain ? 'いっしょに つれていく？' : 'バトル！ だれで たたかう？');
@@ -832,10 +843,10 @@ function renderBpick() {
   $('bp-grid').innerHTML = S.mons.length ? list.map(o => cardHtml(o)).join('') : '<p class="note">なかまが いないよ。まず「さがす」で なかまを あつめてね（てすとモードなら「てすとバトル」）</p>';
   $('bp-grid').querySelectorAll('.card').forEach(c => c.addEventListener('click', () => {
     const o = S.mons.find(x => x.id === +c.dataset.id);
-    if (!bpMain) { if (S.mons.length < 2) startBattle(o); else { bpMain = o; renderBpick(); } } else startBattle(bpMain, null, o);
+    if (!bpMain) { if (S.mons.length < 2) startBattle(o); else { bpMain = o; bpAt = Date.now(); renderBpick(); } } else if (Date.now() - bpAt >= 400) startBattle(bpMain, null, o);
   }));
 }
-$('bp-solo').addEventListener('click', () => startBattle(bpMain));
+$('bp-solo').addEventListener('click', () => { if (Date.now() - bpAt >= 400) startBattle(bpMain); });
 function startBattle(mon, foe, comp) {
   go('battle'); cur = 'battle';
   const wild = wildPend && !foe ? wildPend : null; wildPend = null;
@@ -928,7 +939,7 @@ $('b-fight').addEventListener('click', () => { if (!pend || !pend.strong) return
 function showZukan() {
   const have = Object.keys(S.seen).length; $('z-title').textContent = `ずかん ${have}/108`;
   let h = '';
-  const cell = m => `<div class="card ${S.seen[m.key] ? '' : 'unseen'}"><img src="art/thumb/${m.key}.webp" loading="lazy" alt=""><div>${S.seen[m.key] ? m.name : '？？？'}</div>${S.seen[m.key] && S.src[m.key] ? `<div class="srcn">${S.src[m.key].replace(/[<>&"]/g, '')}で あえた</div>` : ''}</div>`;
+  const cell = m => `<div class="card ${S.seen[m.key] ? '' : 'unseen'}"><img src="art/thumb/${m.key}.webp" loading="lazy" alt=""><div>${S.seen[m.key] ? m.name : '？？？'}</div>${S.seen[m.key] && S.src[m.key] ? `<div class="srcn">${showName(S.src[m.key]).replace(/[<>&"]/g, '')}で あえた</div>` : ''}</div>`;
   for (const f of FAMILIES) h += `<h2 style="color:${FCOL[f.id]}">${f.name}族</h2><div class="grid">${[1, 2, 3].map(t => cell(single(f.id, t))).join('')}</div>`;
   h += '<h2>ふくごう</h2><div class="grid">';
   for (let n = 1; n <= 28; n++) for (let t = 1; t <= 3; t++) h += cell(compound(n, t));
@@ -959,7 +970,13 @@ $('tp-setlv').addEventListener('click', () => { const o = S.mons[0]; if (!o) ret
 $('tp-fast').addEventListener('change', e => TEST.fast = e.target.checked);
 $('tp-nolimit').addEventListener('change', e => TEST.nolimit = e.target.checked);
 $('tp-lv').addEventListener('change', e => TEST.xp10 = e.target.checked);
-$('tp-reset').addEventListener('click', () => { localStorage.removeItem(SAVE_KEY); S = load(); toast('けしたよ'); go('home'); });
+// 1回目は確認だけ、0.4秒より後の2回目で消す（5秒たつと 元にもどる）
+let rstAt = 0;
+$('tp-reset').addEventListener('click', () => {
+  const b = $('tp-reset'), t = Date.now();
+  if (!rstAt) { rstAt = t; b.textContent = 'ほんとうに けす？（もういちど おす）'; setTimeout(() => { if (rstAt === t) { rstAt = 0; b.textContent = 'セーブを けす'; } }, 5000); return; }
+  if (t - rstAt < 400) return;
+  rstAt = 0; b.textContent = 'セーブを けす'; localStorage.removeItem(SAVE_KEY); S = load(); toast('けしたよ'); go('home'); });
 document.addEventListener('keydown', e => {
   if (cur === 'battle' && '123'.includes(e.key) && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { turn(['tackle', 'skill', 'guard'][+e.key - 1]); return; }
   if (!['home', 'scan', 'enc', 'sign'].includes(cur) || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
