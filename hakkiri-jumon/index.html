@@ -179,22 +179,22 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
 
   /* ===== 声 ===== */
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var rec = null, want = false, startedAt = 0, quick = 0, onAlts = null, listening = false;
+  var rec = null, want = false, startedAt = 0, quick = 0, onAlts = null, listening = false, stopNote = "", heardIdx = -1, heardText = "", oldIdx = -1, oldText = "";   /* old〜＝前のお題のときに話していた声 */
   function setMicNote(t) { $("micNote").textContent = t; }
   function makeRec() {
     var r = new SR(); r.lang = "ja-JP"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
-    r.onstart = function () { startedAt = Date.now(); listening = true; refreshMic(); };
-    r.onerror = function (e) { if (e.error === "not-allowed" || e.error === "service-not-allowed") { want = false; setMicNote("マイクが許可されていません。「言えた！」ボタンで遊べます。"); refreshMic(); } };
+    r.onstart = function () { startedAt = Date.now(); listening = true; stopNote = ""; heardIdx = oldIdx = -1; refreshMic(); };
+    r.onerror = function (e) { if (e.error === "not-allowed" || e.error === "service-not-allowed") { want = false; setMicNote(stopNote = "マイクが許可されていません。「言えた！」ボタンで遊べます。"); refreshMic(); } };
     r.onresult = function (e) {
       for (var i = e.resultIndex; i < e.results.length; i++) {
         var res = e.results[i], alts = []; for (var k = 0; k < res.length; k++) alts.push(res[k].transcript);
-        if (onAlts) onAlts(alts, res.isFinal);
+        if (onAlts) onAlts(alts, res.isFinal, i);
       }
     };
     r.onend = function () {
       listening = false; refreshMic();
       var sec = (Date.now() - startedAt) / 1000; quick = sec < 1 ? quick + 1 : 0;
-      if (want && quick >= 4) { want = false; setMicNote("声の聞き取りがすぐ止まるので、おやすみしました。「言えた！」で遊べます。"); refreshMic(); }
+      if (want && quick >= 4) { want = false; setMicNote(stopNote = "声の聞き取りがすぐ止まるので、おやすみしました。「言えた！」で遊べます。"); refreshMic(); }
       if (want) setTimeout(function () { if (!want) return; try { r.start(); } catch (e) { want = false; refreshMic(); } }, 250);
     };
     return r;
@@ -203,7 +203,7 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
     var b = $("micBtn"); if (!b) return;
     var inPlay = !$("scPlay").hidden;
     b.hidden = !(SR && inPlay && !listening);
-    if (inPlay && SR) setMicNote(listening ? "声を聞いています。お題をはっきり言ってね。" : "声の聞き取りが止まっています。下の「🎤 声をもう一度ひらく」を押してね。");
+    if (inPlay && SR) setMicNote(listening ? "声を聞いています。お題をはっきり言ってね。" : stopNote || "声の聞き取りが止まっています。下の「🎤 声をもう一度ひらく」を押してね。");
   }
   function micStart() { if (!SR) return; want = true; quick = 0; rec = makeRec(); try { rec.start(); } catch (e) { want = false; } }
   function micStop() { want = false; try { rec && rec.stop(); } catch (e) {} }
@@ -244,8 +244,8 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
   function dispName(p) { return p.name.trim() || "プレイヤー"; }
   function newFoe() { var f = TYPES[Math.floor(Math.random() * 3)]; foe = { t: f.t, n: f.n, c: f.c, hp: 100 }; $("foeHp").style.width = "100%"; }
   function pickItem(p) {
-    var lv = p.mode === "ehon" ? [1, 2] : [3], pool = db.rep.filter(function (it) { return lv.indexOf(+it.level) >= 0; });
-    if (!pool.length) pool = db.rep.slice(); if (!pool.length) return null;
+    var lv = p.mode === "ehon" ? [1, 2] : [3], all = db.rep.filter(function (it) { return it && String(it.reading || "").trim(); }), pool = all.filter(function (it) { return lv.indexOf(+it.level) >= 0; });
+    if (!pool.length) pool = all; if (!pool.length) return null;
     var w = pool.map(function (it) { var s = stOf(p, it.id), base = (p.mode !== "ehon" && +it.level === 3) ? (it.reading.replace(/\s/g, "").length <= 15 ? 1 : (it.reading.replace(/\s/g, "").length <= 30 ? .35 : .15)) : 1; return s.grad ? .25 : (s.fs >= 2 ? 4 * base : base); });
     for (var tries = 0; tries < 8; tries++) {
       var total = w.reduce(function (a, b) { return a + b; }, 0), r = Math.random() * total, i = 0; while (i < pool.length - 1 && r >= w[i]) { r -= w[i]; i++; }
@@ -264,7 +264,7 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
   }
   function nextQuestion() {
     var p = S.ps[S.turn % S.ps.length], it = pickItem(p); if (!it) { $("word").textContent = "おだいがありません"; return; }
-    cur = it; locked = false; heardMiss = false; lastHeard = ""; ignoreUntil = Date.now() + 500;
+    cur = it; locked = false; heardMiss = false; lastHeard = ""; ignoreUntil = Date.now() + 500; oldIdx = heardIdx; oldText = heardText;
     var ehon = p.mode === "ehon";
     $("who").textContent = dispName(p); $("qno").textContent = (S.q + 1) + " / 5";
     $("pic").textContent = ehon ? (it.pic || "") : ""; $("word").textContent = ehon ? it.reading : (it.label || it.reading); $("hint").textContent = ehon ? "" : (it.label ? it.reading : "");
@@ -285,6 +285,7 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
       if (lastHeard) { cur.spell = cur.spell || []; if (cur.spell.indexOf(lastHeard) < 0 && !matches(cur, [lastHeard], "normal") && cur.spell.length < 10) cur.spell.push(lastHeard); }
       endQuestion(false);
     }
+    $("hint").textContent = p.mode !== "ehon" && cur.label ? cur.reading : "";   /* 「もういちど…」を残さない */
     $("prompt").className = "card prompt ok"; hit(p);
     setTimeout(function () { advance(); }, 1000);
   }
@@ -300,10 +301,12 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
     nextQuestion();
   }
   function micIdle() {}
-  function onHeard(alts, isFinal) {
+  function onHeard(alts, isFinal, idx) {
+    heardIdx = idx; heardText = alts[0];
     if (!S || $("scPlay").hidden || locked || speaking || Date.now() < ignoreUntil || !cur) return;
-    $("heard").textContent = alts[0]; lastHeard = alts[0];
     var mode = db.strict || "normal";
+    if (idx === oldIdx && (matches(cur, [oldText], mode) || !matches(cur, alts.slice(0, 1), mode))) return;   /* 前のお題の声の確定が遅れて届いた分は数えない */
+    $("heard").textContent = alts[0]; lastHeard = alts[0];
     if (mode === "hard" && !isFinal) return;
     if (matches(cur, mode === "hard" || !isFinal ? alts.slice(0, 1) : alts, mode)) { var p = S.ps[S.turn % S.ps.length]; stOf(p, cur.id).t++; success(true); return; }
     if (isFinal && norm(alts[0])) { var q = S.ps[S.turn % S.ps.length]; stOf(q, cur.id).t++; heardMiss = true; save(); $("prompt").className = "card prompt ng"; $("hint").textContent = "もういちど、ゆっくり、はっきり"; }
