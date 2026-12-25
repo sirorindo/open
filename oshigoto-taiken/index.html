@@ -595,6 +595,8 @@ function buildTown() {
   const leafGeo = new THREE.IcosahedronGeometry(1.5, 1); leafGeo.translate(0, 3.4, 0);
   const leafGeo2 = new THREE.IcosahedronGeometry(1.1, 1); leafGeo2.translate(0.5, 4.3, 0.3);
   const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true });
+  // カメラの すぐ前の 葉は かかない（木の そばで 画面が ふさがらないように）
+  leafMat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (length(vViewPosition) < 7.0) discard;'); };
   instanced(trunkGeo, mat(0x6b4a2f), trees.map(t => ({ x: t.x, z: t.z, y: heightAt(t.x, t.z), sx: t.s, sy: t.s, sz: t.s })));
   const leafCols = [0x3f7d34, 0x4e8f3a, 0x356b2c, 0x5c9a3f];
   instanced(leafGeo, leafMat, trees.map(t => ({ x: t.x, z: t.z, y: heightAt(t.x, t.z), sx: t.s, sy: t.s, sz: t.s, ry: rand(0, 6), color: pick(leafCols) })));
