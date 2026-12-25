@@ -323,7 +323,7 @@ function gameOver(why){
  $('card').innerHTML='<h1>'+ttl+'</h1>'+(sub?'<p><b style="color:#e8334f">'+sub+'</b></p>':'')+'<p>たおした かず</p><div class="big">'+S.kills+'たい</div>'+(nb?'<p><b style="color:#e8334f">★ しんきろく！</b></p>':'<p class="small">いままでの さいこう '+bestK+'たい</p>')+
  '<p>いちばん れんぞく <b>'+S.best+'もん</b> ／ せいかい <b>'+acc+'%</b> ／ へいきん <b>'+avg+'びょう</b></p>'+
  (weak.length?'<p>つぎは ここを ねらおう<br><b>'+weak.join('　')+'</b></p>':'<p><b>ノーミス！ すごい！</b></p>')+
- (why==='clear'||why==='kid'?'<button class="go" id="cont" style="background:#2fa85a;border-bottom-color:#1a6a36">まだ つづける</button>':'')+'<button class="go" id="again">もういっかい！</button><button class="opt" id="tt" style="margin-top:8px">タイトルへ</button><p class="small" style="margin-top:8px">このゲームの えは、AI（Google Gemini）で つくりました。</p><p class="small" style="margin-top:8px">yuuさん（@gattsu09）の『九九バースト！』から ちゃくそうを えました。</p><p style="margin-top:10px"><a class="opt" style="display:inline-block;text-decoration:none" href="../trash/">← しさくばこへ もどる</a></p>';
+ (why==='clear'||why==='kid'?'<button class="go" id="cont" style="background:#2fa85a;border-bottom-color:#1a6a36">まだ つづける</button>':'')+'<button class="go" id="again">もういっかい！</button><button class="opt" id="tt" style="margin-top:8px">タイトルへ</button><p class="small" style="margin-top:8px">このゲームの えは、AI（Google Gemini）で つくりました。</p><p class="small" style="margin-top:8px">yuuさん（@gattsu09）の『九九バースト！』から ちゃくそうを えました。</p><p style="margin-top:10px"><a class="opt" style="display:inline-block;text-decoration:none" href="../">← あそびばへ もどる</a></p>';
  $('over').classList.add('on');$('again').onclick=()=>{ac();reset()};$('tt').onclick=showTitle;
  if($('cont'))$('cont').onclick=()=>{ac();$('over').classList.remove('on');S.noEnd=true;S.ending=false;S.scene='play';S.locked=false;if(!S.boss)newQuestion();else{S.locked=false}};
 }
@@ -337,7 +337,7 @@ function showTitle(){
  '<p><b>こたえかた</b></p><div class="row"><button class="opt'+(mode.input==='num'?' on':'')+'" data-in="num">すうじで いれる</button><button class="opt'+(mode.input==='choice'?' on':'')+'" data-in="choice">4つから えらぶ</button></div>')+
  '<p><b>おわりかた</b></p><div class="row"><button class="opt'+(mode.end==='clear'?' on':'')+'" data-end="clear">'+(kid?'20もんで おしまい':'クリアあり（大将3たい）')+'</button><button class="opt'+(mode.end==='endless'?' on':'')+'" data-end="endless">エンドレス</button></div>'+
  (useDan?'<p><b>れんしゅうする だん</b></p><div class="row"><button class="opt'+(!sel.length?' on':'')+'" data-d="auto">おまかせ</button>'+dansAll.map(d=>'<button class="opt'+(sel.includes(d)?' on':'')+'" data-d="'+d+'" style="min-width:44px">'+d+'</button>').join('')+'</div>':'')+
- '<button class="go" id="play">あそぶ！</button><p class="small" style="margin-top:8px">このゲームの えは、AI（Google Gemini）で つくりました。</p><p class="small" style="margin-top:8px">yuuさん（@gattsu09）の『九九バースト！』から ちゃくそうを えました。</p><p style="margin-top:10px"><a class="opt" style="display:inline-block;text-decoration:none" href="../trash/">← しさくばこへ もどる</a></p>';
+ '<button class="go" id="play">あそぶ！</button><p class="small" style="margin-top:8px">このゲームの えは、AI（Google Gemini）で つくりました。</p><p class="small" style="margin-top:8px">yuuさん（@gattsu09）の『九九バースト！』から ちゃくそうを えました。</p><p style="margin-top:10px"><a class="opt" style="display:inline-block;text-decoration:none" href="../">← あそびばへ もどる</a></p>';
  $('over').classList.add('on');
  $('card').onclick=e=>{const b=e.target.closest('button');if(!b)return;ac();
   if(b.dataset.kind){mode.kind=b.dataset.kind;showTitle()}
