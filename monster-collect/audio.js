@@ -177,7 +177,7 @@
     const now = A.c.currentTime, bus = A.c.createGain();
     bus.gain.setValueAtTime(.0001, now); bus.gain.linearRampToValueAtTime(tr.vol || 1, now + .7); bus.connect(A.bgm);
     const p = { name, tr, bus, step: 0, next: now + .1, timer: null };
-    p.timer = setInterval(() => { try { pump(p); } catch (e) { /* 音で ゲームを とめない */ } }, 90); playing = p; pump(p);
+    p.timer = setInterval(() => { try { if (!measuring) pump(p); } catch (e) { /* 音で ゲームを とめない */ } }, 90); playing = p; pump(p);
   }
 
   /* ---------- 効果音 ---------- */
@@ -256,7 +256,7 @@
   let calmTimer = 0;
   function scene(name) {
     clearTimeout(calmTimer);
-    if (eggBus && name !== 'egg' && A) { const o = eggBus; eggBus = null; try { const n = A.c.currentTime; o.gain.setValueAtTime(1, n); o.gain.linearRampToValueAtTime(0.0001, n + .6); } catch (e) { /* ok */ } setTimeout(() => { try { o.disconnect(); } catch (e) { /* ok */ } }, 1200); }
+    if (eggBus && name !== 'egg' && name !== 'enc' && A) { const o = eggBus; eggBus = null; try { const n = A.c.currentTime; o.gain.setValueAtTime(1, n); o.gain.linearRampToValueAtTime(0.0001, n + .6); } catch (e) { /* ok */ } setTimeout(() => { try { o.disconnect(); } catch (e) { /* ok */ } }, 1200); }
     if (!A) return;
     const tr = trackFor(name);
     if (tr) startTrack(tr); else stopTrack(name === 'egg' ? .25 : .35);
@@ -264,6 +264,7 @@
   function eggSeq() {
     if (!A || mode === 2) return;
     const k = (typeof K === 'function') ? K() : 1, c = A.c, t0 = c.currentTime + .02;
+    if (eggBus) { const o = eggBus; try { o.gain.setValueAtTime(0, c.currentTime); } catch (e) { /* ok */ } setTimeout(() => { try { o.disconnect(); } catch (e) { /* ok */ } }, 200); }
     eggBus = c.createGain(); eggBus.connect(A.se);
     const tick = (at, v) => { const tt = t0 + at * k; noise(eggBus, tt, .03, .2 * v, { type: 'bandpass', f: 1500, q: 2 }); osc(eggBus, 'sine', 900, tt, .05, .2 * v, { to: 500 }); };
     for (let x = .1; x < 1.1; x += .5) tick(x, .6);
@@ -289,8 +290,8 @@
     A.bgm.gain.value = mode === 0 ? .5 : 0; A.se.gain.value = mode < 2 ? .9 : 0;
     if (mode !== 0) stopTrack(.2);
   }
-  const LOG = [];
-  function play(name, ...a) { if (!A || mode === 2) return; LOG.push(name); if (LOG.length > 60) LOG.shift(); try { SE[name](...a); } catch (e) { /* 音で ゲームを とめない */ } }
+  const LOG = []; let measuring = false;
+  function play(name, ...a) { if (!A || mode === 2 || measuring) return; LOG.push(name); if (LOG.length > 60) LOG.shift(); try { SE[name](...a); } catch (e) { /* 音で ゲームを とめない */ } }
 
   function wrap(name, fn) { const o = window[name]; if (typeof o !== 'function') return; window[name] = function () { const r = o.apply(this, arguments); try { fn.apply(this, arguments); } catch (e) { /* ok */ } return r; }; }
   function wrapBefore(name, fn) { const o = window[name]; if (typeof o !== 'function') return; window[name] = function () { try { fn.apply(this, arguments); } catch (e) { /* ok */ } return o.apply(this, arguments); }; }
@@ -304,7 +305,8 @@
     wrapBefore('reveal', (m, label, opt) => {
       opt = opt || {}; const isNew = opt.isNew !== undefined ? opt.isNew : (typeof lastNew !== 'undefined' ? lastNew : false);
       if (opt.dup) play('dup'); else play('reveal', (m && m.tier) || 1, !!isNew);
-      clearTimeout(calmTimer); calmTimer = setTimeout(() => { if (A && mode === 0 && typeof cur !== 'undefined' && cur === 'enc') startTrack('calm'); }, ((!opt.dup && m && m.tier >= 3) || isNew ? 4200 : 2600));
+      const wait = ((!opt.dup && m && m.tier >= 3) || isNew ? 4200 : 2600);
+      setTimeout(() => { clearTimeout(calmTimer); calmTimer = setTimeout(() => { if (A && mode === 0 && typeof cur !== 'undefined' && cur === 'enc') startTrack('calm'); }, wait); }, 0); // go('enc') が タイマーを けすので、そのあとで セット
     });
     // レベルが あがった
     const ag = window.addGauge;
@@ -339,12 +341,11 @@
     let trainN = 0;
     document.addEventListener('pointerdown', e => {
       if (!ensure()) return;
-      if (!playing && mode === 0 && typeof cur !== 'undefined') scene(cur);
+      if (!playing && mode === 0 && typeof cur !== 'undefined' && trackFor(cur)) scene(cur);
       const z = e.target.closest && e.target.closest('#tapzone'); if (z) { play('tap', trainN++); return; }
     }, true);
     document.addEventListener('click', e => {
-      if (!A) return; const b = e.target.closest && e.target.closest('button, [data-go], .card, .opt'); if (!b || b.id === 'mca-mute') return;
-      if (b.disabled) { play('deny'); return; }
+      ensure(); if (!A) return; const b = e.target.closest && e.target.closest('button, [data-go], .card, .opt'); if (!b || b.id === 'mca-mute') return;
       if (typeof B !== 'undefined' && B && B.busy && b.closest && b.closest('#bt-cmds')) return; // 技の さいちゅうは 鳴らさない
       const id = b.id || '';
       if (id === 'b-summon') play('summon');
@@ -362,7 +363,7 @@
 
     // ミュートボタン
     const btn = document.createElement('button'); btn.id = 'mca-mute'; btn.type = 'button';
-    btn.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:2000;width:44px;height:44px;border-radius:50%;border:2px solid #fff;background:#ffffffd9;color:#13203a;font-size:22px;line-height:44px;padding:0;cursor:pointer;touch-action:manipulation';
+    btn.style.cssText = 'position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2000;width:44px;height:44px;border-radius:50%;border:2px solid #fff;background:#ffffffd9;color:#13203a;font-size:22px;line-height:44px;padding:0;cursor:pointer;touch-action:manipulation';
     const ICON = ['🎵', '🔔', '🔇'], MSG = ['おんがく ＋ こうかおん', 'こうかおん だけ', 'おとなし'];
     const paint = () => { btn.textContent = ICON[mode]; btn.setAttribute('aria-label', MSG[mode]); };
     btn.addEventListener('click', () => {
@@ -371,19 +372,25 @@
       if (mode === 0 && typeof cur !== 'undefined') scene(cur); else if (mode === 1 && A) play('ok');
     });
     paint(); document.body.appendChild(btn);
+    document.addEventListener('touchend', () => ensure(), { capture: true, passive: true });
     document.addEventListener('visibilitychange', () => { if (!A) return; if (document.hidden) A.c.suspend(); else A.c.resume(); });
   }
 
   /* ---------- 音量の たしかめ（オフラインで 書き出して ピークと平均を はかる） ---------- */
   async function measure(kind, name, seconds) {
     const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, sr = 22050;
-    const c = new OC(1, Math.ceil(sr * seconds), sr), prev = A; A = build(c);
+    const c = new OC(1, Math.ceil(sr * seconds), sr), prev = A; A = build(c); measuring = true;
+    try {
     if (kind === 'bgm') { const tr = TRACKS[name], spb = 60 / tr.bpm / 4, bus = c.createGain(); bus.gain.value = tr.vol || 1; bus.connect(A.bgm); for (let s = 0, t = 0; t < seconds; s++, t += spb) tr.step(bus, s % (tr.bars * 16), t, spb); }
     else { const a = Array.isArray(name) ? name : [name]; SE[a[0]](...a.slice(1)); }
-    const buf = await c.startRendering(); A = prev; const d = buf.getChannelData(0); let pk = 0, sq = 0; for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > pk) pk = v; sq += d[i] * d[i]; }
+    } catch (e) { A = prev; measuring = false; throw e; }
+    let buf; try { buf = await c.startRendering(); } finally { A = prev; measuring = false; } const d = buf.getChannelData(0); let pk = 0, sq = 0; for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > pk) pk = v; sq += d[i] * d[i]; }
     return { peak: +pk.toFixed(3), rms: +Math.sqrt(sq / d.length).toFixed(3) };
   }
 
   window.MCA = { measure, log: LOG, now: () => (playing ? playing.name : null), tracks: Object.keys(TRACKS), get mode() { return mode; }, setMode(m) { mode = m; applyMode(); }, _scene: scene, _play: play, get ready() { return !!A; } };
+  // おとの 聞きくらべページ用：本体との つなぎを つけない
+  window.MCA.unlock = ensure; window.MCA.track = n => { if (ensure()) startTrack(n); }; window.MCA.stop = () => stopTrack(.3); window.MCA.se = (n, ...a) => { if (ensure()) play(n, ...a); }; window.MCA.egg = () => { if (ensure()) eggSeq(); };
+  if (window.MCA_NOINSTALL) { mode = 0; return; }
   if (document.body) install(); else document.addEventListener('DOMContentLoaded', install);
 })();
