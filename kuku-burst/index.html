@@ -93,8 +93,9 @@ function resize(){const r=$('stage').getBoundingClientRect();DPR=Math.min(window
 addEventListener('resize',()=>{resize()});
 
 /* ---------- 絵（あれば使う。なければ描画でまかなう） ---------- */
-const HERO={img:null,ok:false};
-{const im=new Image();im.onload=()=>{HERO.img=im;HERO.ok=true};im.src='assets/hero-cutin.webp'}
+const IMG={};
+['cutin-blue','cutin-green','cutin-red','cutin-gold','hero-idle','hero-slash'].forEach(n=>{const im=new Image();im.onload=()=>{IMG[n]=im};im.src='assets/'+n+'.webp'});
+const TIER_IMG=[null,'cutin-blue','cutin-green','cutin-red','cutin-gold'];
 
 /* ---------- 音 ---------- */
 let AC=null,muted=false;
@@ -347,7 +348,22 @@ function LG(x0,y0,x1,y1,st){const g=ctx.createLinearGradient(x0,y0,x1,y1);st.for
 function star4(x,y,r){ctx.beginPath();ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.quadraticCurveTo(x,y,x,y+r);ctx.quadraticCurveTo(x,y,x-r,y);ctx.quadraticCurveTo(x,y,x,y-r);ctx.fill()}
 
 /* ---------- キャラ ---------- */
+function drawHeroSprite(x,y,s,o){
+ const L=o.lunge,t=o.t,im=(L>.25&&IMG['hero-slash'])||IMG['hero-idle'];
+ const h=H*.235,w=h*im.width/im.height,ti=Math.floor((o.combo||0)/10);
+ ctx.save();ctx.translate(x+L*W*.08,y);
+ if(o.hurt>0)ctx.translate((Math.random()-.5)*6,0);
+ if((o.combo||0)>=5&&!o.still){const col=ti>=1?tierCol(ti).main:'#ff9fc0';const r=h*.75+Math.sin(t*12)*5;const g=ctx.createRadialGradient(0,-h*.5,6,0,-h*.5,r);g.addColorStop(0,col+'cc');g.addColorStop(1,col+'00');ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,-h*.5,r,0,6.3);ctx.fill();ctx.restore()}
+ ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(0,0,h*.28,h*.07,0,0,6.3);ctx.fill();
+ const bob=o.still?0:Math.sin(t*5)*.012;
+ ctx.scale(1+bob*.6-L*.04,1-bob+L*.03);
+ if(o.hurt>0){ctx.globalAlpha=.85}
+ ctx.drawImage(im,-w*.5,-h,w,h);
+ if(o.hurt>0){ctx.globalCompositeOperation='source-atop';}
+ ctx.restore();
+}
 function drawSamurai(x,y,s,o){
+ if(IMG['hero-idle']&&IMG['hero-slash']&&!o.proc)return drawHeroSprite(x,y,s,o);
  const t=o.t,L=o.lunge,sh=o.shout||L>.3;
  ctx.save();ctx.translate(x+L*W*.08,y);ctx.scale(s,s);
  if(o.hurt>0)ctx.translate((Math.random()-.5)*6,0);
@@ -488,7 +504,7 @@ function bolt(x0,y0,x1,y1,n,amp){ctx.beginPath();ctx.moveTo(x0,y0);for(let i=1;i
 function drawPortrait(cx,baseY,h,T,ti,t){
  if(HERO.ok){const r=HERO.img.width/HERO.img.height;ctx.drawImage(HERO.img,cx-h*r/2,baseY-h,h*r,h);return}
  const s=h/105;ctx.save();
- drawSamurai(cx,baseY-5*s,s*1.0,{t,lunge:.5,shout:1,combo:ti*10+10,hurt:0,still:0});ctx.restore();
+ drawSamurai(cx,baseY-5*s,s*1.0,{t,lunge:.5,shout:1,combo:ti*10+10,hurt:0,still:0,proc:1});ctx.restore();
 }
 function drawCutIn(){
  const c=S.cut;if(!c)return;
@@ -499,6 +515,26 @@ function drawCutIn(){
  const bh=Math.min(H*.44,W*.6),cy=H*.36,y0=cy-bh/2*sl,hh=bh*sl;
  ctx.save();
  ctx.fillStyle='rgba(10,5,25,'+.6*sl+')';ctx.fillRect(0,0,W,H);
+ // 帯
+ const art=IMG[TIER_IMG[c.ti]];
+ if(art){
+  ctx.save();ctx.beginPath();ctx.rect(0,y0,W,hh);ctx.clip();
+  const sc=Math.max(W/art.width,bh/art.height),dw=art.width*sc,dh=art.height*sc;
+  const z=1+.06*u; // ゆっくり寄る
+  ctx.translate(W/2,cy);ctx.scale(z,z);ctx.drawImage(art,-dw/2,-dh/2,dw,dh);ctx.restore();
+  ctx.save();ctx.beginPath();ctx.rect(0,y0,W,hh);ctx.clip();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.4;ctx.strokeStyle='#fff';
+  for(let i=0;i<14;i++){const yy=y0+((i*37+c.seed*7)%100)/100*hh,len=W*(.15+((i*53)%30)/100),x=((c.seed*50+i*91-t*W*2.6)%(W+len)+W+len)%(W+len)-len;ctx.lineWidth=1+(i%3);ctx.beginPath();ctx.moveTo(x,yy);ctx.lineTo(x+len,yy);ctx.stroke()}
+  ctx.restore();
+  // 技名プレート
+  const fs=Math.min(hh*.26,W*.5/c.name.length),px=W*.04,py=y0+hh-fs*1.9;
+  ctx.textAlign='left';
+  const pw=fs*c.name.length+fs*1.2;ctx.save();ctx.fillStyle=T.dark;ctx.globalAlpha=.82;ctx.beginPath();ctx.moveTo(px-8,py-fs*.2);ctx.lineTo(px+pw+fs*.6,py-fs*.2);ctx.lineTo(px+pw,py+fs*1.5);ctx.lineTo(px-8,py+fs*1.5);ctx.closePath();ctx.fill();ctx.restore();
+  ctx.font='900 '+fs*.42+'px "Hiragino Maru Gothic ProN",sans-serif';ctx.fillStyle=T.light;ctx.fillText(c.sub+'　'+'★'.repeat(c.ti),px,py+fs*.2);
+  ctx.font='900 '+fs+'px "Hiragino Maru Gothic ProN",sans-serif';ctx.lineWidth=fs*.16;ctx.strokeStyle='#1a0a28';ctx.strokeText(c.name,px,py+fs*1.2);ctx.fillStyle='#fff';ctx.fillText(c.name,px,py+fs*1.2);
+  ctx.textAlign='center';
+  frame(c,T,y0,hh,t);
+  ctx.restore();return;
+ }
  // 帯
  const g=ctx.createLinearGradient(0,y0,W,y0+hh);g.addColorStop(0,T.dark);g.addColorStop(.45,T.main);g.addColorStop(1,T.dark);
  ctx.fillStyle=g;ctx.fillRect(0,y0,W,hh);
