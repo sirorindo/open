@@ -130,6 +130,7 @@ function bgmStart(){
 function bgmStop(){ bgm.on = false; if(bgm.timer){ clearInterval(bgm.timer); bgm.timer = null; } }
 function bgmTick(){
   if(!bgm.on || !ac || ac.state !== "running") return;
+  if(document.hidden){ bgm.next = ac.currentTime + .1; return; }   // 画面が かくれている間は 鳴らさない（もどったら 続きから）
   const lv = comboLevel();
   while(bgm.next < ac.currentTime + .15){
     const t = bgm.next, pos = bgm.step % 8, bar = Math.floor(bgm.step/8) % 4;
