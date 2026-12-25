@@ -656,7 +656,7 @@ function reveal(m, label, opt = {}) {
   const isNew = opt.isNew !== undefined ? opt.isNew : lastNew;
   const nt = $('enc-new'); nt.className = 'newtag'; nt.style.display = isNew ? '' : 'none'; if (isNew) { void nt.offsetWidth; nt.classList.add('on'); sfx.fanfare(); $('flash').style.transition = 'none'; $('flash').style.opacity = .8; void $('flash').offsetWidth; $('flash').style.transition = 'opacity .8s'; $('flash').style.opacity = 0; } else if (opt.dup) sfx.dup(); else sfx.pop();
   $('enc-hint').textContent = opt.hint || (opt.dup ? `もう いるよ！ ごはんに なったよ 🍙（ごはん ${S.food}）　きょうの なかま ${cnt()}` : isNew ? `はじめての なかま！（きょうの なかま ${cnt()}）` : `また あえたね！（きょうの なかま ${cnt()}）`);
-  if (opt.kira) { const n = $('enc-note'); n.textContent = '✨ きょうの きらきら！ とくべつな なかまが きたよ！'; n.style.cssText = 'font-size:clamp(18px,4vw,26px);color:#ffd24a;font-weight:bold;margin:6px 0'; }
+  if (opt.kira) { const n = $('enc-note'); n.textContent = '✨ きょうの きらきら！ とくべつな なかまが きたよ！'; n.style.cssText = 'font-size:clamp(18px,4vw,26px);color:#fff3b0;text-shadow:0 2px 5px #000b,0 0 10px #b86a00;font-weight:bold;margin:6px 0;text-align:center'; }
 }
 
 /* ---------- なかま ---------- */
