@@ -137,6 +137,7 @@ body { touch-action: none; }
   .card h1 { font-size: 34px; }
   #ammo b { font-size: 36px; }
   #hpbar { width: 200px; }
+  #fps { top: calc(max(10px, env(safe-area-inset-top)) + 54px); }
 }
 @media (max-height: 520px) {
   .controls { display: none; }

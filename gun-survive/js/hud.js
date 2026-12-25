@@ -17,6 +17,8 @@ export class Hud {
 
   setEnemies(n) { this.set('enemies', n, (v) => { this.el.enemy.textContent = v; }); }
 
+  clearVignette() { this.prev.vig = '0.00'; this.el.vignette.style.opacity = 0; }
+
   toastMsg(text, secs = 1) {
     this.el.toast.textContent = text; this.el.toast.hidden = false; this.toastT = secs;
   }
