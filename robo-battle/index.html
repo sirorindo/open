@@ -73,6 +73,7 @@ body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(
 .card button.stg{background:#c8f5c0;font-size:18px;padding:8px 18px;margin-top:8px}
 #sgrid{display:block;margin:6px auto;border:3px solid var(--ink);border-radius:12px;touch-action:none;width:min(432px,100%);aspect-ratio:3/2}
 .card button.wpn{background:#9ff0ff;font-size:18px;padding:8px 18px;margin-top:8px}
+a.homeLnk{display:inline-block;box-sizing:border-box;min-height:44px;line-height:38px;margin:0 4px 8px;padding:0 18px;border:3px solid #21593a;border-radius:22px;background:#fff;color:#21593a;font-weight:700;font-size:16px;text-decoration:none;touch-action:manipulation}
 </style>
 <canvas id="cv"></canvas>
 <div class="btns" id="btns0" hidden>
@@ -92,6 +93,7 @@ body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(
 
 <div class="sheet" id="title">
   <div class="card">
+    <a class="homeLnk" href="../">← あそびば</a>
     <h1>🤖 ロボット バトル ⚔️</h1>
     <div id="statLine" class="stat"></div>
     <div class="lbl">👥 だれと あそぶ？</div>
@@ -125,12 +127,12 @@ body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(
     <button class="stg" id="openSMaker">🗺️ ステージ こうぼう</button>
     <button class="sub" id="voiceBtn">🔊 こえ：あり</button>
     <button class="sub" id="musicBtn">🎵 おんがく：あり</button>
-    <a class="homeLnk" href="../">← あそびば</a>
   </div>
 </div>
 
 <div class="sheet" id="result" hidden>
   <div class="card">
+    <a class="homeLnk" href="../">← あそびば</a>
     <div id="resultTitle"></div>
     <p id="resultMsg"></p>
     <div id="resultStats" class="stat big"></div>
@@ -138,7 +140,6 @@ body.two.port #btns1{right:auto;bottom:auto;left:16px;top:80px;transform:rotate(
     <button class="big" id="next" hidden>つぎの ステージへ ▶</button>
     <button class="big" id="again">もういっかい</button><br>
     <button class="sub" id="menu">メニューに もどる</button>
-    <a class="homeLnk" href="../">← あそびば</a>
   </div>
 </div>
 

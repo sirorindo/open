@@ -82,6 +82,7 @@ body.two.port #btns2{right:auto;bottom:auto;left:16px;top:70px;transform:rotate(
 .tabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
 .tabs button{flex:1 1 30%;font-size:14px;padding:6px 2px}
 .tabs button.on{background:#2f7fe0;color:#fff}
+a.homeLnk{display:inline-block;box-sizing:border-box;min-height:44px;line-height:38px;margin:0 4px 8px;padding:0 18px;border:3px solid #21593a;border-radius:22px;background:#fff;color:#21593a;font-weight:700;font-size:16px;text-decoration:none;touch-action:manipulation}
 </style>
 <canvas id="cv"></canvas>
 <button id="pauseBtn" hidden>やすむ</button>
@@ -103,6 +104,7 @@ body.two.port #btns2{right:auto;bottom:auto;left:16px;top:70px;transform:rotate(
 
 <div class="sheet" id="title">
   <div class="card">
+    <a class="homeLnk" href="../">← あそびば</a>
     <h1>🤖 ロボット バトル 2</h1>
     <h2>〜 ぼうけん 〜</h2>
     <p>ステージを すすんで ザコロボを たおし、<br>さいごの ボスを やっつけよう！</p>
@@ -114,7 +116,6 @@ body.two.port #btns2{right:auto;bottom:auto;left:16px;top:70px;transform:rotate(
     <button class="sub" id="goDex" style="background:#e3d4ff">📖 ずかん</button>
     <button class="sub" id="sndBtn">🔊 おと：あり</button>
     <p style="font-size:13px">🕹️ ひだりがわを なぞって うごく　🔫 ビーム　⚔️ けん　💨 ダッシュ（むてき）　💥 ひっさつわざ</p>
-    <a class="homeLnk" href="../">← あそびば</a>
   </div>
 </div>
 
@@ -134,6 +135,7 @@ body.two.port #btns2{right:auto;bottom:auto;left:16px;top:70px;transform:rotate(
 
 <div class="sheet" id="result" hidden>
   <div class="card">
+    <a class="homeLnk" href="../">← あそびば</a>
     <h1 id="rTitle"></h1>
     <p id="rMsg"></p>
     <div class="gear" id="rGear"></div><br>
@@ -141,7 +143,6 @@ body.two.port #btns2{right:auto;bottom:auto;left:16px;top:70px;transform:rotate(
     <button class="big" id="rRetry" hidden>つづきから ちょうせん</button><br>
     <button class="sub" id="rShop" style="background:#9ff0ff">🛠️ そうびを つくる</button>
     <button class="sub" id="rMap">🗺️ マップへ</button>
-    <a class="homeLnk" href="../">← あそびば</a>
   </div>
 </div>
 

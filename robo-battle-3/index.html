@@ -41,6 +41,7 @@ h1{margin:4px 0 2px;font-size:32px}h2{margin:2px 0 10px;font-size:20px;color:#2f
 .cols{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.cols button{width:40px;height:40px;border-radius:50%}.cols button.on{box-shadow:0 0 0 4px #ffe24a}
 #gname{font-size:18px;padding:6px 10px;border:3px solid var(--ink);border-radius:12px;width:220px;text-align:center}
 .mine{display:flex;align-items:center;gap:8px;border:3px solid;border-radius:14px;padding:6px 10px;margin:6px 0;background:#fff;text-align:left}.mine span{flex:1;font-weight:700}.mine button{font-size:14px;padding:4px 10px;border-radius:10px}.res .score{font-size:40px;font-weight:900}
+a.homeLnk{display:inline-block;box-sizing:border-box;min-height:44px;line-height:38px;margin:0 4px 8px;padding:0 18px;border:3px solid #21593a;border-radius:22px;background:#fff;color:#21593a;font-weight:700;font-size:16px;text-decoration:none;touch-action:manipulation}
 </style>
 <body>
 <canvas id="cv"></canvas>
@@ -55,6 +56,7 @@ h1{margin:4px 0 2px;font-size:32px}h2{margin:2px 0 10px;font-size:20px;color:#2f
 
 <div class="sheet" id="title">
   <div class="card">
+    <a class="homeLnk" href="../">← あそびば</a>
     <h1>🤖 ロボット バトル 3</h1>
     <h2>〜 ロボ ぐんだん 〜</h2>
     <p>🔵 あおチーム と 🔴 あかチーム の ロボットへいたいが、いっぱいで うちあう！<br>さきに ノックアウトを たくさん とった チームの かち！</p>
@@ -71,12 +73,12 @@ h1{margin:4px 0 2px;font-size:32px}h2{margin:2px 0 10px;font-size:20px;color:#2f
     <button class="sub" id="sndBtn">🔊 おと：あり</button>
     <p id="wins" style="font-size:14px"></p>
     <p style="font-size:13px">👁️ じぶん めせん：ひだりの スティック ↑↓で まえ・うしろ、←→で むきを かえる。みぎがわを なぞっても むきが かわるよ<br>🔫 まんなかの ねらいに ちかい てきを ねらって うつ　💣 ばくだん　💨 ダッシュ（むてき）　🔭 スコープを のぞいて じぶんで ねらう<br>⌨️ Z で スコープ・W／S で まえ・うしろ・A／D か ←→ で むき・Q／E で よこ・スペース か J で うつ・K で ばくだん・L か シフト で ダッシュ</p>
-    <a class="homeLnk" href="../">← あそびば</a>
   </div>
 </div>
 
 <div class="sheet" id="result" hidden>
   <div class="card res">
+    <a class="homeLnk" href="../">← あそびば</a>
     <h1 id="resTitle"></h1>
     <p class="score" id="resScore"></p>
     <p id="resMine"></p>
@@ -84,7 +86,6 @@ h1{margin:4px 0 2px;font-size:32px}h2{margin:2px 0 10px;font-size:20px;color:#2f
     <p id="resParts" style="font-weight:700;font-size:18px"></p>
     <button class="big" id="againBtn">🔁 もういちど</button><br>
     <button class="sub" id="toTitleBtn">🏠 タイトルへ</button>
-    <a class="homeLnk" href="../">← あそびば</a>
   </div>
 </div>
 
