@@ -180,7 +180,6 @@ function bestSet(v){try{var o=bestGet();if(o==null||v>o)localStorage.setItem(bke
 $('bpm').addEventListener('input',function(){$('bpmV').textContent=this.value});
 function calShow(){$('cal').value=CAL;$('calV').textContent=(CAL>0?'+':'')+CAL+'ms'}
 $('cal').addEventListener('input',function(){CAL=+this.value;calShow();try{localStorage.setItem('pg-cal',String(CAL))}catch(e){}});
-calShow();
 (function(){var s=SONGS.filter(function(x){return x.id===S.song})[0];$('bpm').value=s.bpm;$('bpmV').textContent=s.bpm})();
 
 /* ---- game ---- */
@@ -188,6 +187,7 @@ var cv=$('cv'),g2=cv.getContext('2d'),G=null,GEO={},raf=0;
 var COL=['#4ea7ff','#ff9a4d'],JC={p:'#ffd84a',g:'#6fe08a',o:'#8fb4ff',m:'#ff6b6b'};
 var pressed={},kflash={},fx=[],ptr={},CAL=0;
 try{CAL=+localStorage.getItem('pg-cal')||0}catch(e){}
+calShow();
 function geom(){
   var box=$('stagebox'),W=Math.max(300,Math.floor(box.clientWidth)),d=window.devicePixelRatio||1;
   setRange(W);
