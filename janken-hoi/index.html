@@ -682,10 +682,10 @@ async function playGame(){
     micOn = await voice.start();
     $("micBox").style.display = micOn ? "" : "none";
   }
-  const cpu = pickComputer();                       // コンピューターは さきに きめておく（ポンまで ひみつ）
   let fails = 0, first = true;
   try {
     outer: for (;;) {
+      const cpu = pickComputer();                   // コンピューターは まいかい さきに きめておく（ポンまで ひみつ）
       let tPon, from, to;
       if (mode === "call") {
         // かけごえ：よーい 0.7秒 → さいしょはグー 2.2秒 → じゃんけん 2.0秒 → ポン（ぜんぶで 約5秒）
