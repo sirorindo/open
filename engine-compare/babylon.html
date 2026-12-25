@@ -15,10 +15,10 @@ const mat=(r,g,b)=>{const m=new BABYLON.StandardMaterial('m',scene);m.diffuseCol
 const mP=mat(.27,.67,1),mC=mat(1,.8,.2),mB=mat(.93,.2,.2);
 const floor=BABYLON.MeshBuilder.CreateGround('f',{width:8,height:14},scene);floor.material=mat(.15,.3,.5);
 const player=BABYLON.MeshBuilder.CreateSphere('p',{diameter:1},scene);player.material=mP;player.position.set(0,.5,-4);
-let px=0,score=0,time=30,items=[],spawn=0,over=false;
+let px=0,score=0,time=30,items=[],spawn=0,over=false,overAt=0;
 const hud=document.getElementById('hud');
 function pick(e){const r=eng.getRenderingCanvas().getBoundingClientRect();px=Math.max(-3.4,Math.min(3.4,((e.clientX-r.left)/r.width-.5)*8))}
-addEventListener('pointermove',pick);addEventListener('pointerdown',e=>{pick(e);if(over){items.forEach(i=>i.m.dispose());items=[];score=0;time=30;over=false}});
+addEventListener('pointermove',pick);addEventListener('pointerdown',e=>{pick(e);if(over&&performance.now()-overAt>800){items.forEach(i=>i.m.dispose());items=[];score=0;time=30;over=false}});
 scene.onBeforeRenderObservable.add(()=>{const dt=Math.min(.05,eng.getDeltaTime()/1000);
  if(!over){time-=dt;spawn-=dt;
   if(spawn<=0){spawn=.55;const bomb=Math.random()<.25;
@@ -27,11 +27,11 @@ scene.onBeforeRenderObservable.add(()=>{const dt=Math.min(.05,eng.getDeltaTime()
   if(auto){const k=items.filter(i=>!i.bomb).sort((a,b)=>a.m.position.z-b.m.position.z)[0];if(k)px+=(k.m.position.x-px)*.3}
   player.position.x=px;
   for(const i of items){i.m.position.z-=7*dt;i.m.rotation.y+=3*dt;
-   if(!i.dead&&Math.abs(i.m.position.x-px)<.8&&Math.abs(i.m.position.z+4)<.8){i.dead=true;score+=i.bomb?-2:1}
+   if(!i.dead&&Math.abs(i.m.position.x-px)<.8&&Math.abs(i.m.position.z+4)<.8){i.dead=true;score=Math.max(0,score+(i.bomb?-2:1))}
    if(i.m.position.z<-6)i.dead=true}
   items=items.filter(i=>{if(i.dead)i.m.dispose();return !i.dead});
-  if(time<=0)over=true}
+  if(time<=0){over=true;overAt=performance.now()}}
  hud.textContent=over?'おしまい！ '+score+'てん\nタップでもういっかい':'スコア '+score+'    のこり '+Math.ceil(Math.max(0,time));
  window.__state={score,over,engine:'babylon'}});
-eng.runRenderLoop(()=>scene.render());addEventListener('resize',()=>eng.resize());
+eng.runRenderLoop(()=>scene.render());function fit(){eng.resize();const a=eng.getRenderWidth()/eng.getRenderHeight();cam.fov=a<1?2*Math.atan(Math.tan(.45)/a):.9}fit();addEventListener('resize',fit);
 </script></body></html>

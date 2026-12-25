@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
-<title>からだでまほう（試作）</title>
+<title>かたちを かいて まほう！</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#10131c;overflow:hidden;-webkit-text-size-adjust:100%;touch-action:none}
@@ -25,55 +25,79 @@
   button.sub.on{background:#2f8f6a;box-shadow:0 4px 0 #1b5a42}
   #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:4}
   #bar[hidden]{display:none}
-  #bar button.sel{outline:4px solid #fff;outline-offset:2px}
+  #bar button{min-height:58px;display:flex;align-items:center;gap:6px;border:4px solid #2b1a5c;border-radius:20px;padding:4px 12px;font-size:clamp(15px,2.4vmin,20px);opacity:.62;touch-action:manipulation}
+  #bar button svg{width:42px;height:42px;flex:none}
+  #bar button.sub{opacity:1;color:#fff}
+  #bar button.sel{opacity:1;outline:5px solid #fff;outline-offset:0;transform:scale(1.08);margin:0 8px}
+  @media (max-width:600px){#bar button{padding:2px 8px;font-size:12px;gap:0;min-height:52px;flex-direction:column;justify-content:center;white-space:nowrap}#bar button svg{width:26px;height:26px}#bar{gap:5px;flex-wrap:nowrap}#bar button.sel{margin:0 4px}}
   #bar button.fire{background:#ff6a2b;box-shadow:0 4px 0 #a43a10}
   #bar button.thunder{background:#f2c200;color:#222;box-shadow:0 4px 0 #9a7c00}
   #bar button.ice{background:#37b6ff;box-shadow:0 4px 0 #1a77b0}
-  #msg{position:fixed;left:0;right:0;top:4%;text-align:center;font-weight:bold;font-size:clamp(20px,4vw,40px);text-shadow:0 2px 8px rgba(0,0,0,.8);pointer-events:none;z-index:4}
-  #top{position:fixed;right:10px;top:10px;z-index:6;display:flex;gap:8px}
-  #top[hidden]{display:none}
+  #msg{position:fixed;left:0;right:0;top:calc(72px + env(safe-area-inset-top));text-align:center;font-weight:bold;font-size:clamp(17px,3.2vmin,28px);text-shadow:0 2px 8px rgba(0,0,0,.8);pointer-events:none;z-index:4}
+  #msg:not(:empty){left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:rgba(24,16,58,.78);border-radius:22px;padding:.2em .9em}
+  #hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;pointer-events:none;font-weight:bold;z-index:4;height:72px}
+  #hud[hidden]{display:none}
+  .go.cam{background:linear-gradient(#a274ff,#6a3be0);font-size:clamp(20px,4vmin,30px);animation:none}
+  .prac{display:flex;gap:10px;justify-content:center;flex-wrap:wrap} .prac button{background:rgba(255,255,255,.9);color:var(--ink);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);font-size:15px;min-height:46px;padding:4px 16px}
+  @media (max-height:500px) and (orientation:landscape){#msg:not(:empty){top:14px;font-size:15px;max-width:calc(100% - 480px)}.goRow{flex-wrap:nowrap!important}.go.cam{font-size:18px}}
   #dbgbox{position:fixed;left:6px;bottom:70px;font:12px monospace;opacity:.8;z-index:6;white-space:pre}
 </style>
+<link rel="stylesheet" href="ui.css">
 </head>
-<body>
+<body style="--ink:#2b1a5c;--c1:#ffe23d;--c2:#ff9adf;--bg:#c9b2ff">
 <div id="stage"><canvas id="c" width="1280" height="720"></canvas></div>
 <video id="video" playsinline muted></video>
 <div id="msg"></div>
-<div id="top" hidden><button class="sub" id="bBack">もどる</button></div>
+<div id="hud" hidden><span id="hK"></span><span id="hT"></span></div>
 <div id="bar" hidden>
-  <button class="fire" data-magic="fire">まる→ひのたま</button>
-  <button class="thunder" data-magic="thunder">せん→かみなり</button>
-  <button class="ice" data-magic="ice" id="bIce">ほし→こおり</button>
+  <button class="fire" data-magic="fire"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14" fill="none" stroke="#2b1a5c" stroke-width="9"/><circle cx="20" cy="20" r="14" fill="none" stroke="#fff" stroke-width="5"/></svg>ひのたま</button>
+  <button class="thunder" data-magic="thunder"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 34 32 6" stroke="#2b1a5c" stroke-width="10" stroke-linecap="round"/><path d="M8 34 32 6" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/></svg>かみなり</button>
+  <button class="ice" data-magic="ice" id="bIce"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 30 35 4 15h32L10 35Z" fill="none" stroke="#2b1a5c" stroke-width="8" stroke-linejoin="round"/><path d="M20 3 30 35 4 15h32L10 35Z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>こおり</button>
   <button class="sub" id="bGuide">おてほん</button>
 </div>
 <div id="dbgbox" hidden></div>
 
-<div class="panel" id="pTitle">
-  <h1>からだで まほう！</h1>
-  <p>ひかる たまに てを タッチして、そらに かたちを かこう。かきおわったら、てを ピタッと とめてね。スライムの よわてん（しるし）に あう まほうで やっつけよう！</p>
-  <p style="font-size:clamp(14px,2.2vw,20px)">まる（まるい かたち）＝ひのたま　せん＝かみなり　ほし＝こおり　／ みぎてでも ひだりてでも OK　（うまく かけないと…？）</p>
-  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
-    <button id="bStart">スライムと たたかう</button>
-    <button id="bPractice">れんしゅう（てきなし）</button>
+<div class="panel title" id="pTitle">
+  <a class="uiBack" href="../trash/">← しさくばこ</a>
+  <div class="tIn">
+    <h1 class="logo" aria-label="からだで まほう！"><i>かたちを かいて</i><b><span>ま</span><span>ほ</span><span>う</span><span>！</span></b></h1>
+    <div class="hole"></div>
+    <div class="menu">
+      <div class="goRow" style="display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap">
+        <button class="go" id="bFake">▶ ゆびで あそぶ</button>
+        <button class="go cam" id="bStart">からだで（カメラ）</button>
+      </div>
+      <div class="err" id="err" role="alert"></div>
+      <div class="prac"><button id="bFakeP">れんしゅう：ゆび</button><button id="bPractice">れんしゅう：カメラ</button></div>
+      <div class="cards"><a class="card solo" href="./index.html"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="#fff"/><circle cx="30" cy="30" r="21" fill="#ff3f56"/><circle cx="30" cy="30" r="13" fill="#fff"/><circle cx="30" cy="30" r="6" fill="#ff3f56"/></svg><span>ひとりで<br>パンチ</span></a><a class="card duo" href="./duo.html"><svg viewBox="0 0 60 60" aria-hidden="true"><g stroke="#2b2350" stroke-width="3"><path d="M4 56q0-20 14-20t14 20Z" fill="#fff"/><circle cx="18" cy="24" r="12" fill="#ffd9b8"/><path d="M6 23a12 12 0 0 1 24 0Z" fill="#4a2f22"/><path d="M30 56q0-16 13-16t13 16Z" fill="#ffe45c"/><circle cx="43" cy="31" r="10" fill="#ffd9b8"/><path d="M33 30a10 10 0 0 1 20 0Z" fill="#6b4128"/></g></svg><span>ふたりで<br>パンチ</span></a></div>
+      <div class="note">カメラの えいぞうは この きかいの なかだけで つかって、どこにも おくらないよ。</div>
+    </div>
   </div>
-  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
-    <button class="sub" id="bFake">カメラなしで ためす：たたかう</button>
-    <button class="sub" id="bFakeP">カメラなしで ためす：れんしゅう</button>
+</div>
+<div class="panel result" id="pResult" hidden>
+  <a class="uiBack" href="../trash/">← しさくばこ</a>
+  <div class="rcard">
+    <h1 id="rTitle">おしまい！</h1>
+    <div class="stars" role="img"></div>
+    <div class="big"><span id="rText">0</span><small>ひき やっつけた</small></div>
+    <p id="rBest"></p>
+    <p id="rNext"></p>
+    <div class="rbtn"><button class="go" id="bAgain">もういちど</button><button class="sub" id="bTitle">えらびなおす</button></div>
   </div>
-  <small>おして すぐ、カメラの きょかと おとが でるよ。カメラの えいぞうは この たんまつの なかだけで つかって、どこにも おくらないよ。カメラなしの時は、マウスや ゆびが 「てくび」になるよ。</small>
-  <small id="err" style="color:#ffb3b3"></small>
 </div>
-<div class="panel" id="pResult" hidden>
-  <h1>おしまい！</h1>
-  <p id="rText"></p>
-  <button id="bAgain">もういちど</button>
-  <button class="sub" id="bTitle">タイトルへ</button>
+<div class="panel load" id="pLoad" hidden>
+  <div class="steps" aria-hidden="true">
+    <div><svg viewBox="0 0 200 130"><rect x="12" y="38" width="46" height="60" rx="8" fill="#2b2350"/><rect x="18" y="45" width="34" height="42" rx="3" fill="#8fdcff"/><path d="M72 105h62" stroke="#ff4a62" stroke-width="8" stroke-dasharray="4 14" stroke-linecap="round"/><path d="m132 92 18 13-18 13" fill="none" stroke="#ff4a62" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><g stroke="#2b2350" stroke-width="5"><path d="M150 74h30l5 42h-40Z" fill="#fff"/><circle cx="165" cy="48" r="25" fill="#ffd9b8"/><path d="M140 46a25 25 0 0 1 50 0Z" fill="#4a2f22"/></g></svg>はなれて たつ</div>
+    <div><svg viewBox="0 0 200 130"><g stroke="#2b2350" stroke-width="5"><path d="M28 78h144" stroke-width="26" stroke-linecap="round"/><path d="M28 78h144" stroke="#fff" stroke-width="16" stroke-linecap="round"/><path d="M80 66h40l6 52H74Z" fill="#fff"/><circle cx="100" cy="42" r="27" fill="#ffd9b8"/><path d="M73 40a27 27 0 0 1 54 0Z" fill="#4a2f22"/><circle cx="24" cy="78" r="17" fill="#36b9ff"/><circle cx="176" cy="78" r="17" fill="#ff62b8"/></g><path d="M88 52q12 12 24 0" fill="none" stroke="#2b2350" stroke-width="5" stroke-linecap="round"/></svg>てを ひろげる</div>
+    <div><svg viewBox="0 0 200 130"><path d="M52 60 178 8M48 78l142 44M52 68l140-2" stroke="#ffe23d" stroke-width="10"/><circle cx="130" cy="65" r="46" fill="#ff3f56"/><circle cx="130" cy="65" r="32" fill="#fff"/><circle cx="130" cy="65" r="18" fill="#ff3f56"/><g stroke="#2b2350" stroke-width="5"><path d="M4 72 62 68" stroke-width="28" stroke-linecap="round"/><path d="M4 72 62 68" stroke="#fff" stroke-width="18" stroke-linecap="round"/><circle cx="86" cy="66" r="29" fill="#36b9ff"/><ellipse cx="80" cy="84" rx="15" ry="10" fill="#36b9ff"/></g></svg>ひかる たまに タッチ</div>
+  </div>
+  <p id="loadMsg">じゅんび中…</p><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
 </div>
-<div class="panel" id="pLoad" hidden><p id="loadMsg">じゅんび中…</p></div>
 
 <script type="module">
 import { FilesetResolver, PoseLandmarker } from "./lib/vision_bundle.mjs";
 import { recognize } from "./magic-shape.js";
+import { ui, out, vol as V, later, clearLater, setupQuit, setPlaying, titleScene, impact as HIT, shout, showResult, stopResult, kid, WIZ, night, slimePic } from "./ui.js";
 
 const Q = new URLSearchParams(location.search);
 const DEBUG = Q.has("debug");
@@ -97,15 +121,15 @@ function beep(freq, dur=.12, type="triangle", vol=.2, slide=0, delay=0){
   if(!audioOK()) return;
   const t=ac.currentTime+delay, o=ac.createOscillator(), g=ac.createGain();
   o.type=type; o.frequency.setValueAtTime(freq,t); if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(20,freq*slide),t+dur);
-  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
-  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+.02);
+  g.gain.setValueAtTime(V(vol),t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g); g.connect(out(ac)); o.start(t); o.stop(t+dur+.02);
 }
 function noise(dur=.3, vol=.25, f0=1200, f1=300, delay=0){
   if(!audioOK() || !noiseBuf) return;
   const t=ac.currentTime+delay, s=ac.createBufferSource(), fl=ac.createBiquadFilter(), g=ac.createGain();
   s.buffer=noiseBuf; fl.type="lowpass"; fl.frequency.setValueAtTime(f0,t); fl.frequency.exponentialRampToValueAtTime(f1,t+dur);
-  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
-  s.connect(fl); fl.connect(g); g.connect(ac.destination); s.start(t); s.stop(t+dur+.02);
+  g.gain.setValueAtTime(V(vol),t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  s.connect(fl); fl.connect(g); g.connect(out(ac)); s.start(t); s.stop(t+dur+.02);
 }
 const SND = {
   touch(){ beep(660,.1,"sine",.18,1.5); },
@@ -139,7 +163,7 @@ async function loadModel(){
 // なりすまし：ポインタ（マウス・ゆび）が左手首。からだは まんなかに立っている形。
 const ptr = { x:null, y:null };
 function fakePose(){
-  const S = W*0.15, cx = W/2, cy = H*0.55;
+  const S = Math.min(W*0.15, H*(H < 700 ? .2 : .27)), cx = W/2, cy = H*0.55;
   return { ls:{x:cx-S/2,y:cy}, rs:{x:cx+S/2,y:cy}, lw: ptr.x==null ? null : sm("lw",{x:ptr.x,y:ptr.y}), rw:null, nose:{x:cx,y:cy-S*.9}, fake:true };
 }
 function readPose(now){
@@ -173,6 +197,21 @@ let orb = null, orbs = [];            // orb=おおきさ用(最初の玉) / orb
 let cooldown = 0, drawing = null, trail = [], parts = [], fx = [], stats = { cast:0, weak:0 };
 let mode = "battle", slimes = [], kills = 0, timeLeft = 60, spawnT = 2, failStreak = 0, hintOn = false, lastSlimeWeak = null, lastVar = {}, lastHand = null;
 const ROUND = 60;
+let idleT = 0, taught = false; try{ taught = localStorage.getItem("magic.taught") === "1"; }catch(e){}
+const STAR = [5, 15];                  // [ほし2つ, ほし3つ]の たおした数（仮の値。こどもの あそびを見て ここだけ直す）
+// 画面の上（やめる・のこり）と 下（まほうの ふだ）に かくれる ぶん（キャンバスの長さ）
+const cssScale = () => Math.min(cv.clientWidth/W, cv.clientHeight/H) || 1;
+const topPad = () => Math.max(0, (innerHeight <= 500 && innerWidth > innerHeight ? 62 : 112) - (cv.clientHeight - H*cssScale())/2) / cssScale();
+const barPad = () => Math.max(20, 92 - (cv.clientHeight - H*cssScale())/2) / cssScale();
+// ゆびを はなした：かけていれば まほうに、みじかければ はじめから（しっぱいには しない）
+function liftFinger(){ if(state !== "draw") return; if(drawing.len > sh()*.8) finishDraw(); else { cleanup(); state = "idle"; } }
+// ゆびで あそぶ時は 画面いっぱいを つかう（たて画面でも 大きく）
+function fitFake(){
+  if(!FAKE) return; const a = innerWidth/innerHeight, w = a >= 1 ? 1280 : Math.round(900*Math.max(.8, a/.55)), h = Math.round(w/a); if(w === W && h === H) return;
+  const kx = w/W, ky = h/H; for(const q of slimes){ q.x *= kx; q.y *= ky; q.stopY *= ky; q.r = sizeOf(q, w, h); }
+  W = cv.width = w; H = cv.height = h; anchor = null; orbs = []; orb = null; ptr.x = null; if(state === "draw") state = "idle"; cleanup();
+}
+addEventListener("resize", fitFake);
 let armed = true, lastResult = null, lastT = 0, bob = 0, banner = null;
 
 const sh = () => anchor ? anchor.S : W*0.15;
@@ -212,7 +251,7 @@ function placeOrb(){
     const b = guideBox(sel, side);
     let x = a.x + side*S*1.9, y = a.y + S*0.9;
     x = Math.max(m - b.x0, Math.min(W - m - b.x1, x));
-    y = Math.max(m - b.y0, Math.min(H - m - b.y1 - 70, y));
+    y = Math.max(m - b.y0, Math.min(H - m - b.y1 - barPad(), y));
     const o = orbs.find(q => q.side === side);
     next.push(o ? { x:o.x+(x-o.x)*.15, y:o.y+(y-o.y)*.15, r, side } : { x, y, r, side });
   }
@@ -237,7 +276,7 @@ function finishDraw(){
   cleanup(); state = "cast"; cooldown = mode === "battle" ? 1.0 : 2.2; armed = false;
   stats.cast++;
   if(res.kind === "weak"){ stats.weak++; failStreak++; castWeak(c, nearestSlime()); }
-  else { failStreak = 0; hintOn = false; castMagic(res.kind, c, pickTarget(res.kind)); }
+  else { failStreak = 0; hintOn = false; if(FAKE && !taught){ taught = true; try{ localStorage.setItem("magic.taught","1"); }catch(e){} } castMagic(res.kind, c, pickTarget(res.kind)); }
   if(failStreak >= 2 && !hintOn){ hintOn = true; banner = { text:"おてほんを なぞってみよう！", color:"#9ff5c8", age:0, small:true }; }
   if(mode === "practice" && guideOn && res.kind === sel) sel = ORDER[(ORDER.indexOf(sel)+1) % 3];   // れんしゅう：おてほんは つぎの まほうへ
   syncButtons();
@@ -246,33 +285,102 @@ function centroid(P){ let x=0,y=0; for(const p of P){ x+=p.x; y+=p.y; } return {
 
 // ---------- スライム ----------
 const SLIME = { fire:{ rgb:"90,200,110", c1:"#7fe08a", c2:"#3fae5c" }, thunder:{ rgb:"90,150,255", c1:"#8fb8ff", c2:"#4a78e0" }, ice:{ rgb:"255,110,120", c1:"#ff9aa2", c2:"#e0505e" } };   // みどり=ひ／あお=かみなり／あか=こおり
-const alive = () => slimes.filter(q => !q.dead);
-function spawnSlime(){
-  const opts = ORDER.filter(k => k !== lastSlimeWeak), weak = opts[Math.floor(Math.random()*opts.length)]; lastSlimeWeak = weak;
-  const r = W*.07;
-  slimes.push({ x:W*(.18+Math.random()*.64), y:-r, r, weak, hp:2, stopY:H*(.24+Math.random()*.2), t:Math.random()*6, dead:false, dieT:0, shake:0, hurt:0 });
+// スライムの しゅるい：puru=ふつう／chibi=ちびっこ 3びき（いっぺんに たおせる）／hat=ぼうし（とれると にげて もう1かい）／gold=きん（よこぎって にげる）／boss=おうさま（がったいして 出てくる。しるしが かわる）
+const KIND = { puru:{ k:1, top:1.9 }, chibi:{ k:.62, top:2.5 }, hat:{ k:1, top:2.75 }, gold:{ k:.85, top:2.2 }, boss:{ k:1, top:2.1 } };
+const BOSS_AT = 28, BOSS_LIFE = 3, BOSS_KILLS = 5, GOLD_KILLS = 3;       // おうさまが 出る のこり秒、うつ回数、たおした時の 数
+let boss = null, bossWin = false, plan = [], minis = [], groupN = 0;
+const sizeOf = (q, w=W, h=H) => q.type === "boss" ? Math.min(w*.17, h*.15)*(1 - .09*(BOSS_LIFE - Math.ceil(q.hp/2))) : Math.min(w*.07, h*.125)*KIND[q.type].k;
+const alive = () => slimes.filter(q => !q.dead && !q.out);
+const groups = () => new Set(alive().map(q => q.g || q)).size;
+const newWeak = not => { const o = ORDER.filter(k => k !== not); return o[Math.floor(Math.random()*o.length)]; };
+// 出る横の場所：ほかの スライムと、かくところ（光る玉の おてほん）を なるべく さける
+function pickX(half, y, r){
+  let best = W/2, cost = 1e9; const g = guideSize()/2;
+  for(let i=0;i<14;i++){
+    const x = Math.max(half+W*.02, Math.min(W-half-W*.02, W*(.08+Math.random()*.84))); let c = Math.random()*20;
+    for(const q of alive()) c += Math.max(0, half + q.r*1.5 - Math.abs(q.x-x))*4;
+    if(FAKE && H < 700) for(const o of orbs) if(y + r > o.y - g*2) c += Math.max(0, half*.7 + g - Math.abs(o.x-x));
+    if(c < cost){ cost = c; best = x; }
+  }
+  return best;
 }
-function nearestSlime(){ const a = alive(); return a.length ? a.sort((p,q) => p.y - q.y)[a.length-1] : null; }   // いちばん手前（したがわ）
-function pickTarget(kind){ const a = alive(); if(!a.length) return null; const m = a.filter(q => q.weak === kind); return (m.length ? m : a).sort((p,q) => q.y - p.y)[0]; }
+function spawnSlime(type="puru"){
+  const weak = lastSlimeWeak = newWeak(lastSlimeWeak), q0 = { type, hp:2 }, r = sizeOf(q0), top = topPad() + r*KIND[type].top;        // あたまの しるしが 上の 文字に かさならない高さ
+  const stopY = Math.max(H*.24, top) + Math.random()*H*(H < 700 ? .04 : .13), base = { r, weak, hp:2, stopY, y:-r, type, t:Math.random()*6, dead:false, dieT:0, shake:0, hurt:0 };
+  if(type === "chibi"){ const g = ++groupN, x = pickX(r*3.4, stopY, r); for(const i of [-1,1,0]) slimes.push({ ...base, x:x+i*r*2.15, y:-r*(1+Math.abs(i)*1.2), stopY:stopY+(i ? 0 : r*.35), g, face:i, lead:i === 0, t:i*.8 }); }
+  else if(type === "gold"){ const L = Math.random() < .5; slimes.push({ ...base, x:L ? -r : W+r, y:stopY, dir:L ? 1 : -1 }); [1319,1760,2093].forEach((f,i)=>beep(f,.16,"sine",.16,1,i*.07)); shout.set("きんの スライム！"); }
+  else slimes.push({ ...base, x:pickX(r, stopY, r), hat:type === "hat" ? 2 : 0 });
+}
+const nextKind = () => { if(!plan.length) plan = ["chibi","hat","gold","puru"]; return plan.shift(); };      // なかばんは この順で まわる
+// のこっている スライムが まんなかに あつまって、おうさまに なる
+function startBoss(){
+  const q = boss = { type:"boss", hp:BOSS_LIFE*2, grace:state === "draw", weak:newWeak(lastSlimeWeak), x:W/2, t:0, wait:slimes.some(o => !o.dead) ? .9 : .2, born:0, dead:false, dieT:0, shake:0, hurt:0 };
+  q.r = sizeOf(q); q.y = q.stopY = Math.max(H*.26, topPad() + q.r*KIND.boss.top);
+  for(const o of alive()) o.out = { x:o.x, y:o.y, t:0 };
+  slimes.unshift(q); shout.set("がったい！", "#ffb3f0"); [196,247,294,392].forEach((f,i)=>beep(f,.2,"triangle",.28,1,i*.13)); beep(98,.5,"triangle",.35,.6,.9);
+}
+function nearestSlime(){ const a = alive().filter(q => !q.wait); return a.find(q => q.type === "gold") || (a.length ? a.sort((p,q) => p.y - q.y)[a.length-1] : null); }   // きんは にげるので さき。あとは いちばん手前（したがわ）
+function pickTarget(kind){ const a = alive(); if(!a.length) return null; const m = a.filter(q => q.weak === kind); return (m.length ? m : a).sort((p,q) => (q.type === "gold") - (p.type === "gold") || q.y - p.y)[0]; }
+function pop(q, big){ HIT.add(q.x, q.y, q.r*.8, [SLIME[q.weak].c1,"#fff"], big); beep(130,.18,"triangle",.35,.5); }
+function kill(q, n){ q.dead = true; q.dieT = 0; kills += n; }
 function hitSlime(q, kind){
-  if(!q || q.dead || state === "ended") return;
-  if(kind === q.weak){ q.hp = 0; banner = { text:"ばっちり！", color:"#fff3a0", age:0 }; SND.done(); beep(1047,.12,"square",.12,1,.08); beep(1319,.2,"square",.12,1,.18); }
-  else { q.hp -= 1; q.shake = .5; q.hurt = .4; banner = { text:q.hp > 0 ? "うーん、いまいち…" : "なんとか たおした！", color:"#ffd0a0", age:0, small:true }; beep(220,.2,"triangle",.2,.6); }
-  if(q.hp <= 0){ q.dead = true; q.dieT = 0; kills++; burst(q.x, q.y, 30, SLIME[q.weak].rgb, W*.08, { v:W*.4, life:.7, g:W*.2 }); burst(q.x, q.y, 12, "255,255,255", W*.06, { v:W*.3, life:.6 }); spawnT = 1.6; }
+  if(!q || state === "ended") return;
+  let good = kind === q.weak;
+  if((q.out || q.dead) && boss && !boss.dead) q = boss; else if(q.out || q.dead) return;      // とんでいる あいだに がったいしたら、おうさまに あたる
+  const cheerUp = t => { banner = { text:t, color:"#fff3a0", age:0 }; SND.done(); beep(1047,.12,"square",.12,1,.08); beep(1319,.2,"square",.12,1,.18); };
+  const soso = t => { banner = { text:t, color:"#ffd0a0", age:0, small:true }; beep(220,.2,"triangle",.2,.6); };
+  q.hurt = .5; q.shake = .5;
+  if(q.type === "boss"){
+    if(q.born < 1 || q.grace) good = true; q.grace = false;                              // 出てくる まえに かいた まほうは、しるしが ちがっても あたり
+    const before = Math.ceil(q.hp/2); q.hp -= good ? 2 : 1; const now = Math.max(0, Math.ceil(q.hp/2)); pop(q, true);
+    if(q.hp <= 0){ kill(q, BOSS_KILLS); q.dieT = -.9; bossWin = true; banner = null; shout.set("おうさま たおした！"); [523,659,784,1047,1319,1568].forEach((f,i)=>beep(f,.24,"triangle",.28,1,i*.1)); spawnT = 2.4; plan = []; return; }
+    if(now < before){ q.weak = newWeak(q.weak); q.swap = .6; q.r = sizeOf(q); burst(q.x, q.y, 16, "255,226,90", W*.06, { v:W*.35, life:.7, g:W*.2 }); cheerUp(now === 1 ? "あと 1かい！" : "ばっちり！"); } else soso("もう ちょっと！");
+    return;
+  }
+  if(q.type === "chibi"){       // しるしが あえば 3びき いっぺんに。ちがっても 1ぴきは たおせる
+    const all = good ? alive().filter(o => o.g === q.g) : [q];
+    all.forEach((o,i) => { kill(o, 1); o.dieT = -i*.12; HIT.add(o.x, o.y, o.r*.9, [SLIME[o.weak].c1,"#fff"], true); burst(o.x, o.y, 9, SLIME[o.weak].rgb, W*.06, { v:W*.3, life:.6, g:W*.2 }); beep(520+i*180,.14,"triangle",.28,1.5,i*.1); });
+    if(good) shout.set(all.length > 1 ? `${all.length}びき いっぺんに！` : `${kills}ひき！`); else { const L = alive().find(o => o.g === q.g); if(L) L.lead = true; soso("1ぴき たおした！"); }
+    spawnT = Math.max(spawnT, 1.4); return;
+  }
+  if(q.hat > 0){                // ぼうしが とんで、べつの 場所へ ぴょん
+    q.hat -= good ? 2 : 1; beep(300,.25,"triangle",.28,2.6); if(q.hat > 0){ soso("ぼうしが ずれた！"); return; }
+    minis.push({ type:"hat", x:q.x, y:q.y-q.r*.9, vx:(Math.random()-.5)*W*.25, vy:-H*.75, r:q.r, a:0, va:7, age:0 }); burst(q.x, q.y-q.r, 10, "255,226,90", W*.05, { v:W*.25, life:.5 });
+    q.jump = { x0:q.x, x1:q.x < W/2 ? W*(.62+Math.random()*.2) : W*(.18+Math.random()*.2), t:0 }; cheerUp("ぼうしが とれた！"); return;
+  }
+  if(good) q.hp = 0; else q.hp -= 1;
+  if(q.hp > 0){ soso("うーん、いまいち…"); return; }
+  if(good) cheerUp("ばっちり！"); else soso("なんとか たおした！");
+  const g = q.type === "gold"; kill(q, g ? GOLD_KILLS : 1); pop(q, true); spawnT = 1.6;
+  if(g){ shout.set(`きんの スライム ＋${GOLD_KILLS}`); burst(q.x, q.y, 26, "255,214,70", W*.08, { v:W*.45, life:.9, g:W*.25 }); [784,988,1175,1568].forEach((f,i)=>beep(f,.18,"triangle",.24,1,i*.07)); }
+  else { if(kills >= 2) shout.set(`${kills}ひき！`); burst(q.x, q.y, 22, SLIME[q.weak].rgb, W*.08, { v:W*.4, life:.7, g:W*.2 }); burst(q.x, q.y, 12, "255,255,255", W*.06, { v:W*.3, life:.6 }); }
 }
 function updateSlimes(dt){
   for(const q of slimes){
-    q.t += dt; q.shake = Math.max(0, q.shake - dt); q.hurt = Math.max(0, q.hurt - dt);
-    if(q.dead){ q.dieT += dt; continue; }
-    if(q.y < q.stopY) q.y += H*.07*dt; else q.y = Math.min(H*.62, q.y + H*.004*dt);   // つくと ゆっくり ちかづく
+    q.t += dt; q.shake = Math.max(0, q.shake - dt); q.hurt = Math.max(0, q.hurt - dt); if(q.swap) q.swap = Math.max(0, q.swap - dt);
+    if(q.dead){ const o = q.dieT; q.dieT += dt; if(q.type === "boss" && o < 0){ if(Math.floor(o*5) !== Math.floor(q.dieT*5)) HIT.add(q.x+(Math.random()-.5)*q.r*1.6, q.y+(Math.random()-.5)*q.r*1.4, q.r*.35, ["#ffe23d","#fff"]); if(q.dieT >= 0) splitBoss(q); } continue; }
+    if(q.out){ q.out.t += dt; const k = Math.min(1, q.out.t/.85), e = k*k; q.x = q.out.x + (W/2-q.out.x)*e; q.y = q.out.y + ((boss ? boss.y : H*.35)-q.out.y)*e - Math.sin(k*Math.PI)*H*.06; continue; }
+    if(q.type === "boss"){ if(q.wait > 0){ q.wait -= dt; if(q.wait <= 0){ q.wait = 0; HIT.add(q.x, q.y, q.r, ["#ffcf24","#fff"], true); shout.set("おおきい おうさま！"); beep(70,.5,"triangle",.35,.6); } } else { q.born += dt; q.x = W/2 + Math.sin(q.t*.8)*W*.035; q.hop = (q.hop||0) + dt; if(q.hop > 1.1){ q.hop = 0; beep(82,.1,"triangle",.22,.6); } } q.y = q.stopY - (q.knock||0)*.5; if(q.knock) q.knock = Math.max(0, q.knock - dt*H*.2); continue; }
+    if(q.type === "gold"){ q.x += q.dir*(W+q.r*2)/11*dt*(q.hurt > 0 ? .2 : 1); if(q.dir > 0 ? q.x > W+q.r : q.x < -q.r){ q.gone = true; banner = { text:"きんは いっちゃった。また くるよ", color:"#ffe98a", age:0, small:true }; spawnT = Math.min(spawnT, .6); } continue; }
+    if(q.jump){ q.jump.t += dt; const k = Math.min(1, q.jump.t/.6); q.x = q.jump.x0 + (q.jump.x1-q.jump.x0)*k; q.leap = Math.sin(k*Math.PI)*H*.1; if(k >= 1){ q.jump = null; q.leap = 0; } }
+    if(q.y < q.stopY) q.y += Math.max(H*.07, (q.stopY-q.y)*.9)*dt; else q.y = Math.min(H*.62, q.y + H*.004*dt);   // つくと ゆっくり ちかづく
     if(q.knock){ q.y -= q.knock*dt*4; q.knock = Math.max(0, q.knock - dt*H*.2); }
   }
-  slimes = slimes.filter(q => !q.dead || q.dieT < .5);
+  slimes = slimes.filter(q => !q.gone && !(q.out && q.out.t > .85) && !(q.dead && q.dieT >= (q.type === "boss" ? .05 : .5)));
+  for(const m of minis){ m.age += dt; m.vy += H*1.5*dt; m.x += m.vx*dt; m.y += m.vy*dt; m.a += m.va*dt; } minis = minis.filter(m => m.y < H+m.r*2 && m.age < 4);
   if(mode === "battle" && state !== "ended"){
     spawnT -= dt;
-    const maxN = timeLeft > ROUND - 15 ? 1 : 2;
-    if(alive().length < maxN && spawnT <= 0){ spawnSlime(); spawnT = 2.5; }
+    if(!boss && timeLeft <= BOSS_AT){ startBoss(); return; }
+    if(boss && !boss.dead) return;
+    const maxN = timeLeft > ROUND - 15 ? 1 : 2, first = timeLeft > ROUND - 16;
+    if(groups() < maxN && spawnT <= 0){ spawnSlime(boss ? "chibi" : first ? "puru" : nextKind()); spawnT = 2.5; }      // おうさまの あとは ごほうびの ちびっこ
   }
+}
+// おうさまは こわれずに、ちいさい スライムに わかれて ぴょんぴょん かえっていく
+function splitBoss(q){
+  const n = 8; for(let i=0;i<n;i++){ const c = SLIME[ORDER[i%3]]; minis.push({ type:"slime", x:q.x, y:q.y, vx:(i-(n-1)/2)*W*.075, vy:-H*(.55+Math.random()*.35), r:q.r*.34, a:0, va:(i-3.5)*.5, c1:c.c1, c2:c.c2, age:0 }); }
+  minis.push({ type:"crown", x:q.x, y:q.y-q.r, vx:W*.04, vy:-H*.95, r:q.r, a:0, va:5, age:0 });
+  HIT.add(q.x, q.y, q.r, ["#ffcf24","#fff"], true); burst(q.x, q.y, 40, "255,226,110", W*.08, { v:W*.55, life:1.1, g:W*.25 }); beep(110,.4,"triangle",.35,.5); noise(.4,.25,3000,400);
 }
 function drawIcon(kind, x, y, r){
   ctx.save(); ctx.translate(x,y); ctx.lineJoin = "round"; ctx.lineCap = "round";
@@ -283,25 +391,48 @@ function drawIcon(kind, x, y, r){
   if(kind === "ice"){ ctx.strokeStyle = "#37b6ff"; ctx.lineWidth = r*.16; ctx.beginPath(); for(let i=0;i<3;i++){ const a=i*Math.PI/3; ctx.moveTo(Math.cos(a)*r*.75, Math.sin(a)*r*.75); ctx.lineTo(-Math.cos(a)*r*.75, -Math.sin(a)*r*.75); } ctx.stroke(); }
   ctx.restore();
 }
+const INK = "#2b1a5c";
+function drawCrown(x, y, r){ ctx.fillStyle = "#ffcf24"; ctx.strokeStyle = INK; ctx.lineWidth = r*.05; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x-r*.42,y); ctx.lineTo(x-r*.5,y-r*.42); ctx.lineTo(x-r*.22,y-r*.2); ctx.lineTo(x,y-r*.55); ctx.lineTo(x+r*.22,y-r*.2); ctx.lineTo(x+r*.5,y-r*.42); ctx.lineTo(x+r*.42,y); ctx.closePath(); ctx.fill(); ctx.stroke();
+  for(const [a,b,c] of [[-.5,-.44,"#ff5f8a"],[0,-.57,"#36b9ff"],[.5,-.44,"#ff5f8a"]]){ ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x+r*a,y+r*b,r*.075,0,7); ctx.fill(); ctx.stroke(); } }
+function drawHat(x, y, r){ ctx.fillStyle = "#6a3be0"; ctx.strokeStyle = INK; ctx.lineWidth = r*.07; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x-r*.42,y); ctx.lineTo(x-r*.5,y-r*.85); ctx.lineTo(x+r*.5,y-r*.85); ctx.lineTo(x+r*.42,y); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#ffcf24"; ctx.fillRect(x-r*.44,y-r*.3,r*.88,r*.2); ctx.fillStyle = "#6a3be0"; ctx.beginPath(); ctx.ellipse(x,y,r*.82,r*.15,0,0,7); ctx.fill(); ctx.stroke(); }
+function star5(x, y, r, col){ ctx.fillStyle = col; ctx.beginPath(); for(let i=0;i<10;i++){ const a = -Math.PI/2+i*Math.PI/5, k = i%2 ? r*.5 : r; ctx.lineTo(x+Math.cos(a)*k,y+Math.sin(a)*k); } ctx.closePath(); ctx.fill(); }
 function drawSlimes(nowSec){
   for(const q of slimes){
-    const sq = q.dead ? Math.max(0, 1 - q.dieT/.4) : 1, wob = 1 + Math.sin(q.t*4)*.05, sx = (q.shake > 0 ? Math.sin(q.shake*60)*q.r*.1 : 0);
-    ctx.save(); ctx.translate(q.x + sx, q.y); ctx.globalAlpha = sq; ctx.scale(sq*(1/wob), sq*wob*(q.dead ? .6 : 1));
-    const col = SLIME[q.weak], r = q.r; glow(0, 0, r*1.1, col.rgb, .35);
+    if(q.wait > 0) continue;
+    const boss_ = q.type === "boss", gold = q.type === "gold", dying = q.dead && q.dieT > 0, sq = dying ? Math.max(0, 1 - q.dieT/.4) : q.out ? Math.max(.25, 1 - q.out.t*.8) : boss_ ? Math.min(1, q.born/.3)*(1 + .35*Math.max(0, .5-Math.abs(q.born-.35)*2)) : 1;
+    const hop = gold || q.type === "chibi" ? Math.abs(Math.sin(q.t*(gold ? 5 : 4))) : 0, wob = 1 + Math.sin(q.t*(boss_ ? 5.7 : 4))*.05 + (hop ? (hop-.6)*.14 : 0), sx = q.shake > 0 || (q.dead && q.dieT < 0) ? Math.sin((q.shake||q.dieT)*60)*q.r*.1 : 0;
+    const r = q.r, X = q.x + sx, Y = q.y - hop*r*(gold ? .7 : .35) - (q.leap||0), hurt = q.hurt > 0 || q.dead, col = gold ? { rgb:"255,214,70", c1:"#fff0a0", c2:"#f5a800" } : SLIME[q.weak];
+    ctx.save(); ctx.translate(X, Y); ctx.globalAlpha = Math.min(1, sq); ctx.scale(sq*(1/wob), sq*wob*(dying ? .6 : 1));
+    if(boss_){ const f = Math.sin(q.t*2)*r*.06; ctx.fillStyle = "#c8305f"; ctx.strokeStyle = INK; ctx.lineWidth = r*.04; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(-r*.55,-r*.35); ctx.quadraticCurveTo(-r*1.35,r*.1,-r*1.4+f,r*.82); ctx.quadraticCurveTo(0,r*1.05,r*1.4+f,r*.82); ctx.quadraticCurveTo(r*1.35,r*.1,r*.55,-r*.35); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    glow(0, 0, r*1.1, col.rgb, gold ? .6 : .35);
     const g = ctx.createLinearGradient(0,-r,0,r); g.addColorStop(0,col.c1); g.addColorStop(1,col.c2); ctx.fillStyle = g;
-    ctx.beginPath(); ctx.moveTo(-r,r*.6); ctx.bezierCurveTo(-r*1.05,-r*.9,r*1.05,-r*.9,r,r*.6); ctx.quadraticCurveTo(0,r*.95,-r,r*.6); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-r,r*.6); ctx.bezierCurveTo(-r*1.05,-r*.9,r*1.05,-r*.9,r,r*.6); ctx.quadraticCurveTo(0,r*.95,-r,r*.6); ctx.fill(); if(boss_ || gold){ ctx.strokeStyle = INK; ctx.lineWidth = r*.04; ctx.stroke(); }
     ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.ellipse(-r*.4,-r*.35,r*.22,r*.12,-.5,0,7); ctx.fill();
-    ctx.fillStyle = "#fff"; for(const ex of [-r*.32, r*.32]){ ctx.beginPath(); ctx.arc(ex,-r*.05,r*.2,0,7); ctx.fill(); }
-    ctx.fillStyle = "#222"; for(const ex of [-r*.32, r*.32]){ ctx.beginPath(); ctx.arc(ex+(q.hurt>0?0:r*.03),-r*.03,r*.1,0,7); ctx.fill(); }
-    ctx.strokeStyle = "#222"; ctx.lineWidth = r*.05; ctx.beginPath(); if(q.hurt > 0){ ctx.arc(0,r*.42,r*.14,Math.PI,0); } else { ctx.arc(0,r*.25,r*.16,.15*Math.PI,.85*Math.PI); } ctx.stroke();
+    if(q.type === "chibi"){ ctx.strokeStyle = "#2f8f4a"; ctx.lineWidth = r*.09; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(0,-r*.52); ctx.lineTo(0,-r*.8); ctx.stroke(); ctx.fillStyle = "#8be06a"; for(const k of [-1,1]){ ctx.beginPath(); ctx.ellipse(k*r*.24,-r*.9,r*.26,r*.13,k*-.45,0,7); ctx.fill(); ctx.lineWidth = r*.05; ctx.stroke(); } }
+    // め：ちびっこは 3びきとも ちがう かお
+    const ey = boss_ ? .02 : -.05, wink = q.type === "chibi" && q.face === -1, big = q.type === "chibi" && q.face === 1 ? 1.35 : boss_ ? .85 : 1;
+    for(const k of [-1,1]){ const ex = k*r*.32;
+      if(hurt && (boss_ || gold)){ ctx.strokeStyle = "#222"; ctx.lineWidth = r*.07; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(ex+k*r*.13,r*(ey-.13)); ctx.lineTo(ex-k*r*.08,r*ey); ctx.lineTo(ex+k*r*.13,r*(ey+.13)); ctx.stroke(); continue; }
+      if(wink && k > 0){ ctx.strokeStyle = "#222"; ctx.lineWidth = r*.08; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(ex,r*.02,r*.15,Math.PI*1.1,Math.PI*1.9); ctx.stroke(); continue; }
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex,r*ey,r*.2*big,0,7); ctx.fill(); ctx.fillStyle = "#222"; ctx.beginPath(); ctx.arc(ex+(hurt?0:r*.03*(gold ? q.dir*2 : 1)),r*(ey+.02),r*.1*big,0,7); ctx.fill(); if(gold) star5(ex+r*.03*q.dir*2, r*(ey+.01), r*.07, "#fff"); }
+    if(boss_ && !hurt){ ctx.strokeStyle = INK; ctx.lineWidth = r*.07; ctx.lineCap = "round"; for(const k of [-1,1]){ ctx.beginPath(); ctx.moveTo(k*r*.52,-r*.27); ctx.quadraticCurveTo(k*r*.33,-r*.36,k*r*.16,-r*.24); ctx.stroke(); } }
+    if(boss_){ ctx.fillStyle = "#fff"; ctx.strokeStyle = INK; ctx.lineWidth = r*.035; for(const k of [-1,1]){ ctx.beginPath(); ctx.moveTo(0,r*.27); ctx.quadraticCurveTo(k*r*.3,r*.12,k*r*.6,r*.34); ctx.quadraticCurveTo(k*r*.3,r*.5,0,r*.34); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
+    ctx.strokeStyle = "#222"; ctx.lineWidth = r*.05; ctx.beginPath(); const my = boss_ ? .47 : .25; if(hurt){ ctx.arc(0,r*(my+.17),r*.14,Math.PI,0); } else { ctx.arc(0,r*my,r*(q.face === 1 ? .22 : .16),.15*Math.PI,.85*Math.PI); } ctx.stroke();
+    if(boss_) drawCrown(0,-r*.42,r); if(q.hat > 0){ ctx.save(); ctx.translate(0,-r*.42); if(q.hat === 1) ctx.rotate(.38); drawHat(0,0,r); ctx.restore(); }
     ctx.restore();
-    if(!q.dead) drawIcon(q.weak, q.x, q.y - q.r*1.35, q.r*.42);
+    if(gold && !q.dead) for(let i=0;i<4;i++){ const a = q.t*1.6+i*1.57; ctx.globalAlpha = .4+.6*Math.abs(Math.sin(q.t*3+i)); star5(X+Math.cos(a)*r*1.35, Y+Math.sin(a)*r*.95, r*.15, "#fff6b0"); } ctx.globalAlpha = 1;
+    if(q.dead || q.out || (q.g && !q.lead) || (boss_ && q.born < .4)) continue;
+    // よわてんの しるし。上の 文字に かさなる所では まだ 出さない
+    const ir = q.r*(q.type === "chibi" ? .62 : boss_ ? .34 : .42), iy = Y - q.r*(boss_ ? 1.45 : q.type === "chibi" ? 1.8 : q.hat > 0 ? 1.85 : 1.35), sw = q.swap ? 1 + Math.sin(q.swap/.6*Math.PI)*.7 : 1, al = Math.max(0, Math.min(1, (iy - ir - topPad()*.8)/(ir*.8)));
+    if(al > 0){ ctx.globalAlpha = al; if(boss_ || q.g){ ctx.strokeStyle = MAGIC[q.weak].color; ctx.lineWidth = ir*.22; ctx.beginPath(); ctx.arc(q.g ? q.x : X, iy, ir*sw*(1.2+.08*Math.sin(nowSec*5)), 0, 7); ctx.stroke(); } drawIcon(q.weak, q.g ? q.x : X, iy, ir*sw); ctx.globalAlpha = 1; }
+    if(boss_) for(let i=0;i<BOSS_LIFE;i++){ const x = X+(i-1)*r*.5, y = Y+r*1.12; star5(x,y,r*.24,INK); star5(x,y,r*.17, q.hp > i*2 + 1 ? "#ffe23d" : q.hp > i*2 ? "#ff9a3d" : "rgba(255,255,255,.28)"); }      // のこりの ほし
   }
+  for(const m of minis){ ctx.save(); ctx.translate(m.x,m.y); ctx.rotate(m.a); if(m.type === "hat") drawHat(0,m.r*.4,m.r); else if(m.type === "crown") drawCrown(0,m.r*.2,m.r); else slimePic(ctx,0,0,m.r,1,m.c1,m.c2); ctx.restore(); }
 }
 
 // ---------- まほうの演出 ----------
 function burst(x,y,n,rgb,size,opt={}){
-  for(let i=0;i<n;i++){
+  for(let i=0;i<n && parts.length<150;i++){
     const a = Math.random()*Math.PI*2, v = (opt.v||W*.3)*(.3+Math.random());
     parts.push({ x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v + (opt.up||0), life:(opt.life||.6)*(.6+Math.random()*.6), age:0, s:size*(.08+Math.random()*.14), rgb, g:opt.g||0 });
   }
@@ -333,7 +464,7 @@ function impact(f){
   if(f.type === "fire"){
     if(f.v === 0){ burst(tx,ty,46,"255,150,40",W*.09,{v:W*.5,life:.8,g:W*.3}); burst(tx,ty,18,"255,240,160",W*.07,{v:W*.3,life:.6}); }
     if(f.v === 1){ burst(tx,ty,70,"255,120,30",W*.06,{v:W*.6,life:.9,g:W*.2}); }
-    if(f.v === 2){ for(let i=0;i<40;i++){ const a=i/40*Math.PI*2; parts.push({ x:tx, y:ty, vx:Math.cos(a)*W*.45, vy:Math.sin(a)*W*.45, life:.7, age:0, s:W*.05, rgb:"255,140,40", g:0 }); } }
+    if(f.v === 2){ for(let i=0;i<40 && parts.length<150;i++){ const a=i/40*Math.PI*2; parts.push({ x:tx, y:ty, vx:Math.cos(a)*W*.45, vy:Math.sin(a)*W*.45, life:.7, age:0, s:W*.05, rgb:"255,140,40", g:0 }); } }
     f.flash = .3;
   }
   if(f.type === "thunder"){ burst(tx,ty,f.v === 1 ? 60 : 36, f.v === 1 ? "255,255,255" : "255,235,110", W*.06,{v:W*.5,life:.5}); f.flash = f.v === 1 ? .5 : .35; }
@@ -355,7 +486,7 @@ function updateFx(dt){
     if(f.type === "ice"){
       const e = Math.min(1, k*1.5); f.cx = f.x+(f.tx-f.x)*e; f.cy = f.y+(f.ty-f.y)*e;
       if(!f.hit && f.v === 0) burst(f.cx, f.cy, 2, "200,240,255", W*.05, { v:W*.06, life:.5 });
-      if(!f.hit && f.v === 1){ for(let i=0;i<4;i++){ const sx = f.x + (Math.random()-.5)*W*.2, sy = f.y + (Math.random()-.5)*H*.2; parts.push({ x:sx, y:sy, vx:(f.tx-sx)/.5, vy:(f.ty-sy)/.5, life:.5, age:0, s:W*.03, rgb:"230,248,255", g:0 }); } }
+      if(!f.hit && f.v === 1){ for(let i=0;i<4 && parts.length<150;i++){ const sx = f.x + (Math.random()-.5)*W*.2, sy = f.y + (Math.random()-.5)*H*.2; parts.push({ x:sx, y:sy, vx:(f.tx-sx)/.5, vy:(f.ty-sy)/.5, life:.5, age:0, s:W*.03, rgb:"230,248,255", g:0 }); } }
     }
     if(!f.hit && f.type !== "weak" && f.age >= f.at*f.dur){ f.hit = true; impact(f); }
     if(f.flash) f.flash = Math.max(0, f.flash - dt);
@@ -369,7 +500,7 @@ function update(dt){
   if(banner){ banner.age += dt; if(banner.age > 1.6) banner = null; }
   for(const q of parts){ q.age += dt; q.x += q.vx*dt; q.y += q.vy*dt; q.vy += q.g*dt; }
   parts = parts.filter(q => q.age < q.life);
-  updateFx(dt);
+  updateFx(dt); HIT.update(dt); shout.update(dt);
   if(state !== "title" && state !== "loading") updateSlimes(dt);
   if(mode === "battle" && state !== "ended" && state !== "title" && state !== "loading"){ timeLeft -= dt; if(timeLeft <= 0) endRound(); }
   if(state === "ended") return;
@@ -379,16 +510,18 @@ function update(dt){
     if(state === "draw"){ drawing.lost += dt; if(drawing.lost > .6){ if(drawing.len > sh()*.8) finishDraw(); else { cleanup(); state = "idle"; } } }
     return;
   }
-  if(mode === "battle" && state === "idle" && (guideOn || hintOn)){ const t = nearestSlime(); if(t) sel = t.weak; }
+  if(mode === "battle" && state === "idle" && (guideOn || hintOn)){ const t = nearestSlime(); if(t && sel !== t.weak){ sel = t.weak; syncButtons(); } }
   updateAnchor(dt); placeOrb();
   const ratio = anchor.S / W;
   if(!FAKE && ratio < .07) $("msg").textContent = "もう すこし ちかづいてね";
   else if(!FAKE && ratio > .32) $("msg").textContent = "すこし さがってね";
+  else if(FAKE) $("msg").textContent = state === "idle" ? (mode === "battle" && !alive().length ? "スライムが くるよ…" : "ひかる たまを ゆびで おさえて、なぞってね") : state === "draw" ? "かけたら ゆびを はなしてね" : "";
   else if(!pose.lw && !pose.rw) $("msg").textContent = "てが みえないよ！ カメラに てを みせてね";
-  else if(state === "idle") $("msg").textContent = mode === "battle" ? "しるしの まほうを かこう！" : (guideOn ? "どっちの手でも OK！ ひかる たまに タッチして なぞってね" : "ひかる たまに タッチして、すきな かたちを かいてね");
+  else if(state === "idle") $("msg").textContent = mode === "battle" ? "ひかる たまに タッチして、なぞってね" : (guideOn ? "どっちの手でも OK！ ひかる たまに タッチして なぞってね" : "ひかる たまに タッチして、すきな かたちを かいてね");
   else if(state === "draw") $("msg").textContent = "かけたら、てを ピタッと とめてね";
   else $("msg").textContent = "";
 
+  idleT = state === "idle" ? idleT + dt : 0;
   const hands = [pose.lw, pose.rw].filter(Boolean);
   if(state === "idle"){
     // まほうの あと、手が玉から はなれるまでは、つぎを はじめない
@@ -396,6 +529,7 @@ function update(dt){
     if(armed) outer: for(const h of hands) for(const o of orbs){ if(dist(h, o) < o.r*1.25){ startDraw(h === pose.lw ? "lw" : "rw", o); break outer; } }
   } else if(state === "draw"){
     const h = pose[drawing.hand];
+    if(!h && FAKE){ liftFinger(); return; }
     if(!h){ $("msg").textContent = "てが みえないよ！"; drawing.lost += dt; if(drawing.lost > 1.0){ if(drawing.len > sh()*.8) finishDraw(); else { cleanup(); state = "idle"; } } return; }
     drawing.lost = 0; drawing.t += dt; lastHand = { x:h.x, y:h.y };
     const last = drawing.pts[drawing.pts.length-1];
@@ -412,29 +546,33 @@ function update(dt){
 }
 
 // ---------- 描画 ----------
+const sky = { k:"", c:null };
+let kidK = 0;                         // おうさまと かさなる時は、まほうつかいの こが よこへ よける（0→1）
 function glow(x,y,r,rgb,a=.8){
   const g = ctx.createRadialGradient(x,y,r*.05,x,y,r*2);
   g.addColorStop(0,`rgba(${rgb},${a})`); g.addColorStop(.4,`rgba(${rgb},${a*.55})`); g.addColorStop(1,`rgba(${rgb},0)`);
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x,y,r*2,0,7); ctx.fill();
 }
 function draw(nowSec){
+  if(state === "title" || state === "loading" || state === "ended") return;
   ctx.clearRect(0,0,W,H);
   if(!FAKE && video.readyState >= 2){
     ctx.save(); ctx.translate(W,0); ctx.scale(-1,1); ctx.drawImage(video,0,0,W,H); ctx.restore();
     ctx.fillStyle = "rgba(8,12,30,.45)"; ctx.fillRect(0,0,W,H);
   } else {
-    ctx.fillStyle = "#161c30"; ctx.fillRect(0,0,W,H);
-    if(FAKE && pose){      // からだの目じるし（なりすまし）
-      const a = pose.ls, b = pose.rs, S = dist(a,b);
-      ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = S*.25; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
-      ctx.beginPath(); ctx.arc(pose.nose.x, pose.nose.y-S*.1, S*.38, 0, 7); ctx.stroke(); ctx.lineCap = "butt";
+    const ground = H - barPad() - H*.03, key = W+"/"+H+"/"+Math.round(ground);
+    if(sky.k !== key){ sky.k = key; sky.c = document.createElement("canvas"); sky.c.width = W; sky.c.height = H; night(sky.c.getContext("2d"), W, H, ground); }
+    ctx.drawImage(sky.c, 0, 0);
+    const near = boss && !boss.dead && boss.y + boss.r*1.35 > ground - Math.min(H*.12, sh()*.5)*3; kidK += ((near ? 1 : 0) - kidK)*.08;
+    if(pose){      // まほうつかいの こ（ゆびの ほうへ つえの手を のばす）
+      const s = Math.min(pose.ls ? dist(pose.ls,pose.rs)*.5 : 80, H*.12), x = W/2 + kidK*(W*.11 - W/2), y = ground + s*.35, reach = (k,h) => { const sx = x+k*s*.42, sy = y-s*1.5, d = Math.hypot(h.x-sx, h.y-sy)||1, q = Math.min(1, s*1.35/d); return { x:sx+(h.x-sx)*q, y:sy+(h.y-sy)*q }; };
+      const h = pose.lw, L = h && h.x < x, happy = fx.some(f => f.hit && f.type !== "weak");
+      kid(ctx, x, y, s, { ...WIZ, wow:happy, hop:happy ? Math.abs(Math.sin(nowSec*9))*s*.25 : 0, lh:L ? reach(-1,h) : {x:x-s*.8,y:y-s*(happy?2.3:1)}, rh:h && !L ? reach(1,h) : {x:x+s*.8,y:y-s*(happy?2.3:1)} });
     }
   }
-  if(state === "title" || state === "loading") return;
   drawSlimes(nowSec);
   const flash = Math.max(0, ...fx.map(f => f.flash||0));
-  if(flash > 0){ ctx.fillStyle = `rgba(255,255,255,${flash*1.2})`; ctx.fillRect(0,0,W,H); }
+  if(flash > 0){ ctx.fillStyle = `rgba(255,255,255,${flash*.7})`; ctx.fillRect(0,0,W,H); }
 
   // おてほん線（玉から出る うすい線）と 光る玉
   if(orbs.length && (state === "idle" || state === "draw")){
@@ -462,8 +600,16 @@ function draw(nowSec){
       ctx.beginPath(); trail.forEach((p,i) => i ? ctx.lineTo(p.x,p.y) : ctx.moveTo(p.x,p.y)); ctx.stroke();
     }
   }
+  // ゆびの おてほん：はじめての時と、しばらく まよっている時に、線の上を ゆびが うごく
+  if(FAKE && state === "idle" && orbs.length && (guideOn || hintOn) && idleT > (taught ? 6 : .8)){
+    const o = orbs[0], g = guidePath(sel, guideSize(), o.side), q = ((idleT*.38)%1), i = Math.min(g.length-1, Math.floor(Math.min(1,q/.8)*(g.length-1))), r = o.r*.95, x = o.x+g[i].x, y = o.y+g[i].y;
+    ctx.save(); ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = "#fff"; ctx.lineWidth = o.r*.35; ctx.beginPath(); for(let j=0;j<=i;j++) ctx.lineTo(o.x+g[j].x, o.y+g[j].y); ctx.stroke();
+    ctx.translate(x,y); ctx.rotate(-.35); for(const [w,c] of [[r*.95,"#2b1a5c"],[r*.68,"#ffd9b8"]]){ ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(0,r*.3); ctx.lineTo(0,r*1.7); ctx.stroke(); ctx.lineWidth = w*1.75; ctx.beginPath(); ctx.moveTo(r*.45,r*2.1); ctx.lineTo(r*.5,r*2.3); ctx.stroke(); }
+    ctx.restore();
+  }
   // まほう
   for(const f of fx) drawFx(f);
+  HIT.draw(ctx); shout.draw(ctx, W, H + topPad()*1.6);
   for(const q of parts){
     ctx.globalAlpha = Math.max(0, 1 - q.age/q.life);
     glow(q.x, q.y, q.s, q.rgb, .9); ctx.globalAlpha = 1;
@@ -480,19 +626,13 @@ function draw(nowSec){
     }
   }
   if(drawing && drawing.lost > 0 && lastHand){           // 手を みうしなった
-    ctx.strokeStyle = `rgba(255,80,80,${.5+.5*Math.sin(nowSec*14)})`; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(lastHand.x, lastHand.y, Math.max(W*.04, sh()*.3), 0, 7); ctx.stroke();
-  }
-  if(mode === "battle"){
-    ctx.save(); ctx.font = `bold ${H*.06}px sans-serif`; ctx.lineWidth = 6; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.textBaseline = "top";
-    ctx.textAlign = "left"; ctx.strokeText(`やっつけた ${kills}`, 16, H*.11); ctx.fillStyle = "#fff"; ctx.fillText(`やっつけた ${kills}`, 16, H*.11);
-    if(state !== "ended"){ ctx.textAlign = "right"; const tx = `のこり ${Math.max(0,Math.ceil(timeLeft))}`; ctx.strokeText(tx, W-16, H*.11); ctx.fillText(tx, W-16, H*.11); }
-    ctx.restore();
+    ctx.strokeStyle = `rgba(255,80,80,${.5+.5*Math.sin(nowSec*6)})`; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(lastHand.x, lastHand.y, Math.max(W*.04, sh()*.3), 0, 7); ctx.stroke();
   }
   if(banner){
     const a = Math.min(1, banner.age*6) * Math.max(0, 1 - Math.max(0, banner.age-1.1)/.5);
-    ctx.save(); ctx.globalAlpha = a; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.font = `bold ${H*(banner.small ? .09 : .16)}px sans-serif`; ctx.lineWidth = 10; ctx.strokeStyle = "rgba(0,0,0,.6)";
-    const y = H*.5 - banner.age*H*.04; ctx.strokeText(banner.text, W/2, y); ctx.fillStyle = banner.color; ctx.fillText(banner.text, W/2, y); ctx.restore();
+    const F = Math.min(H, W*.72); ctx.save(); ctx.globalAlpha = a; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    ctx.font = `bold ${F*(banner.small ? .07 : .11)}px sans-serif`; ctx.lineWidth = F*.025; ctx.strokeStyle = "#2b1a5c";
+    const y = H - barPad() - F*.16 - banner.age*F*.04; ctx.strokeText(banner.text, W/2, y); ctx.fillStyle = banner.color; ctx.fillText(banner.text, W/2, y); ctx.restore();
   }
 }
 function drawFx(f){
@@ -556,7 +696,8 @@ function drawFx(f){
 // ---------- ループ ----------
 function loop(ts){
   const nowSec = ts/1000, dt = Math.min(.1, nowSec - lastT || 0); lastT = nowSec;
-  if(state !== "title" && state !== "loading"){ try{ readPose(ts); }catch(e){ console.warn(e); } update(dt); }
+  setPlaying(state === "idle" || state === "draw" || state === "cast");
+  if(ui.playing && !ui.paused){ try{ readPose(ts); }catch(e){ console.warn(e); } update(dt); const k = mode === "battle" ? `やっつけた ${kills}` : "れんしゅう", t = mode === "battle" ? `⏱ ${Math.max(0,Math.ceil(timeLeft))}` : ""; if($("hK").textContent !== k) $("hK").textContent = k; if($("hT").textContent !== t) $("hT").textContent = t; }
   try{ draw(nowSec); }catch(e){ console.warn(e); }
   if(DEBUG){ const d = $("dbgbox"); d.hidden = false; d.textContent = `${state} cast=${stats.cast} weak=${stats.weak}\n` + (lastResult ? JSON.stringify(lastResult, (k,v)=> typeof v === "number" ? Math.round(v*100)/100 : v) : ""); }
   requestAnimationFrame(loop);
@@ -565,7 +706,7 @@ function loop(ts){
 // ---------- 開始・ボタン ----------
 function syncButtons(){
   document.querySelectorAll("#bar button[data-magic]").forEach(b => b.classList.toggle("sel", b.dataset.magic === sel));
-  $("bGuide").classList.toggle("on", guideOn); $("bGuide").textContent = guideOn ? "おてほん：あり" : "おてほん：なし";
+  $("bGuide").classList.toggle("on", guideOn); $("bGuide").textContent = guideOn ? "おてほん あり" : "おてほん なし";
 }
 function stopCamera(){
   if(video.srcObject){ video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
@@ -573,7 +714,7 @@ function stopCamera(){
   lastVidTime = -1;
 }
 async function begin(fake, battle){
-  stopCamera(); FAKE = fake; mode = battle ? "battle" : "practice"; resetRound(); unlockAudio(); $("err").textContent = "";
+  stopCamera(); FAKE = fake; mode = battle ? "battle" : "practice"; stopResult(); resetRound(); unlockAudio(); $("err").textContent = "";
   state = "loading"; $("pTitle").hidden = true; $("pLoad").hidden = false; $("loadMsg").textContent = FAKE ? "じゅんび中…" : "カメラを じゅんび中…";
   try{
     if(!FAKE){
@@ -583,39 +724,47 @@ async function begin(fake, battle){
       W = cv.width = video.videoWidth || 1280; H = cv.height = video.videoHeight || 720;
       $("loadMsg").textContent = "からだを みつける じゅんび中…（すこし まってね）";
       await loadModel();
-    } else { W = cv.width = 1280; H = cv.height = 720; }
+    } else { ptr.x = null; ptrId = null; fitFake(); }
     state = "idle"; armed = true; anchor = null; orb = null; orbs = []; cooldown = 0; cleanup(); fx = []; parts = [];
-    $("pLoad").hidden = true; $("bar").hidden = false; $("top").hidden = false; syncButtons();
+    $("pLoad").hidden = true; $("bar").hidden = false; $("hud").hidden = false; syncButtons();
   }catch(e){
     console.error(e);
     if(video.srcObject){ video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
     landmarker = null; state = "title"; $("pLoad").hidden = true; $("pTitle").hidden = false;
-    $("err").textContent = (e && e.name === "NotAllowedError") ? "カメラが つかえないよ。せっていで カメラを ゆるして、もういちど おしてね。" : `うまく はじまらなかったよ（${e && e.message ? e.message : e}）`;
+    $("err").innerHTML = (e && /NotAllowed|NotFound|NotReadable/.test(e.name) ? "カメラが つかえなかったよ。おうちの ひとに「せってい」で カメラを ゆるして もらってね。" : "うまく はじまらなかったよ。もういちど おしてみてね。") + ERR_MORE;
   }
 }
-function resetRound(){ slimes = []; kills = 0; timeLeft = ROUND; spawnT = 1.5; failStreak = 0; hintOn = false; lastSlimeWeak = null; fx = []; parts = []; banner = null; $("pResult").hidden = true; }
+function resetRound(){ slimes = []; boss = null; bossWin = false; plan = []; minis = []; kills = 0; timeLeft = ROUND; spawnT = 1.5; failStreak = 0; hintOn = false; lastSlimeWeak = null; fx = []; parts = []; banner = null; idleT = 0; HIT.clear(); shout.clear(); $("pResult").hidden = true; }
 function endRound(){
   state = "ended"; cleanup(); $("msg").textContent = "";
-  $("rText").textContent = `スライムを ${kills}ひき やっつけたよ！`;
-  $("pResult").hidden = false; beep(523,.15); setTimeout(()=>beep(784,.25),160);
+  $("bar").hidden = true; $("hud").hidden = true; HIT.clear(); shout.clear();
+  const key = FAKE ? "magic.best.battle.fake" : "magic.best.battle", st = kills >= STAR[1] ? 3 : kills >= STAR[0] ? 2 : 1;      // ゆびのほうが かんたんなので 記録は べつ
+  let best = 0, nb = false; try{ best = +localStorage.getItem(key) || 0; if(kills > best){ best = kills; nb = true; localStorage.setItem(key, String(kills)); } }catch(e){}
+  $("rTitle").textContent = bossWin ? "おうさまに かった！" : ["まほう がんばったね！","すごい まほうつかい！","だいまほうつかい！"][st-1];
+  $("rBest").textContent = nb ? "じこベスト こうしん！" : `じこベスト ${best}ひき`; $("rBest").className = nb ? "newbest" : "";
+  $("rNext").textContent = (boss && !bossWin ? `おうさまは あと ${Math.ceil(boss.hp/2)}かい だったね！　` : "") + (st < 3 ? `つぎの ほしまで あと ${STAR[st-1]-kills}ひき` : "ほし ぜんぶ とったよ！");
+  $("pResult").hidden = false; showResult($("pResult"), { numbers:[[$("rText"),kills]], stars:st, party:nb || st === 3, beep });
 }
+const ERR_MORE = "<br>「ゆびで あそぶ」なら カメラなしで あそべるよ。";
 $("bStart").addEventListener("click", () => begin(false, true));
 $("bPractice").addEventListener("click", () => begin(false, false));
 $("bFake").addEventListener("click", () => begin(true, true));
 $("bFakeP").addEventListener("click", () => begin(true, false));
-$("bAgain").addEventListener("click", () => { unlockAudio(); resetRound(); state = "idle"; armed = false; });
-$("bTitle").addEventListener("click", () => $("bBack").click());
-$("bBack").addEventListener("click", () => { $("pResult").hidden = true; stopCamera(); pose = null; state = "title"; cleanup(); fx = []; parts = []; $("msg").textContent = ""; $("bar").hidden = true; $("top").hidden = true; $("pTitle").hidden = false; });
+$("bAgain").addEventListener("click", () => { stopResult(); unlockAudio(); resetRound(); ptr.x = null; state = "idle"; armed = false; $("bar").hidden = false; $("hud").hidden = false; });
+function toTitle(){ stopResult(); clearLater(); $("pResult").hidden = true; stopCamera(); pose = null; state = "title"; cleanup(); fx = []; parts = []; slimes = []; minis = []; boss = null; banner = null; HIT.clear(); shout.clear(); $("msg").textContent = ""; $("bar").hidden = true; $("hud").hidden = true; $("pTitle").hidden = false; }
+$("bTitle").addEventListener("click", toTitle); setupQuit(toTitle); titleScene("magic", $("pTitle"));
 document.querySelectorAll("#bar button[data-magic]").forEach(b => b.addEventListener("click", () => { sel = b.dataset.magic; syncButtons(); }));
 $("bGuide").addEventListener("click", () => { guideOn = !guideOn; try{ localStorage.setItem("magic.guide", guideOn?"1":"0"); }catch(e){} syncButtons(); });
 // なりすまし：マウス／ゆびの位置を キャンバスの座標にして「手首」にする
 function setPtr(e){ const r = cv.getBoundingClientRect(); const s = Math.min(r.width/W, r.height/H), ox = r.left + (r.width - W*s)/2, oy = r.top + (r.height - H*s)/2; ptr.x = (e.clientX-ox)/s; ptr.y = (e.clientY-oy)/s; }
-cv.addEventListener("pointermove", e => { if(FAKE) setPtr(e); });
-cv.addEventListener("pointerdown", e => { if(FAKE){ setPtr(e); } });
-cv.addEventListener("pointerleave", () => { if(FAKE) ptr.x = null; });
-cv.addEventListener("pointerup", e => { if(FAKE && e.pointerType === "touch") ptr.x = null; });
+let ptrId = null;       // さいしょに さわった ゆびだけを 見る
+cv.addEventListener("pointerdown", e => { if(FAKE && ptrId === null){ ptrId = e.pointerId; try{ cv.setPointerCapture(e.pointerId); }catch(_){} delete smooth.lw; setPtr(e); } });
+cv.addEventListener("pointermove", e => { if(FAKE && ptrId === e.pointerId) setPtr(e); });
+const ptrEnd = (e, cancel) => { if(ptrId !== e.pointerId) return; ptrId = null; if(FAKE && state === "draw" && !ui.paused){ if(!cancel){ setPtr(e); drawing.pts.push({ x:ptr.x, y:ptr.y, t:drawing.t }); liftFinger(); } else { cleanup(); state = "idle"; } } ptr.x = null; };
+cv.addEventListener("pointerup", e => ptrEnd(e, false)); cv.addEventListener("pointercancel", e => ptrEnd(e, true));
+addEventListener("blur", () => { if(ptrId !== null) ptrEnd({ pointerId:ptrId }, true); });
 window.__magic = {
-  ...(DEBUG ? { spawn:()=>spawnSlime(), setTime:t=>{ timeLeft = t; } } : {}), get state(){return state}, get orb(){return orb}, get orbs(){return orbs}, get last(){return lastResult}, get stats(){return stats}, get slimes(){return slimes}, get kills(){return kills}, get mode(){return mode}, get sel(){return sel}, setPtr:(x,y)=>{ ptr.x=x; ptr.y=y; }, get W(){return W}, get H(){return H}, get S(){return sh()} };
+  ...(DEBUG ? { spawn:k=>spawnSlime(k), clear:()=>{ slimes = []; }, setTime:t=>{ timeLeft = t; } } : {}), get state(){return state}, get orb(){return orb}, get orbs(){return orbs}, get last(){return lastResult}, get stats(){return stats}, get slimes(){return slimes}, get kills(){return kills}, get boss(){return boss}, get time(){return timeLeft}, get mode(){return mode}, get sel(){return sel}, setPtr:(x,y)=>{ ptr.x=x; ptr.y=y; }, get W(){return W}, get H(){return H}, get S(){return sh()} };
 syncButtons();
 requestAnimationFrame(loop);
 </script>

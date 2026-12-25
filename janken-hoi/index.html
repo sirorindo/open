@@ -3,161 +3,454 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>カメラでじゃんけん＆あっち向いてホイ（テスト）</title>
-<meta name="description" content="カメラで「てのかたち」と「かおのむき」を みつけるテストがめん。">
+<title>じゃんけん ポン！ あっち むいて ホイ！</title>
+<meta name="description" content="ロボットの ポンたたちと じゃんけん＆あっち むいて ホイ！ カメラに てを みせても、ボタンでも あそべるよ。">
 <style>
   :root{
-    --bg:#fff7e0; --ink:#3a2a1a; --card:#ffffff; --pop1:#ff6b8b; --pop2:#ffb627; --pop3:#2ec4b6; --pop4:#5b8def;
-    --line:#f1d9a0;
+    --ink:#3a2412; --pop1:#ff5a7d; --pop2:#ffb627; --pop3:#22b8a6; --pop4:#3f7be6; --line:#f1d9a0;
+    --vh:1vh; --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px); --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
   }
+  @supports (height:1dvh){:root{--vh:1dvh}}
   *{box-sizing:border-box}
-  html,body{margin:0}
-  body{
-    background:var(--bg); color:var(--ink);
-    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif;
-    padding:12px 16px 40px; -webkit-text-size-adjust:100%;
-  }
-  .wrap{max-width:980px;margin:0 auto}
-  h1{font-size:clamp(22px,4vw,34px);margin:6px 0 2px;text-align:center}
-  .sub{text-align:center;margin:0 0 10px;font-size:clamp(14px,2.2vw,18px);opacity:.8}
-  .badge{display:inline-block;background:var(--pop4);color:#fff;border-radius:999px;padding:2px 12px;font-size:14px;margin-left:6px;vertical-align:middle}
+  html,body{margin:0;height:100%;overflow:hidden;background:#ffc83d}
+  body{color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Yu Gothic","Meiryo",system-ui,sans-serif;
+    -webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  .nb{white-space:nowrap}
+  button,.home{font:inherit;cursor:pointer;border:none;border-radius:999px;color:#fff;font-weight:bold;touch-action:manipulation;min-height:48px;min-width:48px}
+  button:active{transform:translateY(3px)}
+  button:disabled{opacity:.45;cursor:default}
+  button:focus-visible,.home:focus-visible{outline:4px solid #fff;outline-offset:3px}
 
-  .board{position:relative;width:100%;height:min(62vh,640px);min-height:400px;margin:0 auto;border-radius:20px;overflow:hidden;
-    border:6px solid var(--pop2);background:linear-gradient(#4a78d8,#8db3f2)}
-  /* カメラ映像：いままでの 4わりの おおきさで すみに おく */
-  .stage{position:absolute;z-index:3;width:min(40%,33vh);aspect-ratio:4/3;background:#222;border-radius:14px;overflow:hidden;border:4px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35)}
-  .board[data-corner=br] .stage{right:10px;bottom:10px} .board[data-corner=bl] .stage{left:10px;bottom:10px}
-  .board[data-corner=tr] .stage{right:10px;top:10px}    .board[data-corner=tl] .stage{left:10px;top:10px}
-  .board[data-corner=br] .gameLayer,.board[data-corner=tr] .gameLayer{right:calc(min(40%,33vh) + 20px)}
-  .board[data-corner=bl] .gameLayer,.board[data-corner=tl] .gameLayer{left:calc(min(40%,33vh) + 20px)}
-  .cpuZone{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-  .cpuName{font-size:clamp(16px,2.6vw,24px);font-weight:bold;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35)}
-  .cpuHand{font-size:clamp(90px,26vh,230px);line-height:1.05;filter:drop-shadow(0 8px 6px rgba(0,0,0,.3));transform-origin:50% 90%}
-  .cpuHand.idle{animation:idle 2.2s ease-in-out infinite}
-  .cpuHand.bob{animation:bob .55s ease-in-out}
-  .cpuHand.reveal{animation:pop .4s ease-out}
+  /* うえの かどの ボタン（ぜんぶの がめんで おなじ ばしょ） */
+  .home,#quitBtn{position:fixed;z-index:20;left:calc(12px + var(--sal));top:calc(12px + var(--sat));display:inline-flex;align-items:center;
+    padding:0 18px;font-size:18px;text-decoration:none;background:#fff;color:var(--ink);border:3px solid var(--ink);height:52px}
+  #muteBtn{position:fixed;z-index:20;right:calc(12px + var(--sar));top:calc(12px + var(--sat));width:56px;height:52px;padding:0;font-size:26px;background:#fff;border:3px solid var(--ink)}
+  #quitBtn{display:none}
+  body[data-scene=game][data-phase=play] #quitBtn{display:inline-flex}
+  body[data-scene=game][data-phase=play] .home{display:none}
+
+  /* ---------- はじめの がめん ---------- */
+  .screen{position:fixed;inset:0;height:calc(var(--vh)*100);overflow:hidden}
+  #startPanel{z-index:5;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto;align-content:center;grid-template-areas:"logo art" "btns art" "foot art";gap:0 10px;
+    padding:calc(66px + var(--sat)) calc(26px + var(--sar)) calc(12px + var(--sab)) calc(26px + var(--sal));
+    background:radial-gradient(circle at 74% 55%,rgba(255,255,255,.85) 0,rgba(255,255,255,0) 34%),repeating-conic-gradient(from 4deg at 74% 55%,#ffd34d 0 12deg,#ffc02e 0 24deg)}
+  #startPanel::after{content:"";position:absolute;z-index:-1;left:-10%;right:-10%;bottom:-22%;height:44%;border-radius:50%;background:#ff8a3c;border-top:10px solid #fff}
+  #startPanel{isolation:isolate}
+  .logo{grid-area:logo;margin:0;align-self:end;justify-self:center;width:100%;max-width:560px}
+  .logo svg{display:block;width:100%;height:auto;max-height:calc(var(--vh)*42);overflow:visible}
+  .logo text{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Meiryo",sans-serif;font-weight:900;text-anchor:middle;stroke-linejoin:round}
+  .btns{grid-area:btns;display:flex;flex-direction:column;align-items:center;gap:14px;padding:12px 0}
+  .big{display:flex;align-items:center;justify-content:center;gap:14px;width:min(100%,440px);border:5px solid #fff}
+  #startBtn{min-height:clamp(72px,calc(var(--vh)*14),108px);font-size:clamp(25px,calc(var(--vh)*4.6),38px);background:linear-gradient(#ff7b98,#f53d68);box-shadow:0 7px 0 #b32249,0 12px 18px rgba(120,50,0,.3)}
+  #startBtn svg{width:1.7em;height:1.5em;flex:none}
+  #startBtn:disabled{opacity:1;background:#b98b78;box-shadow:0 7px 0 #8a6352}
+  #tapStartBtn{min-height:64px;font-size:clamp(20px,calc(var(--vh)*3.2),27px);background:linear-gradient(#5e98f5,#336fdc);box-shadow:0 6px 0 #1f4b9f}
+  #tapStartBtn svg{width:1.45em;height:1.6em;margin:0 -4px}
+  /* おす ところの あいず：わが ふわっと ひろがる（ボタンの ばしょは うごかさない） */
+  #startBtn,#tapStartBtn,#goBtn{position:relative}
+  #startBtn:not(:disabled)::after,#goBtn::after,#tapStartBtn.look::after{content:"";position:absolute;inset:-5px;border-radius:999px;border:7px solid #fff;pointer-events:none;animation:ring 1.6s ease-out infinite}
+  @keyframes ring{0%{opacity:.95;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.09,1.32)}}
+  .foot{grid-area:foot;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;min-height:0}
+  #startMsg{margin:0;font-size:clamp(14px,calc(var(--vh)*2.1),17px);line-height:1.45;font-weight:bold;background:rgba(255,255,255,.92);border-radius:14px;padding:6px 14px}
+  .err{display:none;background:#fff;border:4px solid var(--pop1);border-radius:16px;padding:8px 14px;font-size:clamp(14px,calc(var(--vh)*2.2),18px);line-height:1.45;max-width:32em;overflow:auto;font-weight:bold}
+  .err.show{display:block} .err.show + #startMsg{display:none}
+  .pbtn{flex:none;background:#fff;color:var(--ink);border:3px solid var(--ink);font-size:16px;padding:0 18px}
+  .art{grid-area:art;position:relative;align-self:center;justify-self:center;width:min(100%,calc(var(--vh)*78));aspect-ratio:1/1;max-height:calc(var(--vh)*84)}
+  .art .robotBox{position:absolute;left:19%;top:20%;width:62%}
+  .art .h{position:absolute;width:30%;animation:hop 1.8s ease-in-out infinite}
+  .art .h1{left:0;top:26%;--r:-14deg} .art .h2{left:35%;top:-5%;--r:0deg;animation-delay:.3s} .art .h3{right:0;top:26%;--r:14deg;animation-delay:.6s}
+  @keyframes hop{0%,45%,100%{transform:translateY(0) rotate(var(--r))}18%{transform:translateY(-14%) rotate(var(--r)) scale(1.06)}30%{transform:translateY(3%) rotate(var(--r)) scale(1.04,.95)}}
+
+  /* ---------- て（えは この ページの オリジナル） ---------- */
+  .hand{display:block;width:100%;height:auto;overflow:visible;--hf:#ffd7a6;--hc:#ff5a7d;--ho:#4a2b14}
+  .c-gu{--hf:#ff9c8f;--hc:#fff} .c-choki{--hf:#ffe36b;--hc:#fff} .c-pa{--hf:#8fe3a8;--hc:#fff}
+  .c-robo{--hf:#e4f1ff;--hc:#22b8a6;--ho:#1d3763}
+
+  /* ---------- ロボットの ポンた ---------- */
+  .robot{display:block;width:100%;height:100%;overflow:visible}
+  .robot .ex{display:none}
+  .robot .head{transform-origin:160px 220px;transition:transform .2s}
+  .robot .lids{animation:blink 4.2s infinite;transform-origin:160px 132px}
+  @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+  .is-win .n,.is-lose .n,.is-draw .n{display:none}
+  .is-win .ex.w,.is-lose .ex.l,.is-draw .ex.d{display:inline}
+  .robotBox.is-call .robot .head{animation:nod .55s ease-in-out}
+  .robotBox.is-win .robot{animation:jump .6s ease-out 2}
+  .robotBox.is-lose .robot .head{transform:rotate(9deg)}
+  .robotBox.is-draw .robot .head{transform:translateY(-8px)}
+  @keyframes nod{40%{transform:translateY(-12px) rotate(-5deg)}75%{transform:translateY(5px) rotate(3deg)}}
+  @keyframes jump{45%{transform:translateY(-9%)}}
+
+  /* ---------- しょうぶの がめん：ひだり＝きみ、みぎ＝ポンた ---------- */
+  #board{display:flex;flex-direction:column;padding:calc(12px + var(--sat)) calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal));isolation:isolate}
+  .bg{position:absolute;inset:0;z-index:-1;background:#fff}
+  .bg i{position:absolute;inset:0}
+  .bg .me{background:repeating-conic-gradient(from 0deg at 25% 58%,#ffb84a 0 12deg,#ffa62e 0 24deg);clip-path:polygon(0 0,52.4% 0,46% 100%,0 100%)}
+  .bg .cp{background:repeating-conic-gradient(from 0deg at 75% 58%,#5fa2f7 0 12deg,#4a8cec 0 24deg);clip-path:polygon(54% 0,100% 0,100% 100%,47.6% 100%)}
+  #board.swap .bg{transform:scaleX(-1)}
+  #board.swap .sides{flex-direction:row-reverse}
+  .score{align-self:center;height:52px;display:flex;align-items:center;gap:6px;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:0 16px;font-size:17px;font-weight:bold;white-space:nowrap}
+  .score b{color:#e8335f;font-size:1.55em;line-height:1;min-width:.7em;text-align:center;display:inline-block}
+  .score .best{opacity:.8;margin-left:6px;font-size:15px} .score .best b{font-size:1.2em;color:inherit}
+  .score.up b#streak{animation:pop .5s ease-out}
+  .call{height:clamp(56px,calc(var(--vh)*15),124px);display:flex;align-items:center;justify-content:center;flex:none;pointer-events:none;position:relative;z-index:5}
+  .gl-main{font-size:clamp(38px,min(calc(var(--vh)*11.5),11.5vw),96px);font-weight:900;color:#fff;line-height:1.05;white-space:nowrap;paint-order:stroke fill;-webkit-text-stroke:.2em var(--ink)}
+  .gl-main.pop{animation:pop .32s ease-out}
+  .gl-main.long{font-size:clamp(28px,min(calc(var(--vh)*8),7.6vw),64px)}
+  .gl-main.win{color:#ffe14d;-webkit-text-stroke-color:#d92152;font-size:clamp(52px,min(calc(var(--vh)*13),20vw),110px);animation:winpop .7s ease-out}
+  .gl-main.lose{color:#e3f0ff;-webkit-text-stroke-color:#1f4b9f}
+  .gl-main.draw{color:#d8fff5;-webkit-text-stroke-color:#0e7a6c}
+  @keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+  @keyframes winpop{0%{transform:scale(.2) rotate(-12deg);opacity:0}45%{transform:scale(1.35) rotate(5deg);opacity:1}70%{transform:scale(.94) rotate(-2deg)}100%{transform:none}}
+  .sides{flex:1;min-height:0;display:flex;position:relative}
+  .side{flex:1;min-width:0;min-height:0;position:relative}
+  .tag{position:absolute;z-index:4;bottom:0;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:3px 16px;font-size:clamp(15px,calc(var(--vh)*2.8),22px);font-weight:bold;white-space:nowrap}
+  .robotBox{pointer-events:none}
+  .side .robotBox{position:absolute;right:3%;top:0;bottom:7%;width:62%}
+  .hw{position:absolute;z-index:3;width:min(50%,calc(var(--vh)*34));aspect-ratio:200/222;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+  .side.cpu .hw{left:3%;bottom:9%}
+  .side.you .hw{left:50%;bottom:9%;margin-left:calc(min(66%,calc(var(--vh)*44))/-2);width:min(66%,calc(var(--vh)*44))}
+  .cpuHand,.meHand{width:100%;height:100%;transform-origin:50% 90%}
+  .cpuHand svg,.meHand svg{width:100%;height:100%}
+  .meHand svg{transform:scaleX(-1)}
+  .idle{animation:idle 2.2s ease-in-out infinite}
+  .bob{animation:bob .55s ease-in-out}
+  .reveal{animation:slam .42s ease-out}
   @keyframes idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-4%)}}
-  @keyframes bob{0%{transform:translateY(0) rotate(0)}40%{transform:translateY(-22%) rotate(-8deg)}75%{transform:translateY(10%) rotate(4deg)}100%{transform:translateY(0) rotate(0)}}
-  .meter{display:inline-block;width:90px;height:14px;background:#f4ecd8;border-radius:8px;overflow:hidden;vertical-align:middle}
-  .meter>i{display:block;height:100%;width:0;background:var(--pop2)}
-  .modes{display:flex;gap:0}
-  .modes button{border-radius:0;box-shadow:none;background:#c9c0b0;font-size:18px;padding:10px 16px}
-  .modes button:first-child{border-radius:999px 0 0 999px} .modes button:last-child{border-radius:0 999px 999px 0}
-  .modes button.on{background:var(--pop4)}
+  @keyframes bob{0%{transform:none}40%{transform:translateY(-20%) rotate(-8deg)}75%{transform:translateY(7%) rotate(4deg)}100%{transform:none}}
+  @keyframes slam{0%{transform:scale(.5) rotate(-20deg)}55%{transform:scale(1.22) rotate(5deg)}100%{transform:none}}
+  .crown{position:absolute;left:24%;top:-20%;width:52%;opacity:0;transform:translateY(-60%) scale(.4);pointer-events:none}
+  .hw[data-h="グー"] .crown{top:4%}
+  .won .crown{opacity:1;transform:none;transition:transform .45s cubic-bezier(.3,1.8,.5,1) .15s,opacity .1s .15s}
+  .won{transform:scale(1.12)} .lost{transform:scale(.84) rotate(-9deg)}
+  .side.cpu .lost{transform:scale(.84) rotate(9deg)}
+  .burst{position:absolute;z-index:0;left:50%;top:50%;width:min(110%,calc(var(--vh)*80));aspect-ratio:1;opacity:0;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;
+    background:repeating-conic-gradient(rgba(255,250,190,.95) 0 10deg,transparent 0 30deg);-webkit-mask:radial-gradient(#000 25%,transparent 68%);mask:radial-gradient(#000 25%,transparent 68%)}
+  .side.hit .burst{animation:burst 2.6s ease-out forwards}
+  @keyframes burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}100%{opacity:.7;transform:translate(-50%,-50%) rotate(50deg)}}
+
+  /* カメラの まど */
+  .stage{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-52%);width:min(92%,calc(var(--vh)*46*var(--ar,1.333)));aspect-ratio:4/3;background:#2b2420;border-radius:22px;overflow:hidden;border:7px solid #ff9b2f;outline:4px solid #fff;transition:opacity .2s}
+  .stage.see{border-color:#25c26e}
   .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)} /* 鏡像 */
   .stage video{object-fit:fill}
-  .overlayMsg{
-    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-    text-align:center;padding:20px;color:#fff;background:rgba(40,30,20,.55);z-index:6;
-  }
-  .overlayMsg.hide{display:none}
-  .overlayMsg p{margin:0;font-size:clamp(18px,3vw,26px);line-height:1.5;max-width:30em}
-  button{font:inherit;cursor:pointer;border:none;border-radius:999px;color:#fff;background:var(--pop1);
-    padding:14px 34px;font-size:clamp(22px,3.6vw,32px);font-weight:bold;box-shadow:0 5px 0 #c4486a;touch-action:manipulation}
-  button:active{transform:translateY(3px);box-shadow:0 2px 0 #c4486a}
-  button.sm{font-size:18px;padding:10px 20px;background:var(--pop3);box-shadow:0 4px 0 #1b8f84}
-  button.sm.gray{background:#9a8f80;box-shadow:0 4px 0 #6f665a}
-  .err{background:#ffe3e3;color:#7a1f1f;border:3px solid #ff9b9b;border-radius:16px;padding:12px 16px;font-size:clamp(16px,2.6vw,22px);line-height:1.5;margin:12px auto;max-width:42em;display:none}
-  .err.show{display:block}
+  .seen{position:absolute;z-index:2;left:50%;top:6px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:3px 14px;font-weight:bold;font-size:clamp(15px,calc(var(--vh)*2.6),20px);white-space:nowrap}
+  .seen svg{width:1.8em;height:2em}
+  #board[data-play=tap] .stage{display:none}
+  #board[data-play=cam] .you .hw{display:none}
+  #board[data-play=cam] .you .hw.show{display:block}
+  #board[data-play=cam] .you .hw.show ~ .stage{opacity:.45}
 
-  .readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0}
-  .card{background:var(--card);border:4px solid var(--line);border-radius:20px;padding:10px 16px}
-  .card .label{font-size:clamp(16px,2.6vw,22px);opacity:.75}
-  .card .big{font-size:clamp(34px,5.6vw,56px);font-weight:bold;line-height:1.15}
-  .card .conf{font-size:clamp(16px,2.6vw,22px)}
-  .bar{height:14px;background:#f4ecd8;border-radius:8px;overflow:hidden;margin-top:4px}
-  .bar>i{display:block;height:100%;width:0;background:var(--pop3);transition:width .12s}
-  .card.hand{border-color:var(--pop1)} .card.face{border-color:var(--pop4)} .card.point{border-color:var(--pop2)}
-  .card.point .big{font-size:clamp(34px,5.6vw,56px)}
-
-  details{background:var(--card);border:4px solid var(--line);border-radius:20px;padding:10px 16px;margin-top:12px}
-  summary{font-size:clamp(18px,2.8vw,24px);font-weight:bold;cursor:pointer}
-  .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:12px 0;font-size:clamp(16px,2.6vw,20px)}
-  .row label{min-width:9em}
-  .row input[type=range]{flex:1;min-width:160px;height:32px}
-  .row .val{min-width:3.5em;text-align:right;font-weight:bold}
-  .dbg{font:13px/1.5 ui-monospace,Menlo,monospace;opacity:.75;white-space:pre-wrap;margin-top:8px}
-  .gameLayer{position:absolute;inset:0;z-index:2;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px;text-align:center}
-  .gl-top{font-size:clamp(16px,2.7vw,28px);font-weight:bold;color:#fff;background:rgba(40,30,20,.6);border-radius:999px;padding:4px 20px;min-height:1.6em;visibility:hidden}
-  .gl-top.on{visibility:visible}
-  .gl-main{font-size:clamp(36px,8vw,84px);font-weight:900;color:#fff;line-height:1.1;text-shadow:0 4px 0 rgba(0,0,0,.45),0 0 24px rgba(0,0,0,.5);-webkit-text-stroke:2px var(--pop1)}
-  .gl-main.pop{animation:pop .35s ease-out}
-  .gl-main:empty{min-height:1.1em}
-  .gl-main.win{color:#ffe14d;-webkit-text-stroke:3px #ff6b8b}
-  .gl-main.lose{color:#cfe3ff;-webkit-text-stroke:3px #5b8def}
-  .gl-main.draw{color:#c9fff4;-webkit-text-stroke:3px #2ec4b6}
-  @keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
-  .gl-sub{font-size:clamp(20px,4vw,34px);font-weight:bold;color:#fff;background:rgba(40,30,20,.6);border-radius:20px;padding:4px 18px;min-height:1.6em;visibility:hidden}
+  .gl-sub{position:absolute;z-index:6;left:50%;top:0;transform:translateX(-50%);max-width:94%;width:max-content;text-align:center;font-size:clamp(17px,calc(var(--vh)*3.4),28px);line-height:1.3;font-weight:bold;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:18px;padding:4px 18px;visibility:hidden}
   .gl-sub.on{visibility:visible}
-  .gamebar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:center;margin:14px 0 4px}
-  .gamebar .score{font-size:clamp(20px,3.4vw,28px);font-weight:bold;background:#fff;border:4px solid var(--line);border-radius:20px;padding:6px 18px}
-  .gamebar .score b{color:var(--pop1);font-size:1.3em}
-  button.go{background:var(--pop4);box-shadow:0 5px 0 #3a63b8}
-  button:disabled{opacity:.45;cursor:default}
-  .note{font-size:15px;opacity:.7;margin:10px 0 0;text-align:center}
+  #micBox{position:absolute;z-index:6;left:50%;bottom:0;transform:translateX(-50%);background:#fff;border-radius:999px;padding:5px 14px;font-size:18px;white-space:nowrap}
+  .meter{display:inline-block;width:110px;height:16px;background:#eadfc8;border-radius:8px;overflow:hidden;vertical-align:middle}
+  .meter>i{display:block;height:100%;width:0;background:var(--pop3)}
+
+  /* したの ボタン */
+  .dock{flex:none;height:clamp(108px,calc(var(--vh)*21),168px);display:flex;align-items:center;justify-content:center;padding-top:10px}
+  .tray{display:flex;gap:clamp(10px,3vw,30px);height:100%;width:100%;justify-content:center}
+  .tray button{flex:0 1 clamp(96px,23vw,210px);height:100%;min-width:96px;border-radius:26px;border:5px solid #fff;padding:4px 4px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:clamp(17px,calc(var(--vh)*3),24px);line-height:1.15;color:var(--ink);touch-action:none;transition:transform .12s,opacity .2s;box-shadow:0 6px 0 rgba(70,35,0,.4)}
+  .tray svg{flex:1;min-height:0;width:auto;height:0;max-width:88%}
+  .tray .t0{background:#ffc9c0} .tray .t1{background:#fff2ad} .tray .t2{background:#c9f5d4}
+  .tray.off button{opacity:.5}
+  .tray button.on{background:#fff;border-color:#e8335f;transform:translateY(-8px) scale(1.06)}
+  .tray.picked button:not(.on){opacity:.55}
+  .after{display:none;align-items:center;justify-content:center;gap:12px 18px;flex-wrap:wrap;width:100%}
+  #goBtn{min-height:clamp(66px,calc(var(--vh)*13),100px);padding:0 clamp(28px,5vw,60px);font-size:clamp(26px,calc(var(--vh)*5),42px);border:5px solid #fff;background:linear-gradient(#ff7b98,#f53d68);box-shadow:0 7px 0 #b32249;white-space:nowrap}
+  .after .sm{background:#fff;color:var(--ink);border:3px solid var(--ink);padding:0 16px;font-size:16px;white-space:nowrap}
+  body[data-phase=ready] .tray,body[data-phase=result] .tray,#board[data-play=cam] .tray{display:none}
+  body[data-phase=ready] .after,body[data-phase=result] .after{display:flex}
+
+  /* ---------- あっち むいて ホイ ---------- */
+  .robot .feat{transform-origin:160px 140px;transition:transform .13s ease-out}
+  /* のぞき見（ホイの まえに めが ちょっと うごく） */
+  .robotBox[data-look="みぎ"] .feat{transform:translate(25px,0) scale(.94)} .robotBox[data-look="ひだり"] .feat{transform:translate(-25px,0) scale(.94)}
+  .robotBox[data-look="うえ"] .feat{transform:translate(0,-19px) scale(.94)} .robotBox[data-look="した"] .feat{transform:translate(0,17px) scale(.94)}
+  .robotBox[data-look] .lids{animation:none}
+  /* ホイ！で あたまごと むく */
+  .robotBox[data-turn] .robot .head{transition:transform .14s cubic-bezier(.3,1.7,.5,1)}
+  .robotBox[data-turn="みぎ"] .robot .head{transform:translate(26px,2px) rotate(9deg)} .robotBox[data-turn="ひだり"] .robot .head{transform:translate(-26px,2px) rotate(-9deg)}
+  .robotBox[data-turn="うえ"] .robot .head{transform:translate(0,-20px)} .robotBox[data-turn="した"] .robot .head{transform:translate(0,22px)}
+  .robotBox[data-turn="みぎ"] .feat{transform:translate(40px,0) scale(.8,.92)} .robotBox[data-turn="ひだり"] .feat{transform:translate(-40px,0) scale(.8,.92)}
+  .robotBox[data-turn="うえ"] .feat{transform:translate(0,-30px) scale(.94,.8)} .robotBox[data-turn="した"] .feat{transform:translate(0,30px) scale(.94,.8)}
+  .dm{animation:pop .25s ease-out;transform-box:fill-box;transform-origin:50% 50%}
+  /* さす ばん：あいてを まんなかに おおきく */
+  .side .robotBox{transition:right .25s,width .25s}
+  body[data-hoi=atk] .side.cpu .hw{display:none}
+  body[data-hoi=atk] .side.cpu .robotBox{right:18%;width:64%}
+  .meHand svg.nf{transform:none;overflow:visible} #dirTray button{white-space:nowrap}
+  .pt{transform-origin:100px 125px;transition:transform .12s}
+  #board #dirTray{display:none} body[data-hoi] #tray{display:none}
+  body[data-phase=play][data-hoi] #board #dirTray{display:flex}
+  #dirTray{gap:clamp(8px,2vw,24px)}
+  #dirTray button{flex:0 1 clamp(80px,19vw,170px);min-width:80px;background:#fff}
+  #dirTray svg{max-width:80%}
+  body[data-hoi=atk] #dirTray button{background:#ffd9e1} body[data-hoi=def] #dirTray button{background:#d5e9ff}
+  body[data-hoi] #dirTray button.on{background:#fff}
+  .seenDir{display:none} body[data-hoi] #seen{display:none} body[data-hoi] .seenDir{display:flex}
+  .gl-main.win.long{font-size:clamp(34px,min(calc(var(--vh)*10),9.6vw),84px)}
+
+  /* 5かい しょうぶ の ほし */
+  .stars{display:none;letter-spacing:.04em;margin-left:.45em;color:#8a7a68}
+  .stars i{font-style:normal;display:inline-block} .stars i.on{color:#ffe14d} .stars i.new{animation:starin .7s ease-out}
+  @keyframes starin{0%{transform:translateY(-3em) scale(3.4) rotate(-120deg);opacity:0}60%{transform:scale(1.5);opacity:1}100%{transform:none}}
+  #board[data-match="1"] .stars{display:inline} #board[data-match="1"] .tag{font-size:clamp(18px,calc(var(--vh)*3.5),29px);padding:3px 14px}
+  #board[data-match="1"] #scoreBox>*{display:none} #scoreBox .mt{display:none} #board[data-match="1"] #scoreBox .mt{display:inline;white-space:nowrap;line-height:1.2}
+  #scoreBox .mt em{font-style:normal;color:#f09a00}
+
+  /* ---------- キャラごとの はんのう ---------- */
+  .robotBox[data-ch=piko].is-win .robot{animation:twirl .75s ease-in-out 2}
+  @keyframes twirl{25%{transform:translateY(-8%) scaleX(.15)}50%{transform:translateY(-11%) scaleX(-1)}75%{transform:translateY(-8%) scaleX(.15)}}
+  .robotBox[data-ch=don].is-win .robot{animation:stomp .36s ease-in-out 4;transform-origin:50% 95%}
+  @keyframes stomp{0%,100%{transform:none}25%{transform:rotate(-7deg) translateY(-3%)}75%{transform:rotate(7deg) translateY(-3%)}}
+  .robot .ear{transform-box:fill-box;transform-origin:50% 100%;transition:transform .3s}
+  .is-lose .robot .earL{transform:rotate(-62deg)} .is-lose .robot .earR{transform:rotate(62deg)} .is-draw .robot .ear{transform:scaleY(1.25)}
+  .robotBox[data-ch=don].is-lose .robot{animation:wob 1s ease-in-out 2;transform-origin:50% 95%}
+  @keyframes wob{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+  .robotBox[data-ch=don].is-lose .helm{transform:translate(34px,-14px) rotate(24deg);transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
+  .helm{transform-origin:160px 60px}
+
+  /* ---------- あいてを えらぶ ---------- */
+  body:not([data-scene=title]) #startPanel,body:not([data-scene=game]) #board,body:not([data-scene=pick]) #pickPanel{display:none}
+  #pickPanel{z-index:5;display:flex;flex-direction:column;align-items:center;gap:10px;background:repeating-conic-gradient(from 4deg at 50% 60%,#5fa2f7 0 12deg,#4a8cec 0 24deg);
+    padding:calc(12px + var(--sat)) calc(16px + var(--sar)) calc(14px + var(--sab)) calc(16px + var(--sal))}
+  #pickPanel h2{margin:0;height:52px;line-height:52px;font-size:clamp(20px,min(calc(var(--vh)*5),4.4vw),36px);color:#fff;font-weight:900;paint-order:stroke fill;-webkit-text-stroke:.22em var(--ink);white-space:nowrap}
+  .foes{flex:1;min-height:0;width:100%;max-width:1040px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,22px);align-content:center;grid-template-rows:minmax(0,min(100%,560px))}
+  .foe{position:relative;border-radius:30px;border:6px solid #fff;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:26px 8px 10px;box-shadow:0 8px 0 rgba(20,40,90,.45);min-height:0}
+  .foe .pic{flex:1;min-height:0;width:100%} .foe .pic svg{width:100%;height:100%}
+  .foe b{font-size:clamp(22px,calc(var(--vh)*5),40px);line-height:1.15} .foe small{font-size:clamp(14px,calc(var(--vh)*2.5),20px);line-height:1.3;white-space:nowrap}
+  .foe.f0{background:#ffe9a8}.foe.f1{background:#ffd3e4}.foe.f2{background:#ddd0ff}
+  .foe.next::after{content:"";position:absolute;inset:-6px;border-radius:30px;border:7px solid #fff;pointer-events:none;animation:ring2 1.6s ease-out infinite}
+  @keyframes ring2{0%{opacity:.95;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.07)}}
+  .foe .cup{position:absolute;right:8px;top:8px;display:flex;align-items:center;gap:2px;font-size:18px;background:#fff;border-radius:99px;padding:2px 10px 2px 6px} .foe .cup svg{width:26px;height:26px}
+  .foe.lock{background:#b9c3d6} .foe.lock .pic svg{filter:brightness(0);opacity:.35} .foe .key{display:none} .foe.lock .key{display:block;position:absolute;left:50%;top:38%;width:clamp(44px,20%,70px);transform:translate(-50%,-50%)}
+  .foe.no{animation:no .35s} @keyframes no{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .pfoot{display:flex;gap:12px;justify-content:center;flex:none} .pfoot button{background:#fff;color:var(--ink);border:3px solid var(--ink);padding:0 20px;font-size:clamp(16px,calc(var(--vh)*2.6),21px);white-space:nowrap}
+  #soloBtn{display:flex;align-items:center;gap:6px} #soloBtn svg{width:1.5em;height:1.6em}
+
+  #fx{position:fixed;inset:0;z-index:15;pointer-events:none;overflow:hidden}
+  #fx i{position:absolute;top:0;left:0;width:14px;height:20px;border-radius:3px;opacity:0}
+  #fx.go i{animation:fall var(--d) cubic-bezier(.2,.6,.5,1) var(--w) both}
+  @keyframes fall{0%{opacity:1;transform:translate(50vw,calc(var(--vh)*45)) scale(.4)}35%{opacity:1;transform:translate(var(--x),var(--y)) rotate(calc(var(--a)*.5))}85%{opacity:1}100%{opacity:0;transform:translate(var(--x2),calc(var(--vh)*105)) rotate(var(--a))}}
+
+  /* ---------- おうちの ひと ---------- */
+  #parents{position:fixed;inset:0;z-index:30;background:#fff7e0;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + var(--sat)) calc(18px + var(--sar)) calc(40px + var(--sab)) calc(18px + var(--sal))}
+  #parents .in{max-width:900px;margin:0 auto}
+  #parents h2{font-size:24px;margin:0;line-height:52px} #parents h3{font-size:18px;margin:20px 0 8px}
+  .phead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  #parents button{background:var(--pop4);padding:8px 20px;font-size:17px}
+  #parents button.gray{background:#7d7163}
+  .modes{display:flex;flex-wrap:wrap;gap:10px} #parents .modes button{background:#9b9082} #parents .modes button.on{background:var(--pop4)}
+  .readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+  .card{background:#fff;border:3px solid var(--line);border-radius:16px;padding:8px 14px}
+  .card .num{font-size:28px;font-weight:bold}
+  .bar{height:12px;background:#f4ecd8;border-radius:8px;overflow:hidden;margin-top:4px}
+  .bar>i{display:block;height:100%;width:0;background:var(--pop3)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:8px 0;font-size:16px}
+  .row label{min-width:9em;min-height:44px;display:inline-flex;align-items:center;gap:6px}
+  .row input[type=range]{flex:1;min-width:160px;height:44px} .row input[type=checkbox]{width:24px;height:24px}
+  .row .val{min-width:3.5em;text-align:right;font-weight:bold}
+  .dbg{font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap}
+  .note{font-size:15px;margin:6px 0;line-height:1.5}
+
+  /* たてながの がめん：うえ＝ポンた、した＝きみ */
+  @media (orientation:portrait){
+    #startPanel{grid-template-columns:minmax(0,1fr);align-content:stretch;grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"logo" "art" "btns" "foot";gap:4px;
+      background:radial-gradient(circle at 50% 44%,rgba(255,255,255,.85) 0,rgba(255,255,255,0) 40%),repeating-conic-gradient(from 4deg at 50% 44%,#ffd34d 0 12deg,#ffc02e 0 24deg)}
+    .logo svg{max-height:calc(var(--vh)*24)}
+    .art{width:min(100%,calc(var(--vh)*28),560px)}
+    .sides{flex-direction:column-reverse} #board.swap .sides{flex-direction:column}
+    .bg .me{background:repeating-conic-gradient(from 0deg at 50% 72%,#ffb84a 0 12deg,#ffa62e 0 24deg);clip-path:polygon(0 56.6%,100% 51.6%,100% 100%,0 100%)}
+    .bg .cp{background:repeating-conic-gradient(from 0deg at 50% 30%,#5fa2f7 0 12deg,#4a8cec 0 24deg);clip-path:polygon(0 0,100% 0,100% 50.4%,0 55.4%)}
+    #board.swap .bg{transform:none} #board.swap .bg .me{clip-path:polygon(0 0,100% 0,100% 50.4%,0 55.4%)} #board.swap .bg .cp{clip-path:polygon(0 56.6%,100% 51.6%,100% 100%,0 100%)}
+    .side.cpu .hw{left:6%;width:min(40%,calc(var(--vh)*21))} .side .robotBox{right:5%;width:52%;bottom:10%;top:4%}
+    .side.you .hw{width:min(52%,calc(var(--vh)*24));margin-left:calc(min(52%,calc(var(--vh)*24))/-2);bottom:11%}
+    .stage{width:min(86%,calc(var(--vh)*27*var(--ar,1.333)))}
+    .tag{left:auto;right:4%;transform:none}
+    .sides{margin-top:50px} .gl-sub{top:-54px;font-size:clamp(16px,4.6vw,28px)}
+    .art{align-self:end}
+    .foes{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,220px));max-width:560px}
+    .foe{display:grid;grid-template-columns:42% 1fr;grid-template-rows:1fr auto auto 1fr;padding:8px;justify-items:center;column-gap:4px} .foe .pic{grid-row:1/-1;height:100%} .foe b{grid-row:2;grid-column:2} .foe small{grid-row:3;grid-column:2} .foe.lock .key{left:23%;top:50%}
+    #pickPanel h2{font-size:clamp(24px,7vw,44px);margin-top:56px}
+    body[data-hoi=atk] .side.cpu .robotBox{right:18%;width:64%}
+    .after #goBtn{order:-1;flex:0 1 auto} .after{align-content:center} .after::before{content:"";order:-1;flex-basis:0} .dock{height:clamp(136px,calc(var(--vh)*20),190px)}
+  }
+  @media (max-height:480px) and (orientation:landscape){
+    #startPanel{padding-top:calc(64px + var(--sat));align-content:stretch;grid-template-rows:minmax(0,1fr) auto auto}
+    .logo{align-self:center} .logo svg{max-height:calc(var(--vh)*24)}
+    .btns{gap:10px;padding:4px 0} #startBtn{min-height:66px} #tapStartBtn{min-height:52px;font-size:19px}
+    .foot{flex-direction:row;justify-content:center} #startMsg{font-size:12.5px;padding:3px 10px} .pbtn{font-size:14px;padding:0 12px;white-space:nowrap}
+    .err{font-size:13px;line-height:1.3;max-height:66px}
+    .dock{height:106px} .call{height:50px;margin-top:-4px} .after #goBtn{min-height:62px}
+    .gl-main.win{font-size:50px} .side.cpu .hw{left:20%} .side .robotBox{right:0;width:54%}
+    .gl-sub{font-size:16px;padding:2px 14px}
+    body[data-hoi=def] .side.cpu .hw{left:27%}
+    .foe{padding:8px 8px 4px} #pickPanel{gap:6px;padding-bottom:calc(8px + var(--sab))}
+  }
+  @media (max-width:560px){
+    .score{align-self:flex-start;margin-left:143px;width:min(158px,calc(100vw - 232px));flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:center;gap:0 5px;padding:0 4px;font-size:13px;border-radius:18px;line-height:1}
+    .score b{font-size:1.6em} .score .best{font-size:11px;margin:0;flex-basis:100%;text-align:center} .score .best b{font-size:1.1em}
+    #board[data-match="1"] .score{font-size:14px}
+    #startPanel{padding-left:18px;padding-right:18px} #startMsg{font-size:13.5px}
+    #startBtn{min-height:84px;font-size:min(30px,7.6vw)} #tapStartBtn{font-size:min(24px,6vw)}
+    .after{gap:12px 7px} #goBtn{padding:0 20px;font-size:min(32px,8vw);min-height:80px} .after .sm{font-size:min(14px,3.5vw);padding:0 7px}
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}#fx{display:none}}
 </style>
 </head>
-<body>
-<div class="wrap">
-  <h1>カメラでじゃんけん＆あっち向いてホイ<span class="badge">テスト</span></h1>
-  <p class="sub">カメラに「て」を みせて、コンピューターと じゃんけん！（あっち向いてホイは このあと つくるよ）</p>
+<body data-scene="title" data-phase="ready">
 
-  <div class="board" id="board" data-corner="br">
-    <div class="gameLayer" id="gameLayer">
-      <div class="gl-top" id="glTop"></div>
-      <div class="cpuZone"><div class="cpuName">🤖 コンピューター</div><div class="cpuHand idle" id="cpuHand">✊</div></div>
-      <div class="gl-main" id="glMain"></div><div class="gl-sub" id="glSub"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="h-gu" viewBox="0 0 200 222">
+    <g stroke-linejoin="round" stroke-linecap="round">
+      <rect x="62" y="176" width="78" height="38" rx="12" fill="var(--hc)" stroke="var(--ho)" stroke-width="8"/>
+      <rect x="38" y="62" width="126" height="126" rx="50" fill="var(--hf)" stroke="var(--ho)" stroke-width="8"/>
+      <g stroke="var(--ho)" stroke-width="37"><path d="M58 80v34M87 70v44M116 70v44M144 80v34"/></g>
+      <g stroke="var(--hf)" stroke-width="23"><path d="M58 80v34M87 70v44M116 70v44M144 80v34"/></g>
+      <path d="M54 150Q86 158 118 143" fill="none" stroke="var(--ho)" stroke-width="40"/><path d="M54 150Q86 158 118 143" fill="none" stroke="var(--hf)" stroke-width="26"/>
+      <path d="M54 74v10M83 64v10M112 64v10" stroke="#fff" stroke-opacity=".75" stroke-width="7"/>
+    </g>
+  </symbol>
+  <symbol id="h-choki" viewBox="0 0 200 222">
+    <g stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <rect x="62" y="176" width="78" height="38" rx="12" fill="var(--hc)" stroke="var(--ho)" stroke-width="8"/>
+      <g stroke="var(--ho)" stroke-width="44"><path d="M82 118L54 32M116 118L148 32"/></g>
+      <rect x="50" y="98" width="106" height="90" rx="38" fill="var(--hf)" stroke="var(--ho)" stroke-width="8"/>
+      <g stroke="var(--hf)" stroke-width="29"><path d="M82 118L54 32M116 118L148 32"/></g>
+      <path d="M118 130v14M144 130v10" stroke="var(--ho)" stroke-width="35"/><path d="M118 130v14M144 130v10" stroke="var(--hf)" stroke-width="22"/>
+      <path d="M64 156Q92 166 122 152" stroke="var(--ho)" stroke-width="37"/><path d="M64 156Q92 166 122 152" stroke="var(--hf)" stroke-width="24"/>
+      <path d="M51 34l5 14M142 34l-5 14" stroke="#fff" stroke-opacity=".75" stroke-width="7"/>
+    </g>
+  </symbol>
+  <symbol id="h-pa" viewBox="0 0 200 222">
+    <g stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <rect x="62" y="176" width="78" height="38" rx="12" fill="var(--hc)" stroke="var(--ho)" stroke-width="8"/>
+      <g stroke="var(--ho)" stroke-width="41"><path d="M72 118L46 44M94 110L86 26M118 110L128 28M138 120L166 58M70 158L24 118"/></g>
+      <rect x="52" y="98" width="104" height="90" rx="38" fill="var(--hf)" stroke="var(--ho)" stroke-width="8"/>
+      <g stroke="var(--hf)" stroke-width="27"><path d="M72 118L46 44M94 110L86 26M118 110L128 28M138 120L166 58M70 158L24 118"/></g>
+      <path d="M80 158Q104 172 130 156" stroke="var(--ho)" stroke-opacity=".35" stroke-width="6"/>
+      <path d="M43 44l4 12M83 27l1 12M124 28l-1 12M162 58l-5 10" stroke="#fff" stroke-opacity=".75" stroke-width="6"/>
+    </g>
+  </symbol>
+  <symbol id="h-yubi" viewBox="0 0 200 222">
+    <g stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <rect x="62" y="176" width="78" height="38" rx="12" fill="var(--hc)" stroke="var(--ho)" stroke-width="8"/>
+      <path d="M78 118V28" stroke="var(--ho)" stroke-width="46"/>
+      <rect x="50" y="92" width="110" height="96" rx="40" fill="var(--hf)" stroke="var(--ho)" stroke-width="8"/>
+      <path d="M78 118V28" stroke="var(--hf)" stroke-width="31"/>
+      <path d="M112 106v32M142 112v24" stroke="var(--ho)" stroke-width="35"/><path d="M112 106v32M142 112v24" stroke="var(--hf)" stroke-width="22"/>
+      <path d="M62 156Q92 168 124 152" stroke="var(--ho)" stroke-width="37"/><path d="M62 156Q92 168 124 152" stroke="var(--hf)" stroke-width="24"/>
+      <path d="M73 28v16" stroke="#fff" stroke-opacity=".75" stroke-width="7"/>
+    </g>
+  </symbol>
+  <symbol id="arw" viewBox="0 0 100 100"><path d="M50 8L90 50H67V90H33V50H10z" fill="var(--ac,#ff5a7d)" stroke="#fff" stroke-width="17" stroke-linejoin="round"/><path d="M50 8L90 50H67V90H33V50H10z" fill="var(--ac,#ff5a7d)" stroke="#3a2412" stroke-width="7" stroke-linejoin="round"/></symbol>
+  <symbol id="cup" viewBox="0 0 200 222"><g stroke="#8a4a08" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"><path d="M52 52H22q0 56 46 62M148 52h30q0 56-46 62" fill="none"/><path d="M48 30h104v50q0 58-52 62-52-4-52-62z" fill="#ffd93b"/><path d="M88 142h24v28H88z" fill="#ffb627"/><rect x="58" y="170" width="84" height="34" rx="9" fill="#ff5a7d"/></g><path d="M100 54l10 20 22 3-16 15 4 22-20-10-20 10 4-22-16-15 22-3z" fill="#fff"/><path d="M62 44v34" stroke="#fff" stroke-opacity=".8" stroke-width="9" stroke-linecap="round"/></symbol>
+  <symbol id="lock" viewBox="0 0 100 110"><path d="M28 52V34a22 22 0 0144 0v18" fill="none" stroke="#3a2412" stroke-width="13"/><rect x="12" y="48" width="76" height="56" rx="14" fill="#ffd23d" stroke="#3a2412" stroke-width="7"/><path d="M50 68v18" stroke="#3a2412" stroke-width="11" stroke-linecap="round"/></symbol>
+  <symbol id="crown" viewBox="0 0 120 80"><path d="M12 68L6 20l28 22L60 8l26 34 28-22-6 48z" fill="#ffe14d" stroke="#b3570c" stroke-width="8" stroke-linejoin="round"/><circle cx="60" cy="50" r="8" fill="#ff5a7d"/></symbol>
+</svg>
+
+<a class="home" id="homeLink" href="../">← あそびば</a>
+<button id="quitBtn" type="button">やめる</button>
+<button id="muteBtn" type="button" aria-label="おとを けす">🔊</button>
+
+<main class="screen" id="startPanel">
+  <h1 class="logo" aria-label="じゃんけん ポン！ あっち むいて ホイ！">
+    <svg viewBox="-4 0 580 372" aria-hidden="true">
+      <defs><g id="lt">
+        <text x="62" y="112" font-size="104" transform="rotate(-8 62 90)">じ</text><text x="162" y="104" font-size="78" transform="rotate(4 162 90)">ゃ</text><text x="262" y="106" font-size="104" transform="rotate(-4 262 90)">ん</text><text x="375" y="106" font-size="104" transform="rotate(4 375 90)">け</text><text x="486" y="112" font-size="104" transform="rotate(8 486 90)">ん</text>
+      </g><g id="lt2"><text x="150" y="268" font-size="158" transform="rotate(-6 150 210)">ポ</text><text x="306" y="268" font-size="158" transform="rotate(4 306 210)">ン</text><text x="424" y="268" font-size="158" transform="rotate(10 424 210)">！</text></g></defs>
+      <g stroke="#4a2410" stroke-width="40" fill="#4a2410"><use href="#lt"/><use href="#lt2"/></g>
+      <g stroke="#fff" stroke-width="24" fill="#fff"><use href="#lt"/><use href="#lt2"/></g>
+      <g stroke="#2f6bd8" stroke-width="7" fill="#2f6bd8"><use href="#lt"/></g>
+      <g stroke="#f0315f" stroke-width="9" fill="#f0315f"><use href="#lt2"/></g>
+      <g transform="rotate(-2 286 330)"><rect x="26" y="294" width="520" height="70" rx="35" fill="#22b8a6" stroke="#4a2410" stroke-width="8"/><text x="286" y="345" font-size="45" fill="#fff" textLength="460">あっち むいて ホイ！</text></g>
+    </svg>
+  </h1>
+  <div class="art" aria-hidden="true">
+    <div class="robotBox" data-robot></div>
+    <div class="h h1"><svg class="hand c-gu" viewBox="0 0 200 222"><use href="#h-gu"/></svg></div>
+    <div class="h h2"><svg class="hand c-choki" viewBox="0 0 200 222"><use href="#h-choki"/></svg></div>
+    <div class="h h3"><svg class="hand c-pa" viewBox="0 0 200 222"><use href="#h-pa"/></svg></div>
+  </div>
+  <div class="btns">
+    <button class="big" id="startBtn" type="button"><svg viewBox="0 0 68 56" aria-hidden="true"><path d="M20 12l5-9h18l5 9h12a6 6 0 016 6v30a6 6 0 01-6 6H8a6 6 0 01-6-6V18a6 6 0 016-6z" fill="#fff"/><circle cx="34" cy="32" r="14" fill="#f53d68"/><circle cx="34" cy="32" r="7" fill="#fff"/></svg><span id="startTxt" class="nb">カメラで あそぶ</span></button>
+    <button class="big" id="tapStartBtn" type="button"><svg class="c-gu hand" style="width:1.45em" viewBox="0 0 200 222" aria-hidden="true"><use href="#h-gu"/></svg><svg class="c-choki hand" style="width:1.45em" viewBox="0 0 200 222" aria-hidden="true"><use href="#h-choki"/></svg><svg class="c-pa hand" style="width:1.45em" viewBox="0 0 200 222" aria-hidden="true"><use href="#h-pa"/></svg><span class="nb">ボタンで あそぶ</span></button>
+  </div>
+  <div class="foot">
+    <div class="err" id="err" role="alert"></div>
+    <p id="startMsg" role="status"></p>
+    <button class="pbtn" data-parents type="button">おうちの ひと</button>
+  </div>
+</main>
+
+<main class="screen" id="pickPanel">
+  <h2>だれと しょうぶ する？</h2>
+  <div class="foes" id="foes"></div>
+  <div class="pfoot"><button id="backBtn" type="button">はじめへ</button><button id="soloBtn" type="button"><svg class="c-choki hand" viewBox="0 0 200 222" aria-hidden="true"><use href="#h-choki"/></svg>じゃんけんだけ</button></div>
+</main>
+
+<main class="screen board" id="board" data-corner="br" data-play="tap">
+  <div class="bg" aria-hidden="true"><i class="me"></i><i class="cp"></i></div>
+  <div class="score" id="scoreBox"><span>れんしょう</span> <b id="streak">0</b><span class="best">さいこう <b id="best">0</b></span><span class="mt">さきに <em>★</em>3つで かち！</span></div>
+  <div class="call"><div class="gl-main" id="glMain" role="status"></div></div>
+  <div class="sides" id="gameLayer">
+    <div class="side you" id="youSide">
+      <div class="burst"></div>
+      <div class="hw" id="meWrap"><div class="meHand" id="meHand"></div><svg class="crown" viewBox="0 0 120 80"><use href="#crown"/></svg></div>
+      <div class="stage" id="stage">
+        <video id="video" playsinline muted autoplay></video>
+        <canvas id="overlay"></canvas>
+        <div class="seen" id="seen"></div><div class="seen seenDir" id="seenDir"></div>
+      </div>
+      <div class="tag">きみ<span class="stars" id="meStars"></span></div>
     </div>
-    <div class="stage" id="stage">
-      <video id="video" playsinline muted autoplay></video>
-      <canvas id="overlay"></canvas>
+    <div class="side cpu" id="cpuSide">
+      <div class="burst"></div>
+      <div class="robotBox" id="robot" data-robot></div>
+      <div class="hw" id="cpuWrap"><div class="cpuHand idle" id="cpuHand"></div><svg class="crown" viewBox="0 0 120 80"><use href="#crown"/></svg></div>
+      <div class="tag"><span id="foeName">ポンた</span><span class="stars" id="cpuStars"></span></div>
     </div>
-    <div class="overlayMsg" id="startPanel">
-      <p>カメラを つかうよ。<br>えいぞうは この たんまつの なかだけで つかうよ。<br>ほぞん・そうしんは しないよ。</p>
-      <button id="startBtn" type="button">スタート</button>
+    <div class="gl-sub" id="glSub"></div>
+    <span id="micBox" style="display:none">🎤 <span class="meter"><i id="micBar"></i></span></span>
+  </div>
+  <div class="dock">
+    <div class="tray off" id="tray">
+      <button type="button" class="t0" data-h="グー"><svg class="hand c-gu" viewBox="0 0 200 222" aria-hidden="true"><use href="#h-gu"/></svg>グー</button>
+      <button type="button" class="t1" data-h="チョキ"><svg class="hand c-choki" viewBox="0 0 200 222" aria-hidden="true"><use href="#h-choki"/></svg>チョキ</button>
+      <button type="button" class="t2" data-h="パー"><svg class="hand c-pa" viewBox="0 0 200 222" aria-hidden="true"><use href="#h-pa"/></svg>パー</button>
+    </div>
+    <div class="tray off" id="dirTray"></div>
+    <div class="after">
+      <button class="sm" id="titleBtn" type="button">あいてを えらぶ</button>
+      <button class="go" id="goBtn" type="button">じゃんけん スタート！</button>
+      <button class="sm" id="switchBtn" type="button">ボタンで あそぶ</button>
+      <button class="sm" id="parBtn2" data-parents type="button">おうちの ひと</button>
     </div>
   </div>
+</main>
+<div id="fx" aria-hidden="true"></div>
 
-  <div class="err" id="err" role="alert"></div>
-
-  <div class="gamebar">
-    <div class="modes"><button type="button" id="modeCall" class="on">かけごえ モード</button><button type="button" id="modeSelf">じぶんで はじめる モード</button></div>
-    <span id="micBox" style="display:none;font-size:18px">🎤 <span class="meter"><i id="micBar"></i></span></span>
-    <button class="go" id="goBtn" type="button" disabled>じゃんけん スタート！</button>
-    <span class="score">れんしょう <b id="streak">0</b>　ベスト <b id="best">0</b></span>
-    <button class="sm gray" id="resetBtn" type="button">きろくを リセット</button>
-    <button class="sm gray" id="cornerBtn" type="button">カメラの いちを かえる</button>
-    <label style="font-size:18px"><input type="checkbox" id="voice" checked> こえを だす</label>
-  </div>
-
+<section id="parents" hidden aria-label="おうちの ひと">
+ <div class="in">
+  <div class="phead"><h2>おうちの ひと</h2><button id="parClose" type="button">とじる</button></div>
+  <p class="note">カメラの えいぞうは、この きかいの なかだけで つかいます。ほぞんも そうしんも しません。<br>ひだり・みぎは、あそぶ ひとから みた むきです（かがみと おなじ）。</p>
+  <h3>はじめかた（カメラの とき）</h3>
+  <div class="modes"><button type="button" id="modeCall" class="on">かけごえに あわせる</button><button type="button" id="modeSelf">じぶんの こえで はじめる</button></div>
+  <p class="note">「じぶんの こえ」を えらんだ ときだけ マイクを つかいます。おとの おおきさを きかいの なかで しらべるだけで、ろくおんは しません。</p>
+  <div class="row"><label><input type="checkbox" id="voice" checked> かけごえを よみあげる</label>
+    <button class="gray" id="cornerBtn" type="button">カメラの いちを かえる</button>
+    <button class="gray" id="resetBtn" type="button">きろくを けす</button>
+    <span id="resetAsk" hidden>ほんとうに けす？ <button id="resetYes" type="button">はい</button> <button class="gray" id="resetNo" type="button">いいえ</button></span></div>
+  <h3>カメラの ようす（カメラで あそんでいる ときだけ うごきます）</h3>
   <div class="readouts">
-    <div class="card hand">
-      <div class="label">いまの て</div>
-      <div class="big" id="handLabel">—</div>
-      <div class="conf">たしかさ <span id="handConf">—</span></div>
-      <div class="bar"><i id="handBar"></i></div>
-    </div>
-    <div class="card face">
-      <div class="label">かおの むき</div>
-      <div class="big" id="faceLabel">—</div>
-      <div class="conf">たしかさ <span id="faceConf">—</span>　<span id="faceAngles"></span></div>
-      <div class="bar"><i id="faceBar"></i></div>
-    </div>
-    <div class="card point">
-      <div class="label">ゆびさしの むき（あとで つかうよ）</div>
-      <div class="big" id="pointLabel">—</div>
-      <div class="conf">たしかさ <span id="pointConf">—</span></div>
-      <div class="bar"><i id="pointBar"></i></div>
-    </div>
+    <div class="card hand-c">いまの て<div class="num" id="handLabel">—</div>たしかさ <span id="handConf">—</span><div class="bar"><i id="handBar"></i></div></div>
+    <div class="card">かおの むき<div class="num" id="faceLabel">—</div>たしかさ <span id="faceConf">—</span>　<span id="faceAngles"></span><div class="bar"><i id="faceBar"></i></div></div>
+    <div class="card">ゆびさしの むき<div class="num" id="pointLabel">—</div>たしかさ <span id="pointConf">—</span><div class="bar"><i id="pointBar"></i></div></div>
   </div>
-
-  <div style="text-align:center">
-    <button class="sm" id="calBtn" type="button" disabled>ここが しょうめん</button>
-    <button class="sm gray" id="stopBtn" type="button" disabled>カメラを とめる</button>
-  </div>
-
-  <details>
-    <summary>ちょうせい（おとなの ひと むけ）</summary>
+  <div class="row"><button id="calBtn" type="button" disabled>ここが しょうめん</button> <button class="gray" id="stopBtn" type="button" disabled>カメラを とめる</button></div>
+  <h3>ちょうせい</h3>
     <div class="row">
       <label for="thYaw">ひだり・みぎ しきい</label>
       <input type="range" id="thYaw" min="5" max="40" step="1" value="15"><span class="val" id="thYawV">15°</span>
@@ -179,14 +472,13 @@
       <input type="range" id="voiceSens" min="6" max="30" step="1" value="14"><span class="val" id="voiceSensV">14dB</span>
     </div>
     <div class="dbg" id="debugInfo"></div>
-  </details>
-  <p class="note">ひだり・みぎは、あそぶ ひとから みた むきだよ（かがみと おなじ）。</p>
-</div>
+ </div>
+</section>
 
 <script type="module">
-import { FilesetResolver, HandLandmarker, FaceLandmarker }
-  from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs";
-
+/* 手と顔を みつける部品は「カメラで あそぶ」を おしたときだけ よみこむ（つながらなくても ボタンで あそべる） */
+const VISION_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs";
+let FilesetResolver, HandLandmarker, FaceLandmarker;
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm";
 const HAND_MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 const FACE_MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
@@ -195,6 +487,91 @@ const $ = id => document.getElementById(id);
 const video = $("video"), canvas = $("overlay");
 let ctx = null;   // モデルの読み込みが終わってから取る（MediaPipe が同じ canvas を使おうとして失敗するのを避ける）
 const R2D = 180 / Math.PI;
+/* ---------- ロボットの ポンた（オリジナルの え） ---------- */
+const INK = `stroke="#1d3763" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"`;
+const LOOKS = {
+  ponta: { cheek: "#ffa9b8", feet: "#ffb627", body: `<path d="M104 214h112l16 76q3 18-16 18H104q-19 0-16-18z" fill="#22b8a6"/><path d="M124 240h72v40q0 8-8 8h-56q-8 0-8-8z" fill="#fff" stroke-width="6"/><path d="M160 247l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#ffd23d" stroke="none"/>`,
+    head: `<path d="M160 48V22"/><circle cx="160" cy="18" r="14" fill="#ff5a7d"/><rect x="14" y="104" width="38" height="66" rx="16" fill="#ffb627"/><rect x="268" y="104" width="38" height="66" rx="16" fill="#ffb627"/>
+<rect x="36" y="46" width="248" height="176" rx="82" fill="#8fd0ff"/><rect x="60" y="74" width="200" height="126" rx="60" fill="#fffdf4" stroke-width="6"/>`,
+    mouth: `<path d="M136 160q24 26 48 0z" fill="#e8436b" stroke="#23304a" stroke-width="6" stroke-linejoin="round"/>` },
+  piko: { cheek: "#ff9db8", feet: "#8f6bff", body: `<path d="M116 210h88l24 78q4 20-18 20H110q-22 0-18-20z" fill="#ffd23d"/><path d="M160 282q-28-18-22-34 10-13 22 2 12-15 22-2 6 16-22 34z" fill="#ff5a7d" stroke-width="6"/>`,
+    head: `<g class="ear earL"><path d="M112 66Q62 10 82-26q34-14 58 78z" fill="#ff8fbb"/><path d="M110 42Q90 12 94-4q14 4 26 42z" fill="#ffe1ec" stroke="none"/></g><g class="ear earR"><path d="M208 66q50-56 30-92-34-14-58 78z" fill="#ff8fbb"/><path d="M210 42q20-30 16-46-14 4-26 42z" fill="#ffe1ec" stroke="none"/></g>
+<ellipse cx="160" cy="134" rx="122" ry="92" fill="#ff8fbb"/><ellipse cx="160" cy="140" rx="99" ry="66" fill="#fffdf4" stroke-width="6"/>`,
+    mouth: `<path d="M142 158q9 13 18 0 9 13 18 0" fill="none" stroke="#23304a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M152 166h16v11q-8 6-16 0z" fill="#fff" stroke="#23304a" stroke-width="4"/>` },
+  don: { cheek: "#ffb08a", feet: "#3f7be6", body: `<path d="M84 212h152l14 78q3 18-16 18H86q-19 0-16-18z" fill="#f2643d"/><path d="M100 244h120" stroke="#ffd23d" stroke-width="20"/><circle cx="160" cy="246" r="19" fill="#fff" stroke-width="6"/>`,
+    head: `<g class="helm"><path d="M66 72Q14 62 20 6q36 4 66 44zM254 72q52-10 46-66-36 4-66 44z" fill="#ffe9b0"/><path d="M70 66q20-46 90-46t90 46z" fill="#5a3fc0"/></g>
+<rect x="26" y="52" width="268" height="172" rx="44" fill="#a98bff"/><rect x="54" y="78" width="212" height="124" rx="36" fill="#fffdf4" stroke-width="6"/>`,
+    mouth: `<path d="M122 160h76q-4 28-38 28t-38-28z" fill="#e8436b" stroke="#23304a" stroke-width="6" stroke-linejoin="round"/><path d="M134 162h13l-6 11zM173 162h13l-6 11z" fill="#fff"/>`,
+    brow: `<path d="M92 92l40 11M228 92l-40 11" stroke="#23304a" stroke-width="12" stroke-linecap="round"/>` }
+};
+const robotSvg = k => { const c = LOOKS[k]; return `<svg class="robot" viewBox="0 0 320 330" aria-hidden="true"><g ${INK}>
+<ellipse cx="116" cy="312" rx="34" ry="14" fill="${c.feet}"/><ellipse cx="204" cy="312" rx="34" ry="14" fill="${c.feet}"/>${c.body}</g>
+<g class="head"><g ${INK}>${c.head}</g><path d="M84 66q26-12 54-12" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+<g class="feat"><ellipse cx="86" cy="156" rx="14" ry="9" fill="${c.cheek}"/><ellipse cx="234" cy="156" rx="14" ry="9" fill="${c.cheek}"/>
+<g class="n">${c.brow || ""}<g class="lids"><ellipse cx="116" cy="130" rx="17" ry="23" fill="#23304a"/><ellipse cx="204" cy="130" rx="17" ry="23" fill="#23304a"/><circle cx="122" cy="121" r="7" fill="#fff"/><circle cx="210" cy="121" r="7" fill="#fff"/></g>${c.mouth}</g>
+<g class="ex w" fill="none" stroke="#23304a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M96 136q20-28 40 0M184 136q20-28 40 0"/><path d="M128 154q32 46 64 0z" fill="#e8436b" stroke-width="6"/></g>
+<g class="ex l" fill="none" stroke="#23304a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M100 114l30 16-30 16M220 114l-30 16 30 16"/><path d="M138 172q11-14 22 0t22 0" stroke-width="7"/><path d="M240 92q16 22 0 28q-16-6 0-28z" fill="#6fc3ff" stroke="#fff" stroke-width="4"/></g>
+<g class="ex d"><circle cx="116" cy="128" r="25" fill="#fff" stroke="#23304a" stroke-width="7"/><circle cx="204" cy="128" r="25" fill="#fff" stroke="#23304a" stroke-width="7"/><circle cx="116" cy="128" r="9" fill="#23304a"/><circle cx="204" cy="128" r="9" fill="#23304a"/><ellipse cx="160" cy="174" rx="11" ry="13" fill="#e8436b" stroke="#23304a" stroke-width="6"/></g>
+</g></g><g class="mark"></g></svg>`; };
+document.querySelectorAll("[data-robot]").forEach(e => { e.innerHTML = robotSvg("ponta"); });
+/* やじるし・ゆび・きみの かお（むきは ぜんぶ あそぶ ひとから みた むき） */
+const DIRS = ["ひだり", "うえ", "した", "みぎ"], ROT = { "うえ": 0, "みぎ": 90, "した": 180, "ひだり": -90 };
+const arrowSvg = (d, c) => `<svg viewBox="0 0 100 100" aria-hidden="true"${c ? ` style="--ac:${c}"` : ""}><g transform="rotate(${ROT[d]} 50 50)"><use href="#arw"/></g></svg>`;
+const markSvg = d => { const [x, y] = { "ひだり": [-96, 92], "みぎ": [334, 92], "うえ": [306, 0], "した": [306, 120] }[d]; return `<g transform="translate(${x} ${y})"><g class="dm"><g transform="scale(.8) rotate(${ROT[d]} 50 50)" style="--ac:#ffe14d"><use href="#arw" width="100" height="100"/></g></g></g>`; };
+const yubiSvg = (d, cls) => `<svg class="hand nf ${cls || ""}" viewBox="0 0 200 222" aria-hidden="true"><g transform="rotate(${ROT[d] || 0} 100 118)"><use href="#h-yubi" width="200" height="222"/></g></svg>`;
+const cupSvg = `<svg class="nf" viewBox="0 0 200 222" aria-hidden="true"><use href="#cup"/></svg>`;
+function kidSvg(d, m){
+  const dx = d === "みぎ" ? 1 : d === "ひだり" ? -1 : 0, dy = d === "した" ? 1 : d === "うえ" ? -1 : 0;
+  const eye = m === "x" ? `<path d="M62 100l18 10-18 10M138 100l-18 10 18 10" fill="none" stroke="#4a2b14" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M88 146q12-12 24 0" fill="none" stroke="#4a2b14" stroke-width="7" stroke-linecap="round"/>`
+    : `<ellipse cx="74" cy="108" rx="9" ry="13" fill="#4a2b14"/><ellipse cx="126" cy="108" rx="9" ry="13" fill="#4a2b14"/><path d="M82 134q18 22 36 0z" fill="#e8436b" stroke="#4a2b14" stroke-width="5" stroke-linejoin="round"/>`;
+  return `<svg class="nf" viewBox="0 0 200 222" aria-hidden="true"><path d="M44 218q4-44 56-44t56 44z" fill="#ff5a7d" stroke="#4a2b14" stroke-width="8" stroke-linejoin="round"/>
+<g transform="translate(${dx * 12} ${dy * 10}) rotate(${dx * 8} 100 180)"><g stroke="#4a2b14" stroke-width="8" stroke-linejoin="round"><circle cx="22" cy="114" r="15" fill="#ffd7a6"/><circle cx="178" cy="114" r="15" fill="#ffd7a6"/><circle cx="100" cy="106" r="78" fill="#ffd7a6"/>
+<path d="M24 92Q22 22 100 20t76 72q-24-4-38-26-10 16-34 16 4-8 2-14-34 26-82 24z" fill="#7a4a24"/></g>
+<g transform="translate(${dx * 27} ${dy * 20})"><ellipse cx="54" cy="130" rx="11" ry="7" fill="#ff9d8a"/><ellipse cx="146" cy="130" rx="11" ry="7" fill="#ff9d8a"/>${eye}</g></g></svg>`;
+}
+const HID = { "グー": "gu", "チョキ": "choki", "パー": "pa" };
+const handSvg = (h, cls) => `<svg class="hand ${cls || ""}" viewBox="0 0 200 222" role="img" aria-label="${h}"><use href="#h-${HID[h]}"/></svg>`;
+
+/* ---------- おと：ぜんぶ master 1つを とおす ---------- */
+let muted = false; try { muted = localStorage.getItem("jankenMute") === "1"; } catch (e) {}
+const audio = { ctx: null, master: null };
+function audioOn(){   // ボタンを おした そのなかで よぶ
+  try {
+    if (!audio.ctx) {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      audio.ctx = new C(); audio.master = audio.ctx.createGain(); audio.master.gain.value = muted ? 0 : 0.1; audio.master.connect(audio.ctx.destination);
+    }
+    if (audio.ctx.state !== "running") audio.ctx.resume().catch(() => {});
+  } catch (e) {}
+}
+function tone(f, at, dur, type, g, f2){
+  const c = audio.ctx, t = c.currentTime + at, o = c.createOscillator(), v = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(g, t + 0.012); v.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(v); v.connect(audio.master); o.start(t); o.stop(t + dur + 0.03);
+}
+const SFX = {
+  beat(){ tone(420, 0, .09, "sine", .9, 190); tone(1100, 0, .03, "triangle", .3); },
+  pick(){ tone(620, 0, .08, "triangle", .6, 900); },
+  pon(){ tone(784, 0, .12, "triangle", .8); tone(1175, .07, .2, "triangle", .8); tone(150, 0, .16, "sine", .9, 70); },
+  win(){ [523, 659, 784, 1047].forEach((f, i) => { tone(f, i * .1, i === 3 ? .6 : .16, "triangle", .7); tone(f * 2, i * .1, .1, "sine", .2); }); tone(659, .3, .6, "triangle", .4); tone(784, .3, .6, "triangle", .4);
+    [1568, 2093, 1760, 2349].forEach((f, i) => tone(f, .55 + i * .09, .12, "sine", .2)); },
+  lose(){ tone(440, 0, .2, "sine", .7); tone(330, .19, .32, "sine", .7, 300); },
+  hoi(){ tone(420, 0, .2, "sine", .8, 1500); tone(1568, .13, .16, "triangle", .5); },
+  safe(){ tone(660, 0, .09, "triangle", .6); tone(990, .09, .18, "triangle", .6); },
+  miss(){ tone(520, 0, .22, "sine", .6, 390); },
+  star(){ [784, 988, 1319, 1568].forEach((f, i) => tone(f, i * .07, .22, "triangle", .55)); },
+  fan(){ [523, 523, 523, 698, 880, 1047].forEach((f, i) => tone(f, [0, .13, .26, .4, .56, .74][i], i === 5 ? .8 : .15, "triangle", .7)); tone(698, .74, .8, "triangle", .4); tone(880, .74, .8, "triangle", .35); },
+  draw(){ tone(587, 0, .13, "triangle", .6); tone(587, .18, .16, "triangle", .6); }
+};
+function sfx(n){ if (muted || !audio.ctx || audio.ctx.state !== "running" || voice.armed || document.hidden) return; try { SFX[n](); } catch (e) {} }   // こえを きいている あいだは ならさない
+function showMute(){ $("muteBtn").textContent = muted ? "🔇" : "🔊"; $("muteBtn").setAttribute("aria-label", muted ? "おとを だす" : "おとを けす"); }
+showMute();
+$("muteBtn").addEventListener("click", () => {
+  muted = !muted; try { localStorage.setItem("jankenMute", muted ? "1" : "0"); } catch (e) {}
+  audioOn(); if (audio.master) audio.master.gain.value = muted ? 0 : 0.1;
+  if (muted) { try { speechSynthesis.cancel(); } catch (e) {} } showMute(); sfx("pick");
+});
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /* ---------- 設定 ---------- */
@@ -212,7 +589,7 @@ $("flipLR").addEventListener("change", e => cfg.flipLR = e.target.checked);
 $("flipUD").addEventListener("change", e => cfg.flipUD = e.target.checked);
 
 /* ---------- 状態 ---------- */
-let hand = null, face = null, stream = null, running = false, rafId = 0, lastVideoTime = -1;
+let errCount = 0, hand = null, face = null, stream = null, running = false, rafId = 0, lastVideoTime = -1;
 let delegate = "GPU";
 const base = { yaw: 0, pitch: 0 };       // 「ここがしょうめん」の基準
 let rawFace = { yaw: 0, pitch: 0, ok: false };
@@ -242,16 +619,17 @@ function cameraMessage(err){
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
     return "この ブラウザでは カメラが つかえないよ。Safari か Chrome の あたらしい ばんで ひらいてね。";
   if (name === "NotAllowedError" || name === "SecurityError")
-    return "カメラが ゆるされて いないよ。<br>ブラウザの せっていで このページの カメラを「ゆるす」に して、もういちど スタートを おしてね。<br>（iPad：せってい → Safari → カメラ → 「確認」か「許可」）";
+    return "カメラが ゆるされて いないよ。<br>ブラウザの せっていで このページの カメラを「ゆるす」に して、もういちど「カメラで あそぶ」を おしてね。<br>（iPad：せってい → Safari → カメラ → 「確認」か「許可」）";
   if (name === "NotFoundError" || name === "OverconstrainedError")
     return "カメラが みつからないよ。カメラが ついている たんまつで ひらいてね。";
   if (name === "NotReadableError" || name === "AbortError")
-    return "カメラを ほかの アプリが つかっているみたい。ほかの アプリを とじて、もういちど スタートを おしてね。";
+    return "カメラを ほかの アプリが つかっているみたい。ほかの アプリを とじて、もういちど「カメラで あそぶ」を おしてね。";
   return "カメラを はじめられなかったよ（" + (name || "不明なエラー") + "）。ページを よみこみなおして、もういちど ためしてね。";
 }
 
 async function loadModels(){
   const t0 = performance.now();
+  ({ FilesetResolver, HandLandmarker, FaceLandmarker } = await import(VISION_URL));
   const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
   const make = async (d) => {
     const h = await HandLandmarker.createFromOptions(fileset, {
@@ -275,6 +653,12 @@ async function loadModels(){
   metrics.loadMs = Math.round(performance.now() - t0);
 }
 
+let modelsP = null;
+function ensureModels(){   // 1ど よみこんだら つかいまわす。しっぱいしたら つぎに よみなおす
+  if (!modelsP) modelsP = loadModels().catch(e => { modelsP = null; hand = face = null; throw e; });
+  return modelsP;
+}
+
 async function rebuildCpu(){
   const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
   try { hand && hand.close(); face && face.close(); } catch(e){}
@@ -286,54 +670,80 @@ async function rebuildCpu(){
   delegate = "CPU";
 }
 
+/* ---------- がめんの きりかえ ---------- */
+const HELLO = "<span class=nb>カメラの えいぞうは</span> <span class=nb>この きかいの なかだけで つかうよ。</span><br><span class=nb>ほぞんも そうしんも しないよ。</span>";
+let play = "tap", startNo = 0;           // play：cam＝カメラ、tap＝ボタン
+const setPhase = p => { document.body.dataset.phase = p; };
+function setPlay(p){
+  play = p; $("board").dataset.play = p;
+  $("switchBtn").hidden = !running; $("switchBtn").textContent = p === "cam" ? "ボタンで あそぶ" : "カメラで あそぶ";
+  updateScore();
+}
+function resetStartBtn(){ $("startBtn").disabled = false; $("startTxt").textContent = "カメラで あそぶ"; $("startMsg").innerHTML = HELLO; }
+function showTitle(){
+  startNo++; stopCamera(); clearRound(); resetStartBtn(); clearError(); $("tapStartBtn").classList.remove("look");
+  $("calBtn").disabled = true; $("stopBtn").disabled = true; setHand(null); setFace(null); setPoint(null);
+  setPhase("ready"); document.body.dataset.scene = "title";
+}
+function openGame(p){ clearRound(); setPlay(p); score.me = score.cpu = 0; drawStars(); goLabel(); setPhase("ready"); document.body.dataset.scene = "game"; }
+function openPick(p){ clearRound(); setPlay(p); setPhase("ready"); drawFoes(); document.body.dataset.scene = "pick"; }
+
 async function start(){
-  clearError();
-  $("startBtn").disabled = true;
-  $("startPanel").querySelector("p").textContent = "じゅんびちゅう… ちょっと まってね";
+  clearError(); audioOn(); sfx("pick");
+  const no = ++startNo, stale = () => no !== startNo;
+  $("startBtn").disabled = true; $("startTxt").textContent = "じゅんびちゅう…";
+  $("startMsg").innerHTML = HELLO + "<br><span class=nb>まっている あいだ、ボタンでも あそべるよ。</span>";
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.isSecureContext)
       throw Object.assign(new Error("no media"), { name: "NotSupported" });
     // iPad の制約：ボタンを押した直後に getUserMedia を呼ぶ
     const camP = navigator.mediaDevices.getUserMedia({
       video: { facingMode: "user", width: { ideal: 960 }, height: { ideal: 720 } }, audio: false });
-    stream = await camP;
+    const st = await camP;
+    if (stale()) { st.getTracks().forEach(t => t.stop()); return; }   // まっている あいだに ボタンあそびへ いった
+    stream = st;
     video.srcObject = stream;
     await video.play().catch(()=>{});
     await new Promise(r => video.videoWidth ? r() : video.addEventListener("loadedmetadata", r, { once: true }));
+    if (stale()) return;
     $("stage").style.aspectRatio = video.videoWidth + " / " + video.videoHeight;
+    $("stage").style.setProperty("--ar", (video.videoWidth / video.videoHeight).toFixed(3));
     canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-    await loadModels();   // カメラが ゆるされてから モデルを よみこむ
+    await ensureModels();   // カメラが ゆるされてから モデルを よみこむ
+    if (stale()) return;
     ctx = canvas.getContext("2d");
   } catch (e) {
-    console.error(e);
-    stopCamera();
-    $("startPanel").classList.remove("hide");
-    $("startPanel").querySelector("p").innerHTML = "もういちど ためすときは<br>スタートを おしてね";
-    $("startBtn").disabled = false;
-    showError(e && e.name === "NotSupported" ? cameraMessage(e)
-      : (e && /Failed to fetch|NetworkError|load/i.test(e.message || "") && !e.name.startsWith("Not")
-         ? "よみこみに しっぱいしたよ。インターネットに つながっているか みてね。" : cameraMessage(e)));
+    if (stale()) return;
+    console.warn("camera start failed", e);
+    startNo++; stopCamera(); resetStartBtn();
+    const isCam = e && ["NotSupported", "NotAllowedError", "SecurityError", "NotFoundError", "OverconstrainedError", "NotReadableError", "AbortError"].includes(e.name);
+    showError((isCam ? cameraMessage(e) : "よみこみに しっぱいしたよ。インターネットに つながっているか みてね。") + "<br>「ボタンで あそぶ」なら すぐ あそべるよ！");
+    $("tapStartBtn").classList.add("look");
     return;
   }
-  $("startPanel").classList.add("hide");
-  $("calBtn").disabled = false; $("stopBtn").disabled = false; $("goBtn").disabled = false;
+  $("calBtn").disabled = false; $("stopBtn").disabled = false;
   running = true; lastVideoTime = -1;
-  loop();
+  openPick("cam"); loop();
+}
+function startTap(){
+  audioOn(); startNo++; stopCamera(); resetStartBtn(); clearError();
+  sfx("pick"); openPick("tap");
 }
 
 function stopCamera(){
-  running = false; if (typeof abortGame === "function") { abortGame(); voice.stop(); } cancelAnimationFrame(rafId);
+  running = false; if (typeof abortGame === "function") { abortGame(); voice.stop(); } cancelAnimationFrame(rafId); errCount = 0;
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
   video.srcObject = null;
 }
-$("stopBtn").addEventListener("click", () => {
-  stopCamera(); ctx && ctx.clearRect(0, 0, canvas.width, canvas.height);
-  $("startPanel").classList.remove("hide");
-  $("startPanel").querySelector("p").innerHTML = "カメラを とめたよ。<br>また はじめるときは スタート！";
-  $("startBtn").disabled = false; $("calBtn").disabled = true; $("stopBtn").disabled = true;
-  setHand(null); setFace(null); setPoint(null);
-});
+$("stopBtn").addEventListener("click", () => { $("parents").hidden = true; ctx && ctx.clearRect(0, 0, canvas.width, canvas.height); showTitle(); });
 $("startBtn").addEventListener("click", start);
+$("tapStartBtn").addEventListener("click", startTap);
+$("quitBtn").addEventListener("click", showTitle);
+$("titleBtn").addEventListener("click", () => { audioOn(); sfx("pick"); openPick(play); });
+$("backBtn").addEventListener("click", showTitle);
+$("switchBtn").addEventListener("click", () => { audioOn(); if (!playing && running) { setPlay(play === "cam" ? "tap" : "cam"); playGame(); } });
+document.querySelectorAll("[data-parents]").forEach(b => b.addEventListener("click", () => { if (!playing) $("parents").hidden = false; }));
+$("parClose").addEventListener("click", () => { $("parents").hidden = true; $("resetAsk").hidden = true; });
 $("calBtn").addEventListener("click", () => {
   if (!rawFace.ok) return;
   base.yaw = rawFace.yaw; base.pitch = rawFace.pitch; smooth.init = false;
@@ -409,9 +819,15 @@ function faceAngles(res){
 /* ---------- 表示 ---------- */
 const setBar = (id, v) => $(id).style.width = Math.round(v * 100) + "%";
 const pct = v => Math.round(v * 100) + "%";
+let seenNow = "";
+function setSeen(s){   // カメラの まどの うえに「いま みえている て」を だす
+  if (s === seenNow) return; seenNow = s;
+  $("seen").innerHTML = HID[s] ? handSvg(s, "c-" + HID[s]) + s : s === "？" ? "てを ひらいてね" : "てを みせてね";
+  $("stage").classList.toggle("see", !!HID[s]);
+}
 function setHand(r){
-  if (!r) { $("handLabel").textContent = "みえないよ"; $("handConf").textContent = "—"; setBar("handBar", 0); return; }
-  const shown = handDeb(r.label);
+  if (!r) { $("handLabel").textContent = "みえないよ"; $("handConf").textContent = "—"; setBar("handBar", 0); handDeb(null); setSeen("なし"); return; }
+  const shown = handDeb(r.label) || r.label; setSeen(shown);
   $("handLabel").textContent = shown;
   $("handConf").textContent = shown === "？" ? "—" : pct(r.conf);
   setBar("handBar", shown === "？" ? 0 : r.conf);
@@ -474,7 +890,7 @@ function drawPointArrow(lm, pt){
 }
 
 /* ---------- メインループ ---------- */
-let frames = 0, tFps = performance.now(), errCount = 0;
+let frames = 0, tFps = performance.now();
 function loop(){
   if (!running) return;
   rafId = requestAnimationFrame(loop);
@@ -485,8 +901,12 @@ function loop(){
   try { hr = hand.detectForVideo(video, ts); fr = face.detectForVideo(video, ts); }
   catch (e) {
     console.error(e);
-    if (++errCount === 3 && delegate === "GPU") { running = false; rebuildCpu().then(() => { running = true; loop(); }); }
+    if (++errCount === 3 && delegate === "GPU") { running = false; rebuildCpu().then(() => { if (stream) { running = true; loop(); } })
+      .catch(() => { showTitle(); showError("カメラの よみとりが うまく いかなかったよ。<br>「ボタンで あそぶ」なら すぐ あそべるよ！"); $("tapStartBtn").classList.add("look"); }); }
     return;
+  }
+  if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {   // むきを かえた ときなど、えいぞうの おおきさが かわったら あわせる
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight; $("stage").style.aspectRatio = video.videoWidth + " / " + video.videoHeight; $("stage").style.setProperty("--ar", (video.videoWidth / video.videoHeight).toFixed(3));
   }
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -498,6 +918,7 @@ function loop(){
     drawHand(hlm); if (pres) drawPointArrow(hlm, pres);
   }
   setHand(hres); setPoint(pres);
+  pointLog.push({ t: ts, label: pres ? pres.label : null }); if (pointLog.length > 120) pointLog.shift();
   handLog.push({ t: ts, label: hres ? hres.label : null }); if (handLog.length > 120) handLog.shift();
 
   // 顔
@@ -518,6 +939,8 @@ function loop(){
     drawFaceGuide(fa, { yaw: cfg.flipLR ? -yaw : yaw, pitch: cfg.flipUD ? -pitch : pitch });
   } else rawFace.ok = false;
   setFace(fres);
+  faceLog.push({ t: ts, label: fres ? fres.label : null, yaw: fa ? fa.yaw : 0, pitch: fa ? fa.pitch : 0 }); if (faceLog.length > 120) faceLog.shift();
+  if (hoiNow) seeDir(hoiNow === "atk" ? pres && pres.label : fres && fres.label);
 
   // 状態（デバッグ・自動テスト用）
   window.__janken.state = {
@@ -535,31 +958,94 @@ function loop(){
 }
 
 /* ================= じゃんけん（ステップ2） ================= */
-const handLog = [];
+const handLog = [], pointLog = [], faceLog = [];
 const EMO = { "グー": "✊", "チョキ": "✌️", "パー": "✋" };
 const NAMES = ["グー", "チョキ", "パー"];
+const HOW = { "グー": "グーは チョキに つよい！", "チョキ": "チョキは パーに つよい！", "パー": "パーは グーに つよい！" };
 const BEATS = { "グー": "チョキ", "チョキ": "パー", "パー": "グー" };   // key が value に勝つ
-let roundId = 0, playing = false, streak = 0, best = 0, mode = "call";
-try { best = +localStorage.getItem("jankenBest") || 0; } catch (e) {}
-const glTop = $("glTop"), glMain = $("glMain"), glSub = $("glSub"), cpuEl = $("cpuHand");
-function say(top, main, sub, cls){
-  glTop.textContent = top || ""; glTop.classList.toggle("on", !!top);
-  glMain.textContent = main || ""; glMain.className = "gl-main" + (main ? " pop" : "") + (cls ? " " + cls : "");
+let roundId = 0, playing = false, mode = "call";
+/* きろくは カメラと ボタンで べつべつ */
+const KEY = { cam: "jankenBest", tap: "jankenBestTap" }, rec = { cam: { streak: 0, best: 0 }, tap: { streak: 0, best: 0 } };
+for (const k in KEY) { try { rec[k].best = +localStorage.getItem(KEY[k]) || 0; } catch (e) {} }
+const glMain = $("glMain"), glSub = $("glSub"), cpuEl = $("cpuHand");
+function say(main, sub, cls){
+  glMain.textContent = main || ""; glMain.className = "gl-main"; if (main) { void glMain.offsetWidth; glMain.className = "gl-main pop" + (cls ? " " + cls : ""); }
   glSub.textContent = sub || ""; glSub.classList.toggle("on", !!sub);
 }
-function speak(t){
-  if (!$("voice").checked || !window.speechSynthesis) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "ja-JP"; u.rate = 1.0; speechSynthesis.speak(u); } catch (e) {}
+function speak(t, who){
+  if (muted || document.hidden || !$("voice").checked || !window.speechSynthesis) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "ja-JP"; u.rate = 1.0; u.pitch = who ? who.pitch : 1; speechSynthesis.speak(u); } catch (e) {}
 }
 const sleep = (ms, id) => new Promise((res, rej) => setTimeout(() => id === roundId ? res() : rej("abort"), ms));
-function updateScore(){ $("streak").textContent = streak; $("best").textContent = best; }
-updateScore();
+const later = new Set();   // あとで だす こえ など。やめたら ぜんぶ けす
+function after(ms, fn){ const t = setTimeout(() => { later.delete(t); fn(); }, ms); later.add(t); }
+/* ---------- あいて：つよさは「めの うごき」を よみとる むずかしさ ---------- */
+const FOES = [
+  { k: "ponta", name: "ポンた", line: "めを よく みてね", tempo: 1, pitch: 1.25, hi: "ぼく ポンた。よろしくね！", hit: "あちゃー！ みつかった！", got: "やったー！ あたった！", esc: "えへへ、セーフ！", dodge: "わあ、じょうずだね！", win: "たのしかった！ またやろう！", lose: "きみ、つよいね！" },
+  { k: "piko", name: "ピコ", line: "さいごに くるっ！", tempo: .95, pitch: 1.75, hi: "ピコだよ！ だまされないでね！", hit: "ええっ！ なんで わかったの？", got: "ピコピコ！ あたり！", esc: "ざんねん、こっちだよ！", dodge: "むむっ、すばやいね！", win: "ピコの かち！ もういっかい？", lose: "まいった！ さすがだね！" },
+  { k: "don", name: "ドン", line: "とっても はやいぞ！", tempo: .75, pitch: .55, hi: "ドンだ！ はやいぞー！", hit: "うおっ！ みぬかれた！", got: "ドーン！ とったぞ！", esc: "まだまだ！ はやいだろう！", dodge: "おおっ、やるな！", win: "ドドーン！ いい しょうぶだった！", lose: "まけたー！ きみが チャンピオンだ！" }
+];
+const HKEY = "jankenHoi.v1", hoiRec = { open: 1, win: {} };   // ひらいた あいて・かった かず
+try { const o = JSON.parse(localStorage.getItem(HKEY) || "null"); if (o) { hoiRec.open = clamp(+o.open || 1, 1, 3); for (const f of FOES) hoiRec.win[f.k] = Math.max(0, (o.win && +o.win[f.k]) || 0); } } catch (e) {}
+function saveHoi(){ try { localStorage.setItem(HKEY, JSON.stringify(hoiRec)); } catch (e) {} }
+let foe = FOES[0], match = true, nextFoe = null; const score = { me: 0, cpu: 0 };
+function drawFoes(){
+  const next = FOES.findIndex((f, i) => i < hoiRec.open && !hoiRec.win[f.k]);
+  $("foes").innerHTML = FOES.map((f, i) => { const lock = i >= hoiRec.open, w = hoiRec.win[f.k] || 0;
+    return `<button type="button" class="foe f${i}${lock ? " lock" : ""}${i === next ? " next" : ""}" data-i="${i}" aria-label="${f.name}${lock ? "（まだ）" : ""}"><span class="pic">${robotSvg(f.k)}</span><b>${lock ? "？？？" : f.name}</b><small>${lock ? FOES[i - 1].name + "に かつと あえる" : f.line}</small>${w ? `<span class="cup"><svg viewBox="0 0 200 222"><use href="#cup"/></svg>${w}</span>` : ""}<svg class="key" viewBox="0 0 100 110"><use href="#lock"/></svg></button>`; }).join("");
+}
+$("foes").addEventListener("click", e => {
+  const b = e.target.closest(".foe"); if (!b) return; audioOn(); const i = +b.dataset.i;
+  if (i >= hoiRec.open) { b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); sfx("miss"); speak("さきに " + FOES[i - 1].name + "に かとう"); return; }
+  setFoe(FOES[i], true); enter();
+});
+$("soloBtn").addEventListener("click", () => { audioOn(); setFoe(FOES[0], false); enter(); });
+function enter(){ sfx("pick"); openGame(play); if (play === "tap") playGame(); else { say("てを みせてね", "", "long"); if (match) speak(foe.hi, foe); } }
+function setFoe(f, m){ foe = f; match = m; nextFoe = null; robot.dataset.ch = f.k; robot.innerHTML = robotSvg(f.k); $("foeName").textContent = f.name; $("board").dataset.match = m ? 1 : 0; }
+function goLabel(t){ $("goBtn").textContent = t || (match ? "しょうぶ スタート！" : "じゃんけん スタート！"); }
+function drawStars(neu){
+  for (const [id, n, w] of [["meStars", score.me, "me"], ["cpuStars", score.cpu, "cpu"]]) $(id).innerHTML = [0, 1, 2].map(i => `<i class="${i < n ? "on" : ""}${neu === w && i === n - 1 ? " new" : ""}">${i < n ? "★" : "☆"}</i>`).join("");
+}
+function updateScore(){ $("streak").textContent = rec[play].streak; $("best").textContent = rec[play].best; }
 
 /* コンピューターの手：ふだんは ゆれる／かけごえに あわせて グーを ふる／ポンで ひらく */
-function cpuSet(cls, emoji){ if (emoji) cpuEl.textContent = emoji; cpuEl.className = "cpuHand " + cls; void cpuEl.offsetWidth; }
-function cpuIdle(){ cpuSet("idle", "✊"); }
-function cpuBob(){ cpuEl.textContent = "✊"; cpuEl.classList.remove("idle", "reveal", "bob"); void cpuEl.offsetWidth; cpuEl.classList.add("bob"); }
-function cpuReveal(h){ cpuEl.classList.remove("idle", "bob", "reveal"); cpuEl.textContent = EMO[h]; void cpuEl.offsetWidth; cpuEl.classList.add("reveal"); }
+const robot = $("robot"), meEl = $("meHand"), meWrap = $("meWrap"), cpuWrap = $("cpuWrap");
+function kick(el, base, cls){ el.className = base; void el.offsetWidth; el.className = base + " " + cls; }
+function face_(m){ kick(robot, "robotBox", m ? "is-" + m : ""); }
+function clearRound(){   // まえの しょうぶの みためを ぜんぶ もどす
+  hoiMode(null); delete robot.dataset.look; delete robot.dataset.turn; robot.querySelectorAll(".mark").forEach(e => { e.innerHTML = ""; });
+  later.forEach(clearTimeout); later.clear();
+  cpuWrap.dataset.h = meWrap.dataset.h = "グー"; cpuEl.innerHTML = handSvg("グー", "c-robo"); kick(cpuEl, "cpuHand", "idle"); meEl.innerHTML = handSvg("グー"); kick(meEl, "meHand", "idle");
+  cpuWrap.classList.remove("won", "lost"); meWrap.classList.remove("won", "lost", "show");
+  $("youSide").classList.remove("hit"); $("cpuSide").classList.remove("hit"); $("fx").classList.remove("go"); $("scoreBox").classList.remove("up");
+  face_(""); say(); trayOpen(false);
+}
+function cpuIdle(){ clearRound(); }
+function cpuBob(){ kick(cpuEl, "cpuHand", "bob"); kick(meEl, "meHand", "bob"); face_("call"); sfx("beat"); }
+function cpuReveal(h){ cpuWrap.dataset.h = h; cpuEl.innerHTML = handSvg(h, "c-robo"); kick(cpuEl, "cpuHand", "reveal"); }
+function meReveal(h){ meWrap.dataset.h = h; meEl.innerHTML = handSvg(h); meWrap.classList.add("show"); kick(meEl, "meHand", "reveal"); }
+
+/* ボタンあそび：「じゃんけん」から ポンまでに おす。おしなおしても よい */
+let tapPick = null, tapOpen = false; const tray = $("tray");
+function trayOpen(on){ tapOpen = on; if (on) tapPick = null; tray.classList.toggle("off", !on); if (on || !tapPick) markPick(null); }
+function markPick(h){ tray.classList.toggle("picked", !!h); tray.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.h === h)); }
+function pick(h){ if (!tapOpen || !playing) return; tapPick = h; markPick(h); sfx("pick"); }
+tray.querySelectorAll("button").forEach(b => {
+  b.addEventListener("pointerdown", e => { e.preventDefault(); pick(b.dataset.h); });
+  b.addEventListener("click", e => { if (e.detail === 0) pick(b.dataset.h); });   // キーボード
+});
+
+/* かみふぶき：36まいを つかいまわす */
+const fx = $("fx");
+for (let i = 0; i < 36; i++) { const p = document.createElement("i"); p.style.background = ["#ff5a7d", "#ffe14d", "#22b8a6", "#fff", "#8f6bff", "#ff9b2f"][i % 6]; if (i % 3 === 0) p.style.borderRadius = "50%"; fx.appendChild(p); }
+function confetti(){
+  for (const p of fx.children) {
+    const x = Math.random() * 96, s = p.style;
+    s.setProperty("--x", x + "vw"); s.setProperty("--x2", x + (Math.random() * 14 - 7) + "vw"); s.setProperty("--y", "calc(var(--vh)*" + (Math.random() * 45 + 2) + ")");
+    s.setProperty("--a", (Math.random() * 1400 - 700) + "deg"); s.setProperty("--d", 1.9 + Math.random() * .9 + "s"); s.setProperty("--w", Math.random() * .15 + "s");
+  }
+  fx.classList.remove("go"); void fx.offsetWidth; fx.classList.add("go");
+}
 
 /* ポンの前後のコマで いちばん多かった手（？と みえない は ぬく） */
 function judgeHand(t0, from, to){
@@ -671,82 +1157,235 @@ const waitBeat = (id, ms) => new Promise((res, rej) => {
   setTimeout(() => { if (beatWait === res) { beatWait = null; rej(id === roundId ? "timeout" : "abort"); } }, ms);
 });
 
+/* ================= あっち むいて ホイ ================= */
+let hoiNow = null, dirPick = null, dirOpen = false, seenD = ""; const dirTray = $("dirTray");
+dirTray.innerHTML = DIRS.map(d => `<button type="button" data-d="${d}">${arrowSvg(d)}${d}</button>`).join("");
+function hoiMode(m){ hoiNow = m; dirOpen = false; seenD = ""; dirPick = null; markDir(null); if (m) document.body.dataset.hoi = m; else delete document.body.dataset.hoi; if (m) seeDir(null); }
+function markDir(d){ dirTray.classList.toggle("off", !dirOpen && !d); dirTray.classList.toggle("picked", !!d); dirTray.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.d === d)); }
+function pickDir(d){ if (!dirOpen || !playing) return; dirPick = d; markDir(d); sfx("pick"); }
+dirTray.querySelectorAll("button").forEach(b => {
+  b.addEventListener("pointerdown", e => { e.preventDefault(); pickDir(b.dataset.d); });
+  b.addEventListener("click", e => { if (e.detail === 0) pickDir(b.dataset.d); });
+});
+function seeDir(l){   // カメラの まど：いま どっちに みえているか
+  const k = l || "なし"; if (k === seenD) return; seenD = k;
+  $("seenDir").textContent = l && l !== "しょうめん" ? { "みぎ": "→ ", "ひだり": "← ", "うえ": "↑ ", "した": "↓ " }[l] + l : hoiNow === "atk" ? "ゆびを 1ぽん だしてね" : l ? "いいよ！ まえを みてて" : "かおを みせてね";
+  $("stage").classList.toggle("see", !!l);
+}
+/* ホイの あと、さいしょに うごいて とまった むき（とおりみちの むきは かぞえない）。うごかなければ まえからの むき。
+   "front"＝しょうめんの まま、null＝みえない */
+function judgeDir(log, t0, to){
+  const seen = log.filter(f => f.label && f.t >= t0 - 400 && f.t <= t0 + to); if (seen.length < 2) return null;
+  const cnt = {}; let ready = null;
+  for (const f of seen) if (f.t < t0) { cnt[f.label] = (cnt[f.label] || 0) + 1; if (!ready || cnt[f.label] > cnt[ready]) ready = f.label; }
+  let cur = null, from = 0, n = 0;
+  for (const f of seen) {
+    if (f.t < t0) continue;
+    if (f.label !== cur) { cur = f.label; from = f.t; n = 0; } n++;
+    if (cur !== ready && cur !== "しょうめん" && n >= 2 && f.t - from >= 110) return cur;
+  }
+  return ready && ready !== "しょうめん" && seen[seen.length - 1].t >= t0 ? ready : "front";
+}
+/* かけごえの あいだの かおを「しょうめん」にする。よこを むいていたら まえの ままに する */
+function autoFront(t0, t1){
+  const f = faceLog.filter(x => x.label && x.t >= t0 && x.t <= t1); if (f.length < 3) return;
+  const mid = k => f.map(x => x[k]).sort((a, b) => a - b)[f.length >> 1], y = mid("yaw"), p = mid("pitch");
+  if (Math.abs(y) < 25 && Math.abs(p) < 25) { base.yaw = y; base.pitch = p; }
+}
+const other = (...no) => { const a = DIRS.filter(d => !no.includes(d)); return a[Math.floor(Math.random() * a.length)]; };
+function pickDirCpu(){ const f = new URLSearchParams(location.search).get("dir"); return DIRS.includes(f) ? f : other(); }   // テスト用：?dir=みぎ など
+const look = d => { if (d) robot.dataset.look = d; else delete robot.dataset.look; };
+/* めの うごき [むき, ながさms] の ならび。さいごの むきが ほんとう */
+function tells(dir){
+  const ease = Math.min(1000, dry * 250);
+  if (foe.k === "ponta") return [[dir, 1450]];
+  if (foe.k === "piko") return [[other(dir), 720], [dir, 680 + ease]];
+  const a = other(dir), b = other(dir, a); return [[a, 260], [b, 260], [null, 130], [dir, 560 + ease]];
+}
+const nap = (ms, id) => new Promise((res, rej) => {   // けっかを みる じかん。さわると はやく すすむ
+  const t0 = performance.now(), bd = $("board"), fin = () => { clearTimeout(t); bd.removeEventListener("pointerdown", h); id === roundId ? res() : rej("abort"); };
+  const h = () => { if (performance.now() - t0 > 900) fin(); }, t = setTimeout(fin, ms); bd.addEventListener("pointerdown", h);
+});
+let dry = 0;   // ほしが つかない ばんが つづくと、あいてが つかれて めの うごきが ゆっくりになる
+let taught = { atk: 0, def: 0 };
+/* じゃんけんの あと。ほしが ついたら "me"／"cpu"、はずれたら null */
+async function hoiRound(id, atk){
+  const cam = play === "cam", kind = atk ? "atk" : "def"; let miss = 0;
+  for (;;) {
+    clearRound(); hoiMode(kind); const dir = pickDirCpu();
+    if (atk) { meEl.innerHTML = yubiSvg("うえ"); }
+    else { meEl.innerHTML = kidSvg(null); cpuEl.innerHTML = yubiSvg("うえ", "c-robo"); }
+    const tip = atk ? (cam ? "かおの むく ほうを ゆびで さそう！" : "かおの むく ほうを おしてね！") : (cam ? "ゆびと ちがう ほうを むこう！" : "ゆびと ちがう ほうへ にげよう！");
+    say(atk ? "さす ばん！" : "よける ばん！", tip, "long"); face_("");
+    speak(atk ? "きみが さす ばん！" : "ちがう ほうを むいてね！");
+    await sleep(taught[kind]++ < 2 ? 1900 : 950, id);
+    dirOpen = true; markDir(null);
+    const t0 = performance.now(), tl = tells(dir), total = tl.reduce((a, x) => a + x[1], 0);
+    say("あっち", tip); speak("あっち むいて"); sfx("beat"); kick(atk ? meEl : cpuEl, atk ? "meHand" : "cpuHand", "bob");
+    let half = false, el = 0;
+    for (const [d, ms] of tl) {
+      look(d); let left = ms;
+      if (!half && el + ms >= total / 2) { const k = Math.max(0, total / 2 - el); await sleep(k, id); half = true; say("あっち むいて", tip, "long"); sfx("beat"); left -= k; }
+      await sleep(Math.max(0, left), id); el += ms;
+    }
+    if (cam && !atk) autoFront(t0, t0 + total * .7);
+    const wait = async () => {   // まだ なら まつ（まけに しない）。めは うごきつづける
+      say("どっち？", "やじるしを おしてね"); speak("どっち？"); let i = 0, t = 0;
+      const w = foe.k === "ponta" ? [[dir, 900]] : foe.k === "piko" ? [[other(dir), 400], [dir, 800]] : [...DIRS.filter(d => d !== dir).map(d => [d, 240]), [dir, 480]];
+      while (!dirPick) { if (performance.now() >= t) { look(w[i % w.length][0]); t = performance.now() + w[i % w.length][1]; i++; } await sleep(50, id); }
+      await sleep(150, id);
+    };
+    if (!dirPick && (!cam || miss >= 2)) await wait();
+    let mine = dirPick; const tHoi = performance.now();
+    if (!cam || mine) dirOpen = false;
+    say("ホイ！"); speak("ホイ"); sfx("hoi"); look(null);
+    if (atk) { robot.dataset.turn = dir; robot.querySelector(".mark").innerHTML = markSvg(dir); }
+    else { cpuEl.innerHTML = yubiSvg(dir, "c-robo"); kick(cpuEl, "cpuHand", "reveal"); }
+    if (!mine) {
+      await sleep(1150, id); dirOpen = false; mine = dirPick || judgeDir(atk ? pointLog : faceLog, tHoi, 1100);
+      if (!mine || mine === "front") {
+        miss++; say("もういちど！", atk ? "ゆびを 1ぽん だして さしてね" : mine ? "かおを うごかしてね！" : "かおを みせてね", "long"); speak("もういちど"); await nap(1700, id); continue;
+      }
+    }
+    markDir(mine); meEl.innerHTML = atk ? yubiSvg(mine) : kidSvg(mine); meWrap.classList.add("show"); kick(meEl, "meHand", "reveal");
+    await sleep(520, id);
+    const same = mine === dir;
+    if (atk && same) { dry = 0; score.me++; drawStars("me"); say("あたり！", foe.hit, "win"); face_("lose"); $("youSide").classList.add("hit"); sfx("star"); confetti(); after(500, () => speak(foe.hit, foe)); }
+    else if (atk) { say("おしい！", foe.esc, "draw"); face_("win"); sfx("miss"); after(300, () => speak(foe.esc, foe)); }
+    else if (same) { dry = 0; score.cpu++; drawStars("cpu"); meEl.innerHTML = kidSvg(mine, "x"); say("つかまった！", foe.got, "lose long"); face_("win"); sfx("lose"); after(500, () => speak(foe.got, foe)); }
+    else { say("よけた！", foe.dodge, "draw"); face_("draw"); $("youSide").classList.add("hit"); sfx("safe"); after(300, () => speak(foe.dodge, foe)); }
+    if (!same) dry++;
+    await nap(same ? 2200 : 1600, id);
+    return same ? (atk ? "me" : "cpu") : null;
+  }
+}
+/* さきに 3つ とった：カップと せりふ、つぎの あいて */
+async function endMatch(id, won){
+  clearRound(); const i = FOES.indexOf(foe); nextFoe = null;
+  if (won) {
+    const firstWin = !hoiRec.win[foe.k]; hoiRec.win[foe.k] = (hoiRec.win[foe.k] || 0) + 1;
+    if (hoiRec.open < Math.min(3, i + 2)) hoiRec.open = i + 2;
+    saveHoi(); nextFoe = FOES[i + 1] || null;
+    meEl.innerHTML = cupSvg; say(i === 2 ? "チャンピオン！" : foe.name + "に かった！", i === 2 && firstWin ? "3にん ぜんいんに かったよ！" : nextFoe && firstWin ? "つぎの あいて「" + nextFoe.name + "」が きたよ！" : foe.lose, "win long");
+    face_("lose"); $("youSide").classList.add("hit"); sfx("fan"); confetti(); cpuEl.innerHTML = handSvg("パー", "c-robo"); after(1100, () => { face_("win"); speak(foe.lose, foe); });
+  } else {
+    meEl.innerHTML = kidSvg(null); cpuEl.innerHTML = cupSvg; say(foe.name + "の かち", foe.win, "lose long"); face_("win"); sfx("lose"); after(700, () => speak(foe.win, foe));
+  }
+  meWrap.classList.add("show"); kick(won ? meEl : cpuEl, won ? "meHand" : "cpuHand", "reveal");
+  await sleep(1700, id);
+}
+
 async function playGame(){
-  if (playing || !running) return;
-  playing = true; const id = ++roundId;
-  $("goBtn").disabled = true; $("modeCall").disabled = $("modeSelf").disabled = true;
-  cpuIdle();
+  if (playing || !(running || play === "tap")) return;
+  playing = true; const id = ++roundId; let done = false;
+  setPhase("play"); clearRound(); audioOn();
   let micOn = false;
-  if (mode === "self") {
+  if (mode === "self" && play === "cam") {
     // ボタンを おした そのばで マイクを つかえるように する（iPad の きまり）
     micOn = await voice.start();
+    if (id !== roundId) { if (!playing) voice.stop(); return; }
     $("micBox").style.display = micOn ? "" : "none";
   }
-  let fails = 0, first = true;
+  let fails = 0, first = true, quick = false; const T = match ? foe.tempo : 1;
+  score.me = score.cpu = dry = 0; drawStars(); nextFoe = null;
   try {
+    if (match) { say(foe.name + "と しょうぶ！", foe.hi, "long"); face_("win"); speak(foe.hi, foe); await nap(1900, id); face_(""); }
     outer: for (;;) {
       const cpu = pickComputer();                   // コンピューターは まいかい さきに きめておく（ポンまで ひみつ）
-      let tPon, from, to;
-      if (mode === "call") {
-        // かけごえ：よーい 0.7秒 → さいしょはグー 2.2秒 → じゃんけん 2.0秒 → ポン（ぜんぶで 約5秒）
+      let tPon, from, to, mine = null;
+      if (play === "tap") {
         if (first) {
-          say("", "よーい…", ""); await sleep(700, id);
-          say("じゃんけん", "さいしょは グー", ""); speak("さいしょは グー"); cpuBob(); await sleep(2200, id);
-          say("じゃんけん", "じゃんけん", ""); speak("じゃんけん"); cpuBob(); await sleep(1000, id); cpuBob(); await sleep(1000, id);
+          if (!quick) { say("さいしょは グー", "", "long"); speak("さいしょは グー"); cpuBob(); await sleep(1400 * T, id); }
+          trayOpen(true);
+          say("じゃん"); speak("じゃんけん"); cpuBob(); await sleep(650 * T, id); say("じゃん けん"); cpuBob(); await sleep(750 * T, id);
         } else {
-          say("じゃんけん", "あいこで", ""); speak("あいこで"); cpuBob(); await sleep(1500, id);
+          trayOpen(true); say("あいこで"); speak("あいこで"); cpuBob(); await sleep(1100, id);
         }
-        say("じゃんけん", first ? "ポン！" : "しょ！", ""); speak(first ? "ポン" : "しょ");
-        tPon = performance.now(); from = -150; to = 550;
+        if (!tapPick) {                              // まだ なら まつ（まけに しない）
+          say("どれに する？", "", "long"); speak("どれに する？");
+          kick(cpuEl, "cpuHand", "idle"); kick(meEl, "meHand", "idle");
+          while (!tapPick) await sleep(50, id);
+          await sleep(150, id);
+        }
+        mine = tapPick; tapOpen = false;
+        say(first ? "ポン！" : "しょ！"); speak(first ? "ポン" : "しょ"); sfx("pon");
+        cpuReveal(cpu); meReveal(mine); await sleep(750, id);
       } else {
-        // じぶんで はじめる：こえで ポン。「じゃん・けん・ぽん」の 音の山を かぞえて、3つめを ポンにする
-        if (!micOn) {
-          say("", "マイクが つかえないよ", "マイクを ゆるすか、かけごえモードで あそんでね"); await sleep(3500, id); break;
-        }
-        say("", first ? "こえで はじめてね！" : "もういちど いってね！",
-            first ? "「さいしょは グー じゃんけん ぽん」か「じゃんけん ぽん」と いってね" : "「あいこで しょ」と いってね");
-        voice.onPeak = (k) => { if (k <= 2 && beatWait) cpuBob(); };
-        voice.arm(first ? "pon3" : "aiko");
-        try {
-          try { tPon = (await waitBeat(id, 25000)).t; }
-          catch (e) {
-            if (e === "abort") throw e;
-            say("", "？", "こえを まっているよ。もういちど ボタンを おしてね"); await sleep(2500, id); break outer;
+        if (mode === "call") {
+          // かけごえ：よーい 0.7秒 → さいしょはグー 2.2秒 → じゃんけん 2.0秒 → ポン（ぜんぶで 約5秒）
+          if (first) {
+            if (!quick) { say("よーい…"); await sleep(700, id);
+            say("さいしょは グー", "", "long"); speak("さいしょは グー"); cpuBob(); await sleep(2200 * T, id); }
+            say("じゃん"); speak("じゃんけん"); cpuBob(); await sleep(1000, id); say("じゃん けん"); cpuBob(); await sleep(1000, id);
+          } else {
+            say("あいこで"); speak("あいこで"); cpuBob(); await sleep(1500, id);
           }
-        } finally { voice.disarm(); }
-        from = -100; to = 550;
-        say("じゃんけん", first ? "ポン！" : "しょ！", "");
-      }
-      cpuReveal(cpu);                                // ポンで コンピューターの手が ひらく
-      await sleep(to + 50, id);
-      const mine = judgeHand(tPon, from, to);
-      if (!mine) {
-        if (++fails >= 3) { say("", "？", "てを おおきく カメラに みせてね"); speak("てが みえないよ"); await sleep(2500, id); break; }
-        say("", "？", "てが みえなかったよ。もういちど！"); speak("てが みえなかったよ。もういちど"); await sleep(1800, id);
-        cpuIdle(); first = true; continue;
+          say(first ? "ポン！" : "しょ！"); speak(first ? "ポン" : "しょ"); sfx("pon");
+          tPon = performance.now(); from = -150; to = 550;
+        } else {
+          // じぶんで はじめる：こえで ポン。「じゃん・けん・ぽん」の 音の山を かぞえて、3つめを ポンにする
+          if (!micOn) {
+            say("マイクが つかえないよ", "おうちの ひとに きいてね", "long"); await sleep(3500, id); break;
+          }
+          say(first ? "こえで はじめてね" : "もういちど いってね",
+              first ? "「じゃん けん ぽん！」と いってね" : "「あいこで しょ！」と いってね", "long");
+          voice.onPeak = (k) => { if (k <= 2 && beatWait) cpuBob(); };
+          voice.arm(first ? "pon3" : "aiko");
+          try {
+            try { tPon = (await waitBeat(id, 25000)).t; }
+            catch (e) {
+              if (e === "abort") throw e;
+              say("まっているよ", "もういちど ボタンを おしてね", "long"); await sleep(2500, id); break outer;
+            }
+          } finally { voice.disarm(); }
+          from = -100; to = 550;
+          say(first ? "ポン！" : "しょ！"); sfx("pon");
+        }
+        cpuReveal(cpu);                                // ポンで コンピューターの手が ひらく
+        await sleep(to + 50, id);
+        mine = judgeHand(tPon, from, to);
+        if (!mine) {
+          if (++fails >= 3) {                          // 3かい みえなかったら ボタンで つづける
+            voice.stop(); clearRound(); setPlay("tap"); say("ボタンで やろう！", "したの えを おしてね", "long"); speak("ボタンで やろう"); await sleep(2000, id); first = true; continue;
+          }
+          say("もういちど！", "てを おおきく みせてね", "long"); speak("てが みえなかったよ。もういちど"); await sleep(1800, id);
+          clearRound(); first = true; continue;
+        }
+        meReveal(mine); await sleep(350, id);
       }
       fails = 0;
-      const vs = "あなた " + EMO[mine] + " " + mine + "　／　コンピューター " + EMO[cpu] + " " + cpu;
       if (mine === cpu) {
-        say(vs, "あいこ！", "もういちど！", "draw"); speak("あいこ"); await sleep(1800, id);
-        first = false; cpuIdle(); continue;
+        say("あいこ！", "もういちど！", "draw"); face_("draw"); sfx("draw"); after(380, () => speak("あいこ")); await sleep(1800, id);
+        clearRound(); first = false; continue;
       }
-      if (BEATS[mine] === cpu) {
-        streak++; if (streak > best) { best = streak; try { localStorage.setItem("jankenBest", best); } catch (e) {} }
-        say(vs, "かち！", "やったね！ " + streak + "れんしょう！", "win"); speak("あなたの かち！");
+      const won = BEATS[mine] === cpu, what = HOW[won ? mine : cpu];
+      if (match) {                                     // しょうぶ：じゃんけん → ホイ。さきに 3つ
+        say(won ? "かち！" : foe.name + "の かち", what, won ? "win" : "lose long"); (won ? meWrap : cpuWrap).classList.add("won"); (won ? cpuWrap : meWrap).classList.add("lost"); face_(won ? "draw" : "win"); sfx(won ? "safe" : "miss");
+        await sleep(1150, id);
+        await hoiRound(id, won);
+        if (score.me >= 3 || score.cpu >= 3) { await endMatch(id, score.me >= 3); done = true; break; }
+        if (mode === "self") { try { speechSynthesis.cancel(); } catch (e) {} }   // つぎは マイクで きくので こえを のこさない
+        clearRound(); first = quick = true; continue;
+      }
+      const r = rec[play];
+      if (won) {
+        r.streak++; const fresh = r.streak > r.best;
+        if (fresh) { r.best = r.streak; try { localStorage.setItem(KEY[play], r.best); } catch (e) {} }
+        say("かち！", r.streak > 1 ? r.streak + "れんしょう！" + (fresh ? " しんきろく！" : "") : what, "win");
+        meWrap.classList.add("won"); cpuWrap.classList.add("lost"); $("youSide").classList.add("hit"); face_("lose"); sfx("win"); confetti(); $("scoreBox").classList.add("up");
+        after(950, () => speak("きみの かち！"));
       } else {
-        const was = streak; streak = 0;
-        say(vs, "まけ…", was ? "ざんねん！ また がんばろう" : "つぎは かてるよ！", "lose"); speak("あなたの まけ");
+        r.streak = 0;
+        say("ポンたの かち", what, "lose long"); cpuWrap.classList.add("won"); meWrap.classList.add("lost"); face_("win"); sfx("lose");
+        after(520, () => speak("ポンたの かち。もういっかい やろう"));
       }
-      updateScore(); await sleep(3200, id); break;
+      updateScore(); await sleep(1500, id); done = true; break;
     }
-    say("", "", "");
   } catch (e) { if (e !== "abort") console.error(e); }
-  if (id === roundId) { playing = false; cpuIdle(); $("goBtn").textContent = "もういちど！"; $("goBtn").disabled = !running; $("modeCall").disabled = $("modeSelf").disabled = false; }
+  if (id === roundId) { playing = false; if (!done) clearRound(); goLabel(done ? (nextFoe ? "つぎは " + nextFoe.name + "！" : "もういっかい！") : ""); goAt = performance.now(); setPhase(done ? "result" : "ready"); }
 }
 function abortGame(){
-  roundId++; playing = false; beatWait = null; voice.disarm(); say("", "", ""); cpuIdle();
-  $("goBtn").disabled = true; $("modeCall").disabled = $("modeSelf").disabled = false;
+  roundId++; playing = false; beatWait = null; voice.disarm(); clearRound(); setPhase("ready");
   try { speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
 }
 function setMode(m){ mode = m; if (m === "call") voice.stop(); $("modeCall").classList.toggle("on", m === "call"); $("modeSelf").classList.toggle("on", m === "self"); }
@@ -754,14 +1393,30 @@ $("modeCall").addEventListener("click", () => setMode("call"));
 $("modeSelf").addEventListener("click", () => setMode("self"));
 const corners = ["br", "bl", "tl", "tr"];
 $("cornerBtn").addEventListener("click", () => {
-  const b = $("board"); b.dataset.corner = corners[(corners.indexOf(b.dataset.corner) + 1) % 4];
+  const b = $("board"); b.dataset.corner = corners[(corners.indexOf(b.dataset.corner) + 1) % 4]; b.classList.toggle("swap");
 });
-$("goBtn").addEventListener("click", playGame);
-$("resetBtn").addEventListener("click", () => { streak = 0; best = 0; try { localStorage.removeItem("jankenBest"); } catch (e) {} updateScore(); });
+let goAt = 0;   // けっかの すぐあとの れんだで つぎが はじまらないように
+$("goBtn").addEventListener("click", () => { if (performance.now() - goAt < 700) return; if (nextFoe) setFoe(nextFoe, true); playGame(); });
+setFoe(FOES[0], true); setPlay("tap"); clearRound(); drawStars(); setSeen("なし"); resetStartBtn();
+$("resetBtn").addEventListener("click", () => { $("resetAsk").hidden = false; });
+$("resetNo").addEventListener("click", () => { $("resetAsk").hidden = true; });
+$("resetYes").addEventListener("click", () => {
+  for (const k in KEY) { rec[k].streak = rec[k].best = 0; try { localStorage.removeItem(KEY[k]); } catch (e) {} }
+  hoiRec.open = 1; hoiRec.win = {}; nextFoe = null; try { localStorage.removeItem(HKEY); } catch (e) {}
+  if (document.body.dataset.phase !== "play") goLabel();
+  updateScore(); $("resetAsk").hidden = true; $("resetBtn").textContent = "けしたよ"; setTimeout(() => $("resetBtn").textContent = "きろくを けす", 1500);
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (playing) { abortGame(); score.me = score.cpu = 0; drawStars(); goLabel(); }
+    try { speechSynthesis.cancel(); } catch (e) {}
+    if (audio.ctx) audio.ctx.suspend().catch(() => {});
+  } else if (audio.ctx) audio.ctx.resume().catch(() => {});
+});
 window.__janken.voice = voice;
-window.__janken.game = { get streak(){ return streak; }, get best(){ return best; }, setMode };
+window.__janken.game = { get streak(){ return rec[play].streak; }, get best(){ return rec[play].best; }, get play(){ return play; }, get foe(){ return foe.k; }, get hoi(){ return hoiNow; }, score, base, setMode };
 
-window.addEventListener("pagehide", stopCamera);
+window.addEventListener("pagehide", showTitle);
 </script>
 <script data-goatcounter="https://sirorindo.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>

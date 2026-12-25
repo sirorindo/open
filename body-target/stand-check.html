@@ -21,23 +21,43 @@
   button{font:inherit;font-weight:bold;font-size:clamp(20px,3.4vw,34px);color:#fff;border:0;border-radius:999px;padding:.55em 1.6em;
     background:linear-gradient(#ff7aa2,#ff4f81);box-shadow:0 6px 0 #b8325a,0 10px 20px rgba(0,0,0,.4);cursor:pointer}
   button:active{transform:translateY(4px);box-shadow:0 2px 0 #b8325a}
+  #toDuo{position:fixed;left:50%;bottom:calc(5% + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;text-decoration:none;animation:none;white-space:nowrap;font-size:clamp(22px,5vmin,40px)} #toDuo[hidden]{display:none}
 </style>
+<link rel="stylesheet" href="ui.css">
 </head>
-<body>
+<body style="--ink:#2b2350;--c1:#ffe23d;--c2:#fff;--bg:#9deabd">
 <div id="stage"><canvas id="c" width="1280" height="720"></canvas></div>
 <video id="video" playsinline muted></video>
-<div class="panel" id="pTitle">
-  <h1>たちいち チェック（2人用）</h1>
-  <p>2人で いっしょに あそぶ ための じゅんびの がめん。<br>ふたりが ならんで りょうてを ひろげて たってね。<br>みどりの わく が 2つ そろえば OK！</p>
-  <button id="bStart">はじめる</button>
-  <small>カメラの えいぞうは この たんまつの なかだけで つかって、どこにも おくらないよ。さいしょの「はじめる」だけは タップで おしてね。そのあとは、DualShock 4 などの ボタンで まちじかんを とばして スタート できるよ。</small>
-  <small id="err" style="color:#ffb3b3"></small>
+<div class="panel title" id="pTitle">
+  <a class="uiBack" href="../trash/">← しさくばこ</a>
+  <div class="tIn">
+    <h1 class="logo" style="--k:1" aria-label="たちいち チェック"><i>ふたりの たちいち</i><b class="mid"><span>チ</span><span>ェ</span><span>ッ</span><span>ク</span></b></h1>
+    <div class="hole"></div>
+    <div class="menu">
+      <div class="note" style="font-size:17px">ふたり ならんで りょうてを ひろげてね。みどりの わくが 2つ そろったら OK！</div>
+      <button class="go" id="bStart">▶ はじめる</button>
+      <div class="err" id="err" role="alert"></div>
+      <div class="cards"><a class="card solo" href="./index.html"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="#fff"/><circle cx="30" cy="30" r="21" fill="#ff3f56"/><circle cx="30" cy="30" r="13" fill="#fff"/><circle cx="30" cy="30" r="6" fill="#ff3f56"/></svg><span>ひとりで<br>パンチ</span></a><a class="card duo" href="./duo.html"><svg viewBox="0 0 60 60" aria-hidden="true"><g stroke="#2b2350" stroke-width="3"><path d="M4 56q0-20 14-20t14 20Z" fill="#fff"/><circle cx="18" cy="24" r="12" fill="#ffd9b8"/><path d="M6 23a12 12 0 0 1 24 0Z" fill="#4a2f22"/><path d="M30 56q0-16 13-16t13 16Z" fill="#ffe45c"/><circle cx="43" cy="31" r="10" fill="#ffd9b8"/><path d="M33 30a10 10 0 0 1 20 0Z" fill="#6b4128"/></g></svg><span>ふたりで<br>パンチ</span></a></div>
+      <div class="note turn">よこむきに すると おおきく あそべるよ</div>
+      <div class="note">カメラを つかうよ。えいぞうは この きかいの なかだけで つかって、どこにも おくらないよ。</div>
+    </div>
+  </div>
 </div>
-<div class="panel" id="pLoad" hidden><p>じゅんび中…（すこし まってね）</p></div>
+<div class="panel load" id="pLoad" hidden>
+  <div class="steps" aria-hidden="true">
+    <div><svg viewBox="0 0 200 130"><rect x="12" y="38" width="46" height="60" rx="8" fill="#2b2350"/><rect x="18" y="45" width="34" height="42" rx="3" fill="#8fdcff"/><path d="M72 105h62" stroke="#ff4a62" stroke-width="8" stroke-dasharray="4 14" stroke-linecap="round"/><path d="m132 92 18 13-18 13" fill="none" stroke="#ff4a62" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><g stroke="#2b2350" stroke-width="5"><path d="M150 74h30l5 42h-40Z" fill="#fff"/><circle cx="165" cy="48" r="25" fill="#ffd9b8"/><path d="M140 46a25 25 0 0 1 50 0Z" fill="#4a2f22"/></g></svg>2メートル はなれる</div>
+    <div><svg viewBox="0 0 200 130"><g stroke="#2b2350" stroke-width="5"><path d="M28 78h144" stroke-width="26" stroke-linecap="round"/><path d="M28 78h144" stroke="#fff" stroke-width="16" stroke-linecap="round"/><path d="M80 66h40l6 52H74Z" fill="#fff"/><circle cx="100" cy="42" r="27" fill="#ffd9b8"/><path d="M73 40a27 27 0 0 1 54 0Z" fill="#4a2f22"/><circle cx="24" cy="78" r="17" fill="#36b9ff"/><circle cx="176" cy="78" r="17" fill="#ff62b8"/></g><path d="M88 52q12 12 24 0" fill="none" stroke="#2b2350" stroke-width="5" stroke-linecap="round"/></svg>ならんで ひろげる</div>
+    <div><svg viewBox="0 0 200 130"><path d="M52 60 178 8M48 78l142 44M52 68l140-2" stroke="#ffe23d" stroke-width="10"/><circle cx="130" cy="65" r="46" fill="#ff3f56"/><circle cx="130" cy="65" r="32" fill="#fff"/><circle cx="130" cy="65" r="18" fill="#ff3f56"/><g stroke="#2b2350" stroke-width="5"><path d="M4 72 62 68" stroke-width="28" stroke-linecap="round"/><path d="M4 72 62 68" stroke="#fff" stroke-width="18" stroke-linecap="round"/><circle cx="86" cy="66" r="29" fill="#36b9ff"/><ellipse cx="80" cy="84" rx="15" ry="10" fill="#36b9ff"/></g></svg>まとに タッチ</div>
+  </div>
+  <p id="loadMsg">じゅんび中…</p><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+</div>
+<a id="toDuo" class="go" href="./duo.html" hidden>▶ ふたりで パンチ</a>
 
 <script type="module">
 import { FilesetResolver, PoseLandmarker } from "./lib/vision_bundle.mjs";
+import { ui, out, vol, later, clearLater, setupQuit, setPlaying, titleScene } from "./ui.js";
 const Q = new URLSearchParams(location.search);
+const DEBUG = Q.has("debug");
 const FAKE = Q.has("fake");                  // テスト用：window.__fake2 = [{ls,rs,lw,rw,nose}, ...]
 const $ = id => document.getElementById(id);
 const cv = $("c"), ctx = cv.getContext("2d"), video = $("video");
@@ -48,7 +68,7 @@ const R_MIN = 0.07, R_MAX = 0.22, GAP_MIN = 2.0, EDGE = 0.03, HOLD_SEC = 2.0;
 
 let ac = null;
 function unlockAudio(){ try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); if(ac.state!=="running") ac.resume(); }catch(e){} }
-function beep(f,d=.12,type="triangle",v=.25){ if(!ac||ac.state!=="running")return; const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(); o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02); }
+function beep(f,d=.12,type="triangle",v=.25){ if(!ac||ac.state!=="running")return; const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(); o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol(v),t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(out(ac));o.start(t);o.stop(t+d+.02); }
 
 let landmarker = null;
 async function loadModel(){
@@ -139,7 +159,7 @@ function update(dt){
   const btn = gamepadPressed(), edge = btn && !prevBtn; prevBtn = btn;
   if(state === "check"){
     if(ev.allOK){ okT += dt; } else okT = 0;    // 崩れたら数え直し
-    if(ev.allOK && (okT >= HOLD_SEC || edge)){ state = "go"; goT = 0; badT = 0; beep(880,.3); setTimeout(()=>beep(1175,.3),150); }
+    if(ev.allOK && (okT >= HOLD_SEC || edge)){ state = "go"; goT = 0; badT = 0; [659,784,1047].forEach((f,i) => later(() => beep(f,.3), i*120)); }
   } else if(state === "go"){
     goT += dt;
     badT = ev.allOK ? 0 : badT + dt;
@@ -149,6 +169,7 @@ function update(dt){
 
 // ---- 描画
 function draw(){
+  if(state === "title" || state === "loading") return;
   ctx.clearRect(0,0,W,H);
   if(!FAKE && video.readyState >= 2){
     ctx.save(); ctx.translate(W,0); ctx.scale(-1,1); ctx.drawImage(video,0,0,W,H); ctx.restore();
@@ -158,15 +179,15 @@ function draw(){
   ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.setLineDash([16,14]); ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(W/2,0); ctx.lineTo(W/2,H); ctx.stroke(); ctx.setLineDash([]);
   ctx.font = `bold ${H*.04}px sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = "rgba(255,255,255,.55)";
-  ctx.fillText("ひだりの じんち", W*.25, H*.06); ctx.fillText("みぎの じんち", W*.75, H*.06);
+  ctx.fillText("ひだりの じんち", W*.25, H*.16); ctx.fillText("みぎの じんち", W*.75, H*.16);
 
   if(state === "check" || state === "go"){
     const list2Count = players.length;
     ev.per.forEach((pp,i) => {
       const p = players[i]; if(!p) return; const ok = pp.msgs.length === 0;
-      const b = p.box, col = ok ? "#33e07a" : "#ff4b4b";
+      const b = p.box, col = ok ? "#33e07a" : "#ffb02e";
       ctx.strokeStyle = col; ctx.lineWidth = 8; ctx.strokeRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);
-      ctx.fillStyle = ok ? "rgba(51,224,122,.12)" : "rgba(255,75,75,.12)"; ctx.fillRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);
+      ctx.fillStyle = ok ? "rgba(51,224,122,.12)" : "rgba(255,176,46,.12)"; ctx.fillRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);
       for(const q of [p.lw,p.rw]){ if(!q) continue; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(q.x,q.y,H*.025,0,7); ctx.fill(); }
       // 文字（枠のなかの 下のほうに）
       const lines = ok ? ["OK！"] : pp.msgs.slice(0,3);
@@ -174,21 +195,20 @@ function draw(){
       const cx = list2Count === 2 ? (i === 0 ? W*.25 : W*.75) : Math.max(W*.12, Math.min(W*.88, (b.x0+b.x1)/2)), y0 = Math.min(H*.84, Math.max(H*.2, b.y1 - lines.length*H*.06));
       lines.forEach((t,k) => {
         ctx.lineWidth = 8; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.strokeText(t, cx, y0 + k*H*.06);
-        ctx.fillStyle = ok ? "#7dffb0" : "#ffdada"; ctx.fillText(t, cx, y0 + k*H*.06);
+        ctx.fillStyle = ok ? "#7dffb0" : "#fff1c9"; ctx.fillText(t, cx, y0 + k*H*.06);
       });
       ctx.textBaseline = "alphabetic";
     });
     // まんなかの メッセージ
-    ctx.textAlign = "center"; ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 12; ctx.fillStyle = "#fff";
+    ctx.textAlign = "center"; ctx.lineJoin = "round"; ctx.strokeStyle = "#2b2350"; ctx.fillStyle = "#fff"; const big = t => { ctx.lineWidth = H*.03; ctx.strokeText(t, W/2, H*.5); ctx.fillText(t, W/2, H*.5); };
     if(state === "check"){
       ctx.font = `bold ${H*.075}px sans-serif`;
-      if(ev.global) ctx.fillText(ev.global, W/2, H*.5);
-      else if(ev.allOK){ ctx.fillStyle = "#7dffb0"; ctx.fillText(`そのまま… ${Math.max(0, HOLD_SEC-okT).toFixed(1)}`, W/2, H*.5); }
+      if(ev.global) big(ev.global);
+      else if(ev.allOK){ ctx.fillStyle = "#7dffb0"; big(`そのまま… ${Math.max(0, HOLD_SEC-okT).toFixed(1)}`); }
     } else {
-      ctx.font = `bold ${H*.2}px sans-serif`; ctx.fillStyle = "#ffe066"; ctx.fillText("スタート！", W/2, H*.5);
-      ctx.font = `bold ${H*.04}px sans-serif`; ctx.fillStyle = "#fff"; ctx.fillText("（ここから 2人の ゲームが はじまる よていです）", W/2, H*.6);
+      ctx.font = `900 ${H*.15}px sans-serif`; ctx.fillStyle = "#ffe23d"; big("ばっちり！");
     }
-    ctx.shadowBlur = 0;
+    if(!DEBUG) return;
     // 数字（スペースをたしかめる用）
     ctx.font = `${H*.03}px monospace`; ctx.textAlign = "left"; ctx.fillStyle = "rgba(255,255,255,.85)";
     const lines = players.slice(0,3).map((p,i) => `${i+1}人目 かたはば ${(p.S/W*100).toFixed(0)}%（OKは ${Math.round(R_MIN*100)}〜${Math.round(R_MAX*100)}%）`);
@@ -199,7 +219,7 @@ function draw(){
 
 function loop(ts){
   const dt = Math.min(.1, (ts - lastNow)/1000 || 0); lastNow = ts;
-  if(state !== "title" && state !== "loading"){ try{ readPlayers(ts); }catch(e){ console.warn(e); } update(dt); }
+  if(state !== "title" && state !== "loading"){ try{ readPlayers(ts); }catch(e){ console.warn(e); } setPlaying(true); if(!ui.paused) update(dt); $("toDuo").hidden = state !== "go"; } else setPlaying(false);
   draw(); requestAnimationFrame(loop);
 }
 
@@ -219,10 +239,13 @@ async function begin(){
     console.error(e);
     if(video.srcObject){ video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
     state = "title"; $("pLoad").hidden = true; $("pTitle").hidden = false;
-    $("err").textContent = (e && e.name === "NotAllowedError") ? "カメラが つかえないよ。せっていで ゆるして、もういちど おしてね。" : `うまく はじまらなかったよ（${e && e.message ? e.message : e}）`;
+    $("err").innerHTML = (e && /NotAllowed|NotFound|NotReadable/.test(e.name) ? "カメラが つかえなかったよ。おうちの ひとに「せってい」で カメラを ゆるして もらってね。" : "うまく はじまらなかったよ。もういちど おしてみてね。") + ERR_MORE;
   }
 }
+const ERR_MORE = '<br><a href="./magic.html">まほうの「ゆびで あそぶ」は カメラなしで あそべるよ ›</a>';
 $("bStart").addEventListener("click", begin);
+setupQuit(() => { if(video.srcObject){ video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; } if(landmarker){ try{ landmarker.close(); }catch(e){} landmarker = null; } lastVid = -1; players = []; $("toDuo").hidden = true; state = "title"; $("pTitle").hidden = false; });
+titleScene("check", $("pTitle"));
 window.__check = { get state(){return state}, get ev(){return ev}, get okT(){return okT} };
 requestAnimationFrame(loop);
 </script>

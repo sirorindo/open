@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
-<title>からだでパンチ 2人用（試作）</title>
+<title>ふたりで パンチ！</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#10131c;overflow:hidden;touch-action:manipulation}
@@ -28,34 +28,57 @@
   #hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:10px 18px;pointer-events:none;
     font-weight:bold;font-size:clamp(20px,4vw,40px);text-shadow:0 2px 6px rgba(0,0,0,.7);z-index:4}
   #hud[hidden]{display:none}
+  @media (max-width:600px) and (orientation:portrait){#hud{padding:calc(66px + env(safe-area-inset-top)) 12px 0 !important}}   /* スマホ縦：点が 右上の おとボタンに かさならないよう、ボタンの 下の段に 出す */
   #hL{color:#7fe3ff} #hR{color:#ff9bdc} #hC{color:#ffe066;text-align:center}
+  .go.vsgo{font-size:clamp(22px,4.6vmin,36px);background:linear-gradient(#ffcf3d,#ff9a1f)}
+  #rVs[hidden]{display:none}
 </style>
+<link rel="stylesheet" href="ui.css">
 </head>
-<body>
+<body style="--ink:#2b2350;--c1:#ffe23d;--c2:#fff;--bg:#a9dcfb">
 <div id="stage"><canvas id="c" width="1280" height="720"></canvas></div>
 <video id="video" playsinline muted></video>
 <div id="hud" hidden><span id="hL"></span><span id="hC"></span><span id="hR"></span></div>
 
-<div class="panel" id="pTitle">
-  <h1>からだで パンチ 2人用</h1>
-  <p>2〜2.5メートルくらい はなれて、ふたり ならんで たってね。<br>テレビに うつして あそぶよ。</p>
-  <button class="mode" data-kind="coop">ふたりで きょうりょく<small>ふたりの てんすうを あわせる。まんなかの おおきい まとは ふたり いっしょに さわろう！</small></button>
-  <button class="mode m1" data-kind="vs">たいせん<small>じぶんの がわの まとを とって てんすうで しょうぶ</small></button>
-  <small>カメラの えいぞうは この たんまつの なかだけで つかって、どこにも おくらないよ。</small>
-  <small id="err" style="color:#ffb3b3"></small>
+<div class="panel title" id="pTitle">
+  <a class="uiBack" href="../trash/">← しさくばこ</a>
+  <div class="tIn">
+    <h1 class="logo" aria-label="ふたりで パンチ！"><i>ふたりで</i><b><span>パ</span><span>ン</span><span>チ</span><span>！</span></b></h1>
+    <div class="hole"></div>
+    <div class="menu">
+      <button class="go" data-kind="coop">▶ きょうりょく</button>
+      <button class="go alt vsgo" data-kind="vs">▶ たいせん</button>
+      <div class="err" id="err" role="alert"></div>
+      <div class="cards"><a class="card solo" href="./index.html"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="#fff"/><circle cx="30" cy="30" r="21" fill="#ff3f56"/><circle cx="30" cy="30" r="13" fill="#fff"/><circle cx="30" cy="30" r="6" fill="#ff3f56"/></svg><span>ひとりで<br>パンチ</span></a><a class="card magic" href="./magic.html"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 54 34 26" stroke="#2b2350" stroke-width="10" stroke-linecap="round"/><path d="M8 54 34 26" stroke="#ffcf9a" stroke-width="5" stroke-linecap="round"/><path d="m39 4 5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1Z" fill="#ffe23d" stroke="#2b2350" stroke-width="3" stroke-linejoin="round"/></svg><span>まほう<small>ゆびでも OK</small></span></a></div>
+      <div class="note turn">よこむきに すると おおきく あそべるよ</div>
+      <div class="note">カメラを つかうよ。えいぞうは この きかいの なかだけで つかって、どこにも おくらないよ。</div>
+    </div>
+  </div>
 </div>
-<div class="panel" id="pLoad" hidden><p>じゅんび中…（すこし まってね）</p></div>
-<div class="panel" id="pResult" hidden>
-  <h1 id="rTitle">おしまい！</h1>
-  <p id="rMain"></p>
-  <p id="rSub"></p>
-  <button id="bAgain">もういちど</button>
-  <button class="sub" id="bMode">モードを えらびなおす</button>
+<div class="panel load" id="pLoad" hidden>
+  <div class="steps" aria-hidden="true">
+    <div><svg viewBox="0 0 200 130"><rect x="12" y="38" width="46" height="60" rx="8" fill="#2b2350"/><rect x="18" y="45" width="34" height="42" rx="3" fill="#8fdcff"/><path d="M72 105h62" stroke="#ff4a62" stroke-width="8" stroke-dasharray="4 14" stroke-linecap="round"/><path d="m132 92 18 13-18 13" fill="none" stroke="#ff4a62" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><g stroke="#2b2350" stroke-width="5"><path d="M150 74h30l5 42h-40Z" fill="#fff"/><circle cx="165" cy="48" r="25" fill="#ffd9b8"/><path d="M140 46a25 25 0 0 1 50 0Z" fill="#4a2f22"/></g></svg>2メートル はなれる</div>
+    <div><svg viewBox="0 0 200 130"><g stroke="#2b2350" stroke-width="5"><path d="M28 78h144" stroke-width="26" stroke-linecap="round"/><path d="M28 78h144" stroke="#fff" stroke-width="16" stroke-linecap="round"/><path d="M80 66h40l6 52H74Z" fill="#fff"/><circle cx="100" cy="42" r="27" fill="#ffd9b8"/><path d="M73 40a27 27 0 0 1 54 0Z" fill="#4a2f22"/><circle cx="24" cy="78" r="17" fill="#36b9ff"/><circle cx="176" cy="78" r="17" fill="#ff62b8"/></g><path d="M88 52q12 12 24 0" fill="none" stroke="#2b2350" stroke-width="5" stroke-linecap="round"/></svg>ならんで ひろげる</div>
+    <div><svg viewBox="0 0 200 130"><path d="M52 60 178 8M48 78l142 44M52 68l140-2" stroke="#ffe23d" stroke-width="10"/><circle cx="130" cy="65" r="46" fill="#ff3f56"/><circle cx="130" cy="65" r="32" fill="#fff"/><circle cx="130" cy="65" r="18" fill="#ff3f56"/><g stroke="#2b2350" stroke-width="5"><path d="M4 72 62 68" stroke-width="28" stroke-linecap="round"/><path d="M4 72 62 68" stroke="#fff" stroke-width="18" stroke-linecap="round"/><circle cx="86" cy="66" r="29" fill="#36b9ff"/><ellipse cx="80" cy="84" rx="15" ry="10" fill="#36b9ff"/></g></svg>まとに タッチ</div>
+  </div>
+  <p id="loadMsg">じゅんび中…</p><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+</div>
+<div class="panel result" id="pResult" hidden>
+  <a class="uiBack" href="../trash/">← しさくばこ</a>
+  <div class="rcard">
+    <h1 id="rTitle">おしまい！</h1>
+    <div id="rCoop" style="display:contents"><div class="stars" role="img"></div><div class="big"><span id="rScore">0</span><small>てん</small></div></div>
+    <div id="rVs" class="vs"><div class="l"><span id="mL"></span><span>ひだり</span><div class="big"><span id="sL">0</span></div><span id="nL"></span></div><div class="r"><span id="mR"></span><span>みぎ</span><div class="big"><span id="sR">0</span></div><span id="nR"></span></div></div>
+    <p id="rSub"></p>
+    <div class="rbtn"><button class="go" id="bAgain">もういちど</button><button class="sub" id="bMode">えらびなおす</button></div>
+  </div>
 </div>
 
 <script type="module">
 import { FilesetResolver, PoseLandmarker } from "./lib/vision_bundle.mjs";
+import { ui, out, vol, later, clearLater, setupQuit, setPlaying, titleScene, drawGlove, drawTarget, impact, shout, showResult, stopResult, crownSVG, medalSVG, drawGold, drawWing, flyPath, rushFrame } from "./ui.js";
 const Q = new URLSearchParams(location.search);
+const DEBUG = Q.has("debug");
 const FAKE = Q.has("fake");                  // テスト用：window.__fake2 = [{ls,rs,lw,rw,nose}, ...]
 const $ = id => document.getElementById(id);
 const cv = $("c"), ctx = cv.getContext("2d"), video = $("video");
@@ -64,13 +87,14 @@ let W = 1280, H = 720;
 // 立ち位置の条件（肩はばが画面はばの何割か／2人のあいだ／画面のふち）
 const R_MIN = 0.07, R_MAX = 0.22, GAP_MIN = 2.0, EDGE = 0.03, HOLD_SEC = 2.0;
 const GAME_SEC = 60;
+const STAR = [3000, 8000];        // きょうりょくの [ほし2つ, ほし3つ]（仮の値。こどもの点を見て ここだけ直す）
 const P = { rU:0.12, minW:0.03, life:2.5 };        // まとの大きさ・時間（1人用の「ちびっこ」と同じ：こどもにも あそびやすい）
 const COLORS = [ { glow:"rgba(80,220,255,.95)", ring:"#58d6ff", txt:"#7fe3ff" }, { glow:"rgba(255,120,220,.95)", ring:"#ff7ad9", txt:"#ff9bdc" } ];
 
 // ---------- 音 ----------
 let ac = null;
 function unlockAudio(){ try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); if(ac.state!=="running") ac.resume(); }catch(e){} }
-function beep(f,d=.12,type="triangle",v=.25,slide=0){ if(!ac||ac.state!=="running")return; const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(); o.type=type;o.frequency.setValueAtTime(f,t); if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d); g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02); }
+function beep(f,d=.12,type="triangle",v=.25,slide=0){ if(!ac||ac.state!=="running")return; const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(); o.type=type;o.frequency.setValueAtTime(f,t); if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d); g.gain.setValueAtTime(vol(v),t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(out(ac));o.start(t);o.stop(t+d+.02); }
 
 // ---------- 姿勢 ----------
 let landmarker = null;
@@ -144,8 +168,10 @@ function evaluate(relaxed){
 let state = "title", kind = "coop";
 let ev = evaluate(false), okT = 0, badT = 0, goodT = 0, countdownT = 0;
 let U = [0,0], reach = [0,0];        // 腕のながさ（肩の中心から、手をのばしたきょり）
-let timeLeft = GAME_SEC, score = [0,0], combo = [0,0], maxCombo = 0;
+let timeLeft = GAME_SEC, score = [0,0], combo = [0,0], maxCombo = 0, got = [0,0];
 let targets = [], pops = [], parts = [], spawnT = [0,0], centerT = 6, flashT = 0;
+let goldN = 0, rushOn = false;
+const GOLD_AT = [45, 28], GOLD_PTS = 500, FLY_PTS = 100, RUSH_SEC = 10;     // きんの まとは 左右に 1つずつ 同時に出る（ふたりとも とれる）
 let lastNow = 0, prevBtn = false;
 const gamepadPressed = () => { const gs = navigator.getGamepads ? navigator.getGamepads() : []; for(const g of gs){ if(g && g.buttons.some(b => b.pressed)) return true; } return false; };
 const mult = c => Math.min(8, 1 + Math.floor(c/5));
@@ -153,9 +179,9 @@ const tR = slot => Math.max(W*P.minW, U[slot]*P.rU);
 const markerR = () => Math.max(W*0.02, Math.min(U[0]||W*.2, U[1]||W*.2)*0.09);
 
 // まとを出す：その人の「外がわ」と上下だけ（となりの人の側へは出さない）。体の真上と、いま手のあるところには出さない
-function pickSpot(slot){
+function pickSpot(slot, big=1){
   const p = players[slot]; if(!p) return null;
-  const R = tR(slot), side = slot === 0 ? -1 : 1, u = U[slot];
+  const R = tR(slot)*big, side = slot === 0 ? -1 : 1, u = U[slot];
   const reachMin = u*0.4, reachMax = u*0.96, bodyHalf = p.S*0.6 + R*0.6;
   const mg = W*EDGE + R*1.2, my = H*EDGE + R*1.2;
   const x0 = slot === 0 ? mg : W/2 + R*0.5, x1 = slot === 0 ? W/2 - R*0.5 : W - mg;
@@ -164,7 +190,7 @@ function pickSpot(slot){
     const x = p.c.x + side*r*Math.cos(phi), y = p.c.y + r*Math.sin(phi);
     if(Math.abs(x-p.c.x) < bodyHalf) continue;
     if(x<x0 || x>x1 || y<my || y>H-my) continue;
-    if(targets.some(t => dist(t,{x,y}) < R*3)) continue;
+    if(targets.some(t => dist(t,{x,y}) < Math.max(big > 1 ? 0 : R*3, R + t.r*1.4))) continue;
     if([p.lw,p.rw].some(h => h && dist(h,{x,y}) < u*0.5)) continue;
     return { x, y };
   }
@@ -172,8 +198,19 @@ function pickSpot(slot){
 }
 function spawn(slot, ph){
   const pt = pickSpot(slot); if(!pt) return;
+  if(ph >= 1 && Math.random() < .28 && !targets.some(t => t.type === "fly" && t.slot === slot)){       // はねつき：その人の がわだけを とびまわる
+    const p = players[slot], R = tR(slot), half = p.S*.6 + R*.6, x0 = slot === 0 ? W*EDGE+R*1.2 : W/2+R*1.6, x1 = slot === 0 ? W/2-R*1.6 : W-W*EDGE-R*1.2, my = H*EDGE + R*1.2;
+    const path = flyPath(p.c, pt, q => Math.abs(q.x-p.c.x) >= half && q.x > x0 && q.x < x1 && q.y > my && q.y < H-my && ![p.lw,p.rw].some(h => h && dist(h,q) < R*1.8));
+    if(path){ targets.push({ slot, x:pt.x, y:pt.y, age:0, r:R*1.08, life:P.life*1.5, big:false, type:"fly", path, hit:false }); beep(880,.09,"sine",.12,1.5); return; }
+  }
   targets.push({ slot, x:pt.x, y:pt.y, age:0, r:tR(slot), life:P.life*[1.2,1,0.85][ph], big:false, hit:false });
 }
+function spawnGold(){
+  const a = [0,1].map(i => pickSpot(i, 1.6)); if(!a[0] || !a[1]) return false;
+  a.forEach((p,slot) => targets.push({ slot, x:p.x, y:p.y, age:0, r:tR(slot)*1.6, life:3.6, big:false, type:"gold", hit:false }));
+  [1319,1760,2093].forEach((f,i)=>later(()=>beep(f,.16,"sine",.16),i*70)); return true;
+}
+function startRush(){ rushOn = true; spawnT = [.3,.3]; centerT = Math.min(centerT, 1.5); shout.set("ラッシュ！", "#ff9a3d"); [523,523,784,1047].forEach((f,i)=>later(()=>beep(f,.16,"square",.14),i*110)); }
 // きょうりょく：まんなかの大きい まと（ふたりが同時に さわらないと われない）
 function spawnBig(){
   if(players.length < 2) return false;
@@ -184,26 +221,31 @@ function spawnBig(){
   targets.push({ slot:-1, x, y, age:0, r, life:5, big:true, t0:-9, t1:-9, hit:false });
   return true;
 }
-function burst(x,y,r,cols){ for(let i=0;i<16;i++){ const a = Math.random()*Math.PI*2, v = W*(0.18+Math.random()*0.35); parts.push({ x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-W*0.1,life:.55,age:0,s:r*(0.12+Math.random()*0.12),c:cols[i%cols.length] }); } }
+function burst(x,y,r,cols){ for(let i=0;i<16 && parts.length<140;i++){ const a = Math.random()*Math.PI*2, v = W*(0.18+Math.random()*0.35); parts.push({ x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-W*0.1,life:.55,age:0,s:r*(0.12+Math.random()*0.12),c:cols[i%cols.length] }); } }
 
 function toCheck(){ state = "check"; okT = 0; reach = [0,0]; $("hud").hidden = true; $("pResult").hidden = true; }
 function startGame(){
-  timeLeft = GAME_SEC; score = [0,0]; combo = [0,0]; maxCombo = 0; targets = []; pops = []; parts = []; spawnT = [0.5,1.0]; centerT = 7; flashT = 0; badT = 0;
+  goldN = 0; rushOn = false;
+  timeLeft = GAME_SEC; score = [0,0]; combo = [0,0]; maxCombo = 0; got = [0,0]; impact.clear(); shout.clear(); targets = []; pops = []; parts = []; spawnT = [0.5,1.0]; centerT = 7; flashT = 0; badT = 0;
   state = "play"; $("hud").hidden = false;
 }
 function endGame(){
   state = "result"; $("hud").hidden = true; targets = []; pops = []; parts = [];
-  let title = "おしまい！", main = "", sub = "";
-  if(kind === "coop"){
-    const total = score[0]+score[1], rk = total >= 6000 ? "S" : total >= 4500 ? "A" : total >= 2500 ? "B" : "C";     // 仮のしきい値
+  impact.clear(); shout.clear();
+  const coop = kind === "coop"; $("rCoop").hidden = !coop; $("rCoop").style.display = coop ? "contents" : "none"; $("rVs").hidden = coop; $("pResult").hidden = false;
+  if(coop){
+    const total = score[0]+score[1], st = total >= STAR[1] ? 3 : total >= STAR[0] ? 2 : 1;
     let best = 0, nb = false; try{ best = +localStorage.getItem("duo.best.coop")||0; if(total > best){ best = total; nb = true; localStorage.setItem("duo.best.coop", String(total)); } }catch(e){}
-    main = `ふたりで ${total}点！　ランク ${rk}`; sub = nb ? "ふたりの ベスト こうしん！" : `ふたりの ベスト ${best}点`;
+    $("rTitle").textContent = "ふたりで がんばったね！";
+    $("rSub").textContent = (nb ? "ふたりの ベスト こうしん！　" : `ふたりの ベスト ${best}てん　`) + (st < 3 ? `つぎの ほしまで あと ${STAR[st-1]-total}てん` : "ほし ぜんぶ とったよ！");
+    showResult($("pResult"), { numbers:[[$("rScore"),total]], stars:st, party:nb || st === 3, beep });
   } else {
-    title = score[0] === score[1] ? "ひきわけ！" : score[0] > score[1] ? "ひだりの かち！" : "みぎの かち！";
-    main = `ひだり ${score[0]}点　 みぎ ${score[1]}点`;
+    const d = score[0]-score[1];
+    $("rTitle").textContent = d === 0 ? "ひきわけ！ ふたりとも すごい！" : d > 0 ? "ひだりの かち！" : "みぎの かち！";
+    $("mL").innerHTML = d >= 0 ? crownSVG : medalSVG; $("mR").innerHTML = d <= 0 ? crownSVG : medalSVG;
+    $("nL").textContent = `${got[0]}こ とったよ！`; $("nR").textContent = `${got[1]}こ とったよ！`; $("rSub").textContent = "";
+    showResult($("pResult"), { numbers:[[$("sL"),score[0]],[$("sR"),score[1]]], party:true, beep });
   }
-  $("rTitle").textContent = title; $("rMain").textContent = main; $("rSub").textContent = sub; $("pResult").hidden = false;
-  beep(523,.15); setTimeout(()=>beep(784,.25),160);
 }
 
 // ---------- 更新 ----------
@@ -229,19 +271,21 @@ function update(dt, nowSec){
     if(goodT > 1.0) state = "play";
   } else if(state === "play"){
     ev = evaluate(true); badT = ev.allOK ? 0 : badT + dt;
-    if(badT > .6){ state = "paused"; goodT = 0; beep(300,.3,"sawtooth",.3); return; }     // だれかが 枠から外れたら 一時ていし
+    if(badT > .6){ state = "paused"; goodT = 0; beep(494,.25,"triangle",.16); return; }     // だれかが 枠から外れたら 一時ていし
     if(players.length < 2) return;        // 1人しか見えない一瞬（0.6秒をこえたら 一時ていし）
     for(const i of [0,1]){ U[i] = U[i] || players[i].S*2.3; }
     timeLeft -= dt; flashT = Math.max(0, flashT-dt);
     if(timeLeft <= 0){ timeLeft = 0; endGame(); return; }
     const el = GAME_SEC - timeLeft, ph = el < 20 ? 0 : el < 40 ? 1 : 2, interval = [1.3,0.95,0.6][ph];
-    for(const t of targets) t.age += dt;
+    if(timeLeft <= RUSH_SEC && !rushOn) startRush();
+    if(goldN < GOLD_AT.length && timeLeft <= GOLD_AT[goldN] && spawnGold()) goldN++;
+    for(const t of targets){ t.age += dt; if(t.path){ const q = t.path.at(t.age*1.2); t.x = q.x; t.y = q.y; } }
     for(const slot of [0,1]){
       spawnT[slot] -= dt;
-      const own = targets.filter(t => !t.big && t.slot === slot).length, maxOwn = ph === 0 ? 1 : 2;
-      if(own < (kind === "coop" ? Math.max(1, maxOwn-0) : maxOwn) && spawnT[slot] <= 0){ spawn(slot, ph); spawnT[slot] = interval*(0.8+Math.random()*0.4)*(kind === "coop" ? 1.1 : 1); }
+      const own = targets.filter(t => !t.big && t.type !== "gold" && t.slot === slot).length, maxOwn = (ph === 0 ? 1 : 2) + (rushOn ? 1 : 0);
+      if(own < (kind === "coop" ? Math.max(1, maxOwn-0) : maxOwn) && spawnT[slot] <= 0){ spawn(slot, ph); spawnT[slot] = interval*(rushOn ? .7 : 1)*(0.8+Math.random()*0.4)*(kind === "coop" ? 1.1 : 1); }
     }
-    if(kind === "coop"){ centerT -= dt; if(centerT <= 0 && !targets.some(t => t.big)){ if(spawnBig()) centerT = 9 + Math.random()*3; else centerT = 2; } }
+    if(kind === "coop"){ centerT -= dt; if(centerT <= 0 && !targets.some(t => t.big)){ if(spawnBig()) centerT = rushOn ? 2.5 : 9 + Math.random()*3; else centerT = 2; } }
     // 当たり
     const handsOf = i => [players[i].lw, players[i].rw].filter(Boolean), mr = markerR()*0.35;
     for(const t of targets){
@@ -251,8 +295,8 @@ function update(dt, nowSec){
         t.l = in0; t.r_ = in1;
         if(nowSec - t.t0 < .3 && nowSec - t.t1 < .3){        // ふたり同時
           t.hit = true; const pts = 500; score[0] += pts/2; score[1] += pts/2; if(kind === "coop"){ combo[0]++; maxCombo = Math.max(maxCombo, combo[0]); }
-          pops.push({ x:t.x, y:t.y, r:t.r, age:0, text:`+${pts}！` }); burst(t.x,t.y,t.r,["#ffd23f","#ff4f5e","#fff","#58d6ff","#ff7ad9"]);
-          [523,659,784,1047].forEach((f,k)=>setTimeout(()=>beep(f,.15,"square",.18),k*70));
+          pops.push({ x:t.x, y:t.y, r:t.r, age:0, text:`+${pts}！` }); burst(t.x,t.y,t.r,["#ffd23f","#ff4f5e","#fff","#58d6ff","#ff7ad9"]); impact.add(t.x,t.y,t.r,["#ffb700","#fff6c2"],true); shout.set("ふたりで やった！"); beep(120,.16,"triangle",.35,.5);
+          [523,659,784,1047].forEach((f,k)=>later(()=>beep(f,.15,"square",.18),k*70));
         }
         continue;
       }
@@ -261,50 +305,55 @@ function update(dt, nowSec){
       t.hit = true;
       const who = kind === "coop" ? 0 : t.slot, ci = kind === "coop" ? 0 : t.slot;
       combo[ci]++; maxCombo = Math.max(maxCombo, combo[ci]);
-      const bonus = Math.round(50*Math.max(0, 1 - t.age/(t.life*.5))), pts = (100+bonus)*mult(combo[ci]);
+      const bonus = Math.round(50*Math.max(0, 1 - t.age/(t.life*.5))), pts = (100+bonus)*mult(combo[ci]) + (t.type === "gold" ? GOLD_PTS : t.type === "fly" ? FLY_PTS : 0);
       score[kind === "coop" ? 0 : t.slot] += pts;
-      pops.push({ x:t.x, y:t.y, r:t.r, age:0, text:`+${pts}`, slot:t.slot }); burst(t.x,t.y,t.r,["#ff4f5e","#ffffff","#ffd23f"]);
-      beep(600 + Math.min(combo[ci],20)*18, .12, "triangle", .3, 1.6);
+      pops.push({ x:t.x, y:t.y, r:t.r, age:0, text:`+${pts}`, slot:t.slot }); burst(t.x,t.y,t.r,["#ff4f5e","#ffffff","#ffd23f"]); impact.add(t.x,t.y,t.r); got[t.slot]++;
+      beep(600 + Math.min(combo[ci],20)*18, .12, "triangle", .3, 1.6); beep(150,.09,"triangle",.35,.5);
+      if(t.type === "fly") beep(1175,.14,"sine",.2,1.5);
+      if(t.type === "gold"){ shout.set("きんの まと！"); impact.add(t.x,t.y,t.r,["#ffb700","#fff6c2"],true); burst(t.x,t.y,t.r*.8,["#ffcf24","#fff6c2","#ff9a00"]); [784,988,1175,1568].forEach((f,i)=>later(()=>beep(f,.18,"triangle",.24),i*65)); }
+      else if(kind === "coop" && combo[ci] % 5 === 0 && timeLeft > 3.2) shout.set(`${combo[ci]}コンボ！`);
     }
-    for(const t of targets){ if(!t.hit && !t.big && t.age >= t.life){ combo[kind === "coop" ? 0 : t.slot] = 0; } }      // とりそこね：コンボが きれる
+    for(const t of targets){ if(!t.hit && !t.big && !t.type && !rushOn && t.age >= t.life){ combo[kind === "coop" ? 0 : t.slot] = 0; } }      // とりそこね：コンボが きれる
     targets = targets.filter(t => !t.hit && t.age < t.life);
   }
+  impact.update(dt); shout.update(dt);
   for(const p of pops) p.age += dt; pops = pops.filter(p => p.age < .6);
   for(const q of parts){ q.age += dt; q.x += q.vx*dt; q.y += q.vy*dt; q.vy += W*0.9*dt; } parts = parts.filter(q => q.age < q.life);
   // 点数の表示
-  if(kind === "coop"){ $("hL").textContent = ""; $("hR").textContent = ""; $("hC").textContent = `${Math.round(score[0]+score[1])}点　${Math.ceil(timeLeft)}`; }
-  else { $("hL").textContent = `${Math.round(score[0])}点`; $("hR").textContent = `${Math.round(score[1])}点`; $("hC").textContent = Math.ceil(timeLeft); }
+  if(kind === "coop"){ $("hL").textContent = ""; $("hR").textContent = ""; $("hC").textContent = `${Math.round(score[0]+score[1])}てん　⏱ ${Math.ceil(timeLeft)}`; }
+  else { $("hL").textContent = `${Math.round(score[0])}てん`; $("hR").textContent = `${Math.round(score[1])}てん`; $("hC").textContent = Math.ceil(timeLeft); }
 }
 
 // ---------- 描画 ----------
 function glow(x,y,r,color){ const g = ctx.createRadialGradient(x,y,r*.1,x,y,r*1.9); g.addColorStop(0,color); g.addColorStop(.45,color); g.addColorStop(1,"rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x,y,r*1.9,0,7); ctx.fill(); }
 function drawFrames(){
   ev.per.forEach((pp,i) => {
-    const p = players[i]; if(!p) return; const ok = pp.msgs.length === 0, b = p.box, col = ok ? "#33e07a" : "#ff4b4b";
+    const p = players[i]; if(!p) return; const ok = pp.msgs.length === 0, b = p.box, col = ok ? "#33e07a" : "#ffb02e";
     ctx.strokeStyle = col; ctx.lineWidth = 8; ctx.strokeRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);
-    ctx.fillStyle = ok ? "rgba(51,224,122,.12)" : "rgba(255,75,75,.12)"; ctx.fillRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);
+    ctx.fillStyle = ok ? "rgba(51,224,122,.12)" : "rgba(255,176,46,.12)"; ctx.fillRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);
     const lines = ok ? ["OK！"] : pp.msgs.slice(0,3);
     ctx.font = `bold ${H*.05}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     const cx = players.length === 2 ? (i === 0 ? W*.25 : W*.75) : (b.x0+b.x1)/2, y0 = Math.min(H*.84, Math.max(H*.2, b.y1 - lines.length*H*.06));
-    lines.forEach((t,k) => { ctx.lineWidth = 8; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.strokeText(t,cx,y0+k*H*.06); ctx.fillStyle = ok ? "#7dffb0" : "#ffdada"; ctx.fillText(t,cx,y0+k*H*.06); });
+    lines.forEach((t,k) => { ctx.lineWidth = 8; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.strokeText(t,cx,y0+k*H*.06); ctx.fillStyle = ok ? "#7dffb0" : "#fff1c9"; ctx.fillText(t,cx,y0+k*H*.06); });
     ctx.textBaseline = "alphabetic";
   });
 }
-function bigText(t, y, size, color){ ctx.textAlign = "center"; ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 12; ctx.fillStyle = color || "#fff"; ctx.font = `bold ${H*size}px sans-serif`; ctx.fillText(t, W/2, H*y); ctx.shadowBlur = 0; }
+function bigText(t, y, size, color){ ctx.textAlign = "center"; ctx.fillStyle = color || "#fff"; ctx.font = `900 ${H*size}px "Hiragino Maru Gothic ProN","Yu Gothic",sans-serif`; ctx.lineJoin = "round"; ctx.lineWidth = H*size*.22; ctx.strokeStyle = "#2b2350"; ctx.strokeText(t, W/2, H*y); ctx.fillText(t, W/2, H*y); }
 function draw(nowSec){
+  if(state === "title" || state === "loading" || state === "result") return;
   ctx.clearRect(0,0,W,H);
   if(!FAKE && video.readyState >= 2){ ctx.save(); ctx.translate(W,0); ctx.scale(-1,1); ctx.drawImage(video,0,0,W,H); ctx.restore(); ctx.fillStyle = "rgba(8,12,30,.4)"; ctx.fillRect(0,0,W,H); }
   else { ctx.fillStyle = "#1b2238"; ctx.fillRect(0,0,W,H); }
   ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.setLineDash([16,14]); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(W/2,0); ctx.lineTo(W/2,H); ctx.stroke(); ctx.setLineDash([]);
   if(state === "check" || state === "paused"){
     ctx.font = `bold ${H*.04}px sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = "rgba(255,255,255,.55)";
-    ctx.fillText("ひだりの じんち", W*.25, H*.06); ctx.fillText("みぎの じんち", W*.75, H*.06);
+    ctx.fillText("ひだりの じんち", W*.25, H*.16); ctx.fillText("みぎの じんち", W*.75, H*.16);
     drawFrames();
     if(state === "check"){
       if(ev.global) bigText(ev.global, .5, .075);
       else if(ev.allOK) bigText(`りょうてを ひろげて そのまま… ${Math.max(0,HOLD_SEC-okT).toFixed(1)}`, .5, .06, "#7dffb0");
       ctx.font = `${H*.03}px monospace`; ctx.textAlign = "left"; ctx.fillStyle = "rgba(255,255,255,.85)";
-      if(ev.gapRatio != null) ctx.fillText(`2人の あいだ かたはばの ${ev.gapRatio.toFixed(1)}倍（${GAP_MIN}倍いじょうで OK）`, 14, H*.95);
+      if(DEBUG && ev.gapRatio != null) ctx.fillText(`2人の あいだ かたはばの ${ev.gapRatio.toFixed(1)}倍（${GAP_MIN}倍いじょうで OK）`, 14, H*.95);
     } else { ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(0,H*.38,W,H*.2); bigText("いちじ ていし", .5, .09, "#ffe066"); bigText("わくに はいると つづきから はじまるよ", .56, .04); }
   }
   if(state === "play" || state === "countdown" || state === "paused"){
@@ -318,36 +367,35 @@ function draw(nowSec){
         ctx.fillStyle = "#b07a00"; ctx.font = `bold ${r*.42}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("ふたりで！", t.x, t.y); ctx.textBaseline = "alphabetic";
       } else {
         const ring = kind === "vs" ? COLORS[t.slot].ring : "#ffffff";
-        glow(t.x,t.y,r, kind === "vs" ? (t.slot === 0 ? "rgba(80,220,255,.5)" : "rgba(255,120,220,.5)") : "rgba(255,214,90,.55)");
-        ctx.fillStyle = "#ff4f5e"; ctx.beginPath(); ctx.arc(t.x,t.y,r,0,7); ctx.fill();
-        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(t.x,t.y,r*.68,0,7); ctx.fill();
-        ctx.fillStyle = "#ff4f5e"; ctx.beginPath(); ctx.arc(t.x,t.y,r*.38,0,7); ctx.fill();
-        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(t.x,t.y,r*.14,0,7); ctx.fill();
+        if(r > 0 && t.type === "gold") drawGold(ctx,t.x,t.y,r,age); else if(r > 0 && t.type === "fly") drawWing(ctx,t.x,t.y,r,age, kind === "vs" ? (t.slot === 0 ? "rgba(80,220,255,.9)" : "rgba(255,120,220,.9)") : "rgba(120,220,255,.8)"); else if(r > 0) drawTarget(ctx,t.x,t.y,r, kind === "vs" ? (t.slot === 0 ? "rgba(80,220,255,.9)" : "rgba(255,120,220,.9)") : "rgba(255,214,90,.8)");
         ctx.strokeStyle = left < 1 ? "#ffe066" : ring; ctx.lineWidth = 6;
       }
       if(t.big) ctx.strokeStyle = left < 1.5 ? "#ff6a3d" : "#fff", ctx.lineWidth = 8;
       ctx.beginPath(); ctx.arc(t.x,t.y,r*1.18,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,left/t.life)); ctx.stroke();
     }
+    impact.draw(ctx);
     for(const q of parts){ ctx.globalAlpha = 1 - q.age/q.life; ctx.fillStyle = q.c; ctx.save(); ctx.translate(q.x,q.y); ctx.rotate(q.age*9); ctx.fillRect(-q.s/2,-q.s/2,q.s,q.s); ctx.restore(); }
     ctx.globalAlpha = 1;
     for(const p of pops){ const a = p.age/.6; ctx.fillStyle = `rgba(255,255,255,${1-a})`; ctx.font = `bold ${Math.round(Math.max(p.r*.9,W*.03))}px sans-serif`; ctx.textAlign = "center";
       ctx.strokeStyle = `rgba(0,0,0,${.5*(1-a)})`; ctx.lineWidth = 5; const ty = p.y - p.r*(1+a*1.4); ctx.strokeText(p.text,p.x,ty); ctx.fillText(p.text,p.x,ty); }
   }
   // 手の光る印（ひとりごとに 色をかえる）
-  players.forEach((p,i) => { for(const h of [p.lw,p.rw]){ if(!h) continue; const r = Math.max(W*.02, (U[i]||W*.2)*.09); glow(h.x,h.y,r,COLORS[i].glow); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(h.x,h.y,r*.45,0,7); ctx.fill(); } });
-  if(state === "countdown"){ bigText(String(Math.max(1,Math.ceil(countdownT))), .55, .35); }
+  players.forEach((p,i) => { [p.lw,p.rw].forEach((h,k) => { if(h) drawGlove(ctx, h.x, h.y, Math.max(W*.02, (U[i]||W*.2)*.09)*1.25, i ? "#ff62b8" : "#36b9ff", k === 1); }); });
+  if(state === "play" && rushOn) rushFrame(ctx,W,H,nowSec,timeLeft);
+  if(state === "play") shout.draw(ctx,W,H);
+  if(state === "countdown"){ bigText(String(Math.max(1,Math.ceil(countdownT))), .62, .35, "#ffe23d"); }
 }
 
 let loopLast = 0;
 function loop(ts){
   const dt = Math.min(.1, (ts - loopLast)/1000 || 0); loopLast = ts;
-  if(state !== "title" && state !== "loading"){ try{ readPlayers(ts); }catch(e){ console.warn(e); } if(state !== "result") update(dt, ts/1000); }
+  if(state !== "title" && state !== "loading"){ try{ readPlayers(ts); }catch(e){ console.warn(e); } setPlaying(state !== "result"); if(ui.playing && !ui.paused) update(dt, ts/1000); } else setPlaying(false);
   draw(ts/1000); requestAnimationFrame(loop);
 }
 
 // ---------- はじまり ----------
 async function begin(k){
-  kind = k; unlockAudio(); $("err").textContent = "";
+  kind = k; unlockAudio(); $("err").textContent = ""; stopResult();
   state = "loading"; $("pTitle").hidden = true; $("pLoad").hidden = false;
   try{
     const live = !FAKE && landmarker && video.srcObject && video.srcObject.getTracks().some(t => t.readyState === "live");
@@ -364,13 +412,15 @@ async function begin(k){
     console.error(e);
     if(video.srcObject){ video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; } landmarker = null;
     state = "title"; $("pLoad").hidden = true; $("pTitle").hidden = false;
-    $("err").textContent = (e && e.name === "NotAllowedError") ? "カメラが つかえないよ。せっていで ゆるして、もういちど おしてね。" : `うまく はじまらなかったよ（${e && e.message ? e.message : e}）`;
+    $("err").innerHTML = (e && /NotAllowed|NotFound|NotReadable/.test(e.name) ? "カメラが つかえなかったよ。おうちの ひとに「せってい」で カメラを ゆるして もらってね。" : "うまく はじまらなかったよ。もういちど おしてみてね。") + ERR_MORE;
   }
 }
-document.querySelectorAll("button.mode").forEach(b => b.addEventListener("click", () => begin(b.dataset.kind)));
-$("bAgain").addEventListener("click", () => { unlockAudio(); toCheck(); });
-$("bMode").addEventListener("click", () => { $("pResult").hidden = true; state = "title"; $("pTitle").hidden = false; });
-window.__duo = { get state(){return state}, get kind(){return kind}, get score(){return score}, get targets(){return targets}, get U(){return U}, setTime(t){ timeLeft = t; } };
+const ERR_MORE = '<br><a href="./magic.html">まほうの「ゆびで あそぶ」は カメラなしで あそべるよ ›</a>';
+document.querySelectorAll("[data-kind]").forEach(b => b.addEventListener("click", () => begin(b.dataset.kind)));
+$("bAgain").addEventListener("click", () => { stopResult(); unlockAudio(); toCheck(); });
+function toTitle(){ stopResult(); clearLater(); targets = []; pops = []; parts = []; impact.clear(); shout.clear(); $("hud").hidden = true; $("pResult").hidden = true; state = "title"; $("pTitle").hidden = false; }
+$("bMode").addEventListener("click", toTitle); setupQuit(toTitle); titleScene("duo", $("pTitle"));
+window.__duo = { get state(){return state}, get kind(){return kind}, get score(){return score}, get targets(){return targets}, get U(){return U}, setTime(t){ timeLeft = t; }, get time(){return timeLeft} };
 requestAnimationFrame(loop);
 </script>
 </body>

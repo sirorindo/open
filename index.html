@@ -9,140 +9,225 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
 <style>
-/* layout: title, then a grid of game cards (screenshot + name + one line + tags), whole card is the link */
-:root{--bg:#eef5f1;--card:#ffffff;--ink:#1d2a2a;--muted:#55666a;--line:#d3e2db;--accent:#e8663d;--tag:#e2efe8;
+/* layout: sky with a playground, then a lawn with picture cards. The whole card is the link */
+:root{--sky1:#5cc4f5;--sky2:#c9f0ff;--cloud:#ffffff;--hill:#a5dc7c;--lawn:#b9e68c;--lawn2:#8fce63;--card:#ffffff;--ink:#26343a;--muted:#52646a;--tag:#e4f1e6;--by:#c8441f;
+ --pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='220'%3E%3Cg fill='none' stroke='%238ecb62' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M30 50q-1-9-6-13M34 50q0-11 1-16M38 50q2-8 7-11'/%3E%3Cpath d='M176 128q-1-9-6-13M180 128q0-11 1-16M184 128q2-8 7-11'/%3E%3Cpath d='M96 200q-1-9-6-13M100 200q0-11 1-16M104 200q2-8 7-11'/%3E%3C/g%3E%3Cg fill='%23ffffff'%3E%3Ccircle cx='120' cy='66' r='4'/%3E%3Ccircle cx='128' cy='66' r='4'/%3E%3Ccircle cx='120' cy='74' r='4'/%3E%3Ccircle cx='128' cy='74' r='4'/%3E%3C/g%3E%3Ccircle cx='124' cy='70' r='3.5' fill='%23ffd23e'/%3E%3Cg fill='%23ffb3cd'%3E%3Ccircle cx='226' cy='30' r='3.5'/%3E%3Ccircle cx='233' cy='30' r='3.5'/%3E%3Ccircle cx='226' cy='37' r='3.5'/%3E%3Ccircle cx='233' cy='37' r='3.5'/%3E%3C/g%3E%3Ccircle cx='229.500' cy='33.500' r='3' fill='%23ffd23e'/%3E%3Cg fill='%23fff3a8'%3E%3Ccircle cx='46' cy='140' r='3.500'/%3E%3Ccircle cx='53' cy='140' r='3.500'/%3E%3Ccircle cx='46' cy='147' r='3.500'/%3E%3Ccircle cx='53' cy='147' r='3.500'/%3E%3C/g%3E%3Ccircle cx='49.500' cy='143.500' r='3' fill='%23ffd23e'/%3E%3C/svg%3E");
  --f:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,sans-serif;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#122019;--card:#1b2a23;--ink:#e6f0ea;--muted:#9fb3a9;--line:#2c3e35;--accent:#ff8a5c;--tag:#24372e;color-scheme:dark}}
+@media (prefers-color-scheme:dark){:root{--sky1:#14204a;--sky2:#3a4c8c;--cloud:#6678b4;--hill:#2f5a45;--lawn:#25493a;--lawn2:#1b382c;--card:#1d2b33;--ink:#eef6f0;--muted:#b3c6c0;--tag:#31444a;--by:#ffa07c;
+ --pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='220'%3E%3Cg fill='none' stroke='%2338634b' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M30 50q-1-9-6-13M34 50q0-11 1-16M38 50q2-8 7-11'/%3E%3Cpath d='M176 128q-1-9-6-13M180 128q0-11 1-16M184 128q2-8 7-11'/%3E%3Cpath d='M96 200q-1-9-6-13M100 200q0-11 1-16M104 200q2-8 7-11'/%3E%3C/g%3E%3Cg fill='%239db8c9'%3E%3Ccircle cx='120' cy='66' r='4'/%3E%3Ccircle cx='128' cy='66' r='4'/%3E%3Ccircle cx='120' cy='74' r='4'/%3E%3Ccircle cx='128' cy='74' r='4'/%3E%3C/g%3E%3Ccircle cx='124' cy='70' r='3.5' fill='%23e0b93a'/%3E%3Cg fill='%23b77c97'%3E%3Ccircle cx='226' cy='30' r='3.5'/%3E%3Ccircle cx='233' cy='30' r='3.5'/%3E%3Ccircle cx='226' cy='37' r='3.5'/%3E%3Ccircle cx='233' cy='37' r='3.5'/%3E%3C/g%3E%3Ccircle cx='229.500' cy='33.500' r='3' fill='%23e0b93a'/%3E%3Cg fill='%23b9ae6c'%3E%3Ccircle cx='46' cy='140' r='3.500'/%3E%3Ccircle cx='53' cy='140' r='3.500'/%3E%3Ccircle cx='46' cy='147' r='3.500'/%3E%3Ccircle cx='53' cy='147' r='3.500'/%3E%3C/g%3E%3Ccircle cx='49.500' cy='143.500' r='3' fill='%23e0b93a'/%3E%3C/svg%3E");color-scheme:dark}}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-weight:500}
-.wrap{max-width:1040px;margin:0 auto;padding-block:max(28px,env(safe-area-inset-top,0px)) max(40px,env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:24px}
-h1{margin:0;font-size:clamp(34px,6vw,52px);font-weight:800;letter-spacing:.06em;line-height:1.1}
-h1 span{color:var(--accent)}
-.lead{margin:6px 0 0;color:var(--muted);font-size:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px}
-a.card{display:flex;flex-direction:column;background:var(--card);border:2px solid var(--line);border-radius:18px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .15s,border-color .15s}
-a.card:hover{transform:translateY(-3px);border-color:var(--accent)}
-a.card:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-.card img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top;max-width:100%;background:var(--tag);border-bottom:2px solid var(--line)}
-.body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
-.card h2{margin:0;font-size:21px;font-weight:800}
-.card p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.65}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:4px}
-.tags span{background:var(--tag);border-radius:99px;padding:2px 10px;font-size:12px}
-.by{font-size:13px;color:var(--ink)}
-.by b{font-weight:800;color:var(--accent)}
-.play{color:var(--accent);font-weight:800;font-size:14px}
-.sec{margin:0 0 12px;font-size:22px;font-weight:800}
-.wrap>.sec{margin:8px 0 -8px}
-.feat{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
-footer{color:var(--muted);font-size:13px}
-@media (prefers-reduced-motion:reduce){a.card{transition:none}a.card:hover{transform:none}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;color:var(--ink);font-family:var(--f);font-weight:500;word-break:keep-all;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1212px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+/* cards: --n = cards in a row, --g = gap. A short last row is centred */
+.grid{--n:4;--g:16px;display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--g) + 8px) var(--g)}
+a.card{position:relative;width:calc((100% - var(--g)*(var(--n) - 1))/var(--n) - .1px);display:flex;flex-direction:column;background:var(--card);border:5px solid var(--card);border-radius:24px;box-shadow:0 7px 0 var(--c),0 12px 14px rgba(20,50,20,.22);color:inherit;text-decoration:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .09s,box-shadow .09s}
+.red{--c:#ee5a43}.org{--c:#f59324}.yel{--c:#eeb512}.grn{--c:#43b05c}.sky{--c:#2ea3dc}.blu{--c:#4776e0}.pur{--c:#9560d8}.pnk{--c:#ec6a9c}
+.pic{position:relative;display:block}
+.pic img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top;border-radius:18px;background:var(--tag);-webkit-user-drag:none}
+/* round play button on the picture */
+.go{position:absolute;right:8px;bottom:8px;width:52px;height:52px;border-radius:50%;background:var(--c);border:4px solid #fff;box-shadow:0 3px 6px rgba(0,0,0,.35);transition:transform .09s}
+.go::after{content:"";position:absolute;left:54%;top:50%;width:18px;height:20px;transform:translate(-50%,-50%);background:#fff;clip-path:polygon(0 0,100% 50%,0 100%)}
+.body{display:flex;flex-direction:column;gap:5px;flex:1;padding:9px 9px 8px}
+.card h3{margin:0;font-size:19px;font-weight:800;line-height:1.25}
+.card h3 small{display:block;font-size:14px;color:var(--muted)}
+.card p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.45}
+.tags{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin-top:auto;padding-top:2px}
+.tags span{background:var(--tag);border-radius:99px;padding:2px 10px;font-size:14px;line-height:1.45}
+.tags .cam{background:#ffe08a;color:#4b3500}
+a.card:active{transform:translateY(6px) scale(.97);box-shadow:0 1px 0 var(--c),0 0 0 5px #ff8a2b}
+a.card:active .go{transform:scale(1.22)}
+a.card:focus-visible{outline:4px solid #ff7a1a;outline-offset:4px}
+@media (hover:hover){a.card:hover{transform:translateY(-4px);box-shadow:0 11px 0 var(--c),0 18px 18px rgba(20,50,20,.24)}a.card:hover .go{transform:scale(1.1)}a.card:active{transform:translateY(6px) scale(.97);box-shadow:0 1px 0 var(--c),0 0 0 5px #ff8a2b}}
+@media (max-width:899px){.grid{--n:3;--g:14px}}
+@media (max-width:599px){
+ .wrap{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+ .grid{--n:2;--g:12px}
+ a.card{border-width:4px;border-radius:20px}.pic img{border-radius:16px}
+ .body{padding:7px 6px}.card h3{font-size:16px}.card h3 small{font-size:12.5px}
+ .card p.d,.tags .x{display:none}.tags span{font-size:12.5px;padding:2px 8px}
+ .go{width:44px;height:44px;right:5px;bottom:5px}.go::after{width:15px;height:17px}
+}
+
+html{background:var(--lawn2)}
+body{background:var(--pat) var(--lawn);overflow-x:hidden}
+.top{position:relative;overflow:hidden;height:calc(148px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);background:linear-gradient(var(--sky1),var(--sky2) 85%)}
+.top .wrap{position:relative;height:148px}
+.back{position:absolute;left:0;bottom:-1px;width:100%;height:74px;display:block}
+.sun{position:absolute;left:45%;top:10px;width:74px}
+.moon,.stars{display:none}
+.cl{position:absolute;width:104px}.c1{left:-26px;top:16px;opacity:.9}.c2{left:36%;top:38px;width:78px;opacity:.95}.c3{right:3%;top:8px;width:92px;opacity:.85}
+.park{position:absolute;right:16px;bottom:3px;width:446px;height:142px}
+h1{margin:0;position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:10px;display:flex;gap:7px}
+h1 span{--c:#ee5a43;--e:#b93720;display:grid;place-items:center;width:82px;height:82px;border-radius:21px;background:var(--c);box-shadow:inset 0 5px 0 rgba(255,255,255,.35),0 7px 0 var(--e),0 11px 9px rgba(0,40,70,.25);color:#fff;font-size:56px;font-weight:800;line-height:1;transform:rotate(var(--r));animation:hop .7s cubic-bezier(.3,.7,.4,1) both;animation-delay:var(--w)}
+@keyframes hop{0%{transform:translateY(-26px) rotate(0) scale(.9,1.1)}45%{transform:translateY(4px) rotate(var(--r)) scale(1.1,.88)}70%{transform:translateY(-8px) rotate(var(--r)) scale(.98,1.04)}100%{transform:rotate(var(--r))}}
+.lead{margin:0;position:absolute;left:max(18px,env(safe-area-inset-left,0px));bottom:7px;background:var(--card);color:var(--ink);border-radius:99px;padding:4px 18px 5px;font-size:18px;font-weight:800;box-shadow:0 3px 0 rgba(0,40,30,.18);white-space:nowrap}
+.robo{animation:slide 1.1s .25s cubic-bezier(.5,.1,.7,1) both}
+@keyframes slide{0%{transform:translate(86px,-62px)}35%{transform:translate(58px,-38px)}70%{transform:translate(30px,2px)}85%{transform:translate(-5px,2px)}100%{transform:none}}
+/* section names are wooden signs */
+.sec{position:relative;width:max-content;max-width:100%;margin:14px 0 11px;padding:3px 32px 5px;font-size:20px;font-weight:800;line-height:1.4;color:#4a2c0c;background:repeating-linear-gradient(3deg,#e9b878 0 9px,#e2ad69 9px 11px);border:3px solid #a86d2e;border-radius:10px;box-shadow:0 4px 0 #8a5521;transform:rotate(-1deg)}
+.sec::before,.sec::after{content:"";position:absolute;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#7b4a1a;box-shadow:inset 1px 1px 0 #c58f56}.sec::before{left:11px}.sec::after{right:11px}
+main .sec{margin-top:20px}
+.feat{--n:3}.feat .x{display:none}
+@media (min-width:900px){.feat .pic img{aspect-ratio:16/9}}
+.feat h3{font-size:21px}
+.by{white-space:nowrap}.card p.by{font-size:14px;color:var(--ink)}.by b{font-weight:800;color:var(--by)}
+footer{margin-top:40px;padding-bottom:env(safe-area-inset-bottom,0px);background:var(--lawn2);text-align:center;font-size:14px;line-height:1.7}
+footer svg{display:block;width:100%;height:46px;margin-bottom:-1px;background:none;transform:translateY(-45px);margin-bottom:-45px}
+footer p{margin:0;padding:6px 16px 20px}footer p span{display:inline-block}
+@media (max-width:899px){.park{right:10px;width:300px;height:140px}h1 span{width:76px;height:76px;font-size:52px}}
+@media (max-width:599px){
+ .top{height:calc(126px + env(safe-area-inset-top,0px))}.top .wrap{height:126px}
+ h1{left:12px;top:12px;gap:5px}h1 span{width:min(56px,15vw);height:min(56px,15vw);font-size:min(38px,10vw);border-radius:15px;box-shadow:inset 0 4px 0 rgba(255,255,255,.35),0 5px 0 var(--e)}
+ .lead{left:12px;bottom:9px;font-size:15px;padding:3px 13px 4px}
+ .park{right:0;width:calc(100% - 4*min(56px,15vw) - 32px);max-width:200px;height:112px}.sun{left:65%;width:44px;top:5px}.c1,.c2{display:none}
+ .sec{font-size:17px;margin:9px 0 9px;padding:2px 28px 4px}main .sec{margin-top:22px}
+ .feat{--n:2}.feat h3{font-size:16px}
+ .feat a.card:first-child{width:100%}.feat a.card:first-child img{aspect-ratio:16/8}.feat a.card:first-child h3{font-size:20px}.feat a.card:first-child .d{display:block}.feat a.card:first-child .go{width:56px;height:56px}
+ .card p.by{font-size:12.5px}
+ footer{font-size:13px}footer p{padding-inline:10px}
+}
+@media (max-width:359px){.robo{display:none}}
+@media (min-width:600px) and (max-height:480px){.top{height:104px}.top .wrap{height:104px}h1{top:12px}h1 span{width:64px;height:64px;font-size:44px;border-radius:17px}.lead{left:330px;bottom:12px;font-size:16px}.park{width:122px;height:100px}.sec{margin:8px 0;font-size:17px;padding:1px 28px 3px}}
+@media (prefers-color-scheme:dark){.sun{display:none}.moon,.stars{display:block}.moon{position:absolute;left:45%;top:12px;width:48px}.stars{position:absolute;inset:0;width:100%;height:80px}.sec{background:repeating-linear-gradient(3deg,#b98849 0 9px,#af7e41 9px 11px);color:#2a1705;border-color:#754816;box-shadow:0 4px 0 #573410}}
+@media (prefers-reduced-motion:reduce){h1 span,.robo{animation:none}a.card,.go{transition:none}a.card:hover{transform:none}}
 </style>
 </head>
 <body>
-<div class="wrap">
- <header>
-  <h1>あそび<span>ば</span></h1>
-  <p class="lead">ブラウザで すぐ あそべる ゲーム。えらんで タップしてね。</p>
- </header>
+<header class="top">
+ <div aria-hidden="true">
+  <svg class="stars" viewBox="0 0 1000 80" preserveAspectRatio="xMidYMin slice" fill="#fff6c8"><circle cx="60" cy="14" r="1.800"/><circle cx="190" cy="50" r="1.300"/><circle cx="350" cy="16" r="1.800"/><circle cx="420" cy="58" r="1.300"/><circle cx="560" cy="12" r="1.500"/><circle cx="640" cy="44" r="1.900"/><circle cx="760" cy="18" r="1.300"/><circle cx="860" cy="52" r="1.700"/><circle cx="950" cy="16" r="1.500"/></svg>
+  <svg class="sun" viewBox="0 0 80 80"><g stroke="#ffd23e" stroke-width="5" stroke-linecap="round"><path d="M40 4v8M40 68v8M4 40h8M68 40h8M14.500 14.500l6 6M59.500 59.500l6 6M14.500 65.500l6-6M59.500 20.500l6-6"/></g><circle cx="40" cy="40" r="22" fill="#ffd23e"/><circle cx="33" cy="37" r="2.500" fill="#8a5a00"/><circle cx="47" cy="37" r="2.500" fill="#8a5a00"/><path d="M33 45q7 7 14 0" fill="none" stroke="#8a5a00" stroke-width="2.500" stroke-linecap="round"/></svg>
+  <svg class="moon" viewBox="0 0 50 50"><path d="M32 4a21 21 0 1 0 14 30A19 19 0 0 1 32 4z" fill="#ffe89a"/></svg>
+  <svg class="cl c1" viewBox="0 0 120 50"><path fill="var(--cloud)" d="M22 48a18 18 0 0 1 2-36 26 26 0 0 1 46-3 20 20 0 0 1 28 14 13 13 0 0 1 2 25z"/></svg><svg class="cl c2" viewBox="0 0 120 50"><path fill="var(--cloud)" d="M22 48a18 18 0 0 1 2-36 26 26 0 0 1 46-3 20 20 0 0 1 28 14 13 13 0 0 1 2 25z"/></svg><svg class="cl c3" viewBox="0 0 120 50"><path fill="var(--cloud)" d="M22 48a18 18 0 0 1 2-36 26 26 0 0 1 46-3 20 20 0 0 1 28 14 13 13 0 0 1 2 25z"/></svg>
+  <svg class="back" viewBox="0 0 1000 74" preserveAspectRatio="none"><path fill="var(--hill)" d="M0 34Q160-8 380 30T780 22T1000 30V74H0z"/><path fill="var(--lawn)" d="M0 60Q240 34 520 54T1000 46V74H0z"/></svg>
+ </div>
+ <div class="wrap">
+  <div aria-hidden="true"><svg class="park" viewBox="0 0 470 150" preserveAspectRatio="xMaxYMax slice">
+   <ellipse cx="385" cy="145" rx="92" ry="7" fill="#000" opacity=".12"/><ellipse cx="72" cy="145" rx="74" ry="6" fill="#000" opacity=".12"/><ellipse cx="212" cy="145" rx="66" ry="5" fill="#000" opacity=".12"/>
+   <!-- swing, with a fish in its bowl -->
+   <g fill="none" stroke-linecap="round" stroke-width="7"><path stroke="#f59324" d="M8 143 26 28 44 143M104 143l18-115 18 115"/><path stroke="#ffd23e" d="M22 28h104"/></g>
+   <g transform="rotate(9 74 28)"><path d="M56 28v78M92 28v78" stroke="#8a97a8" stroke-width="3"/>
+    <rect x="48" y="103" width="52" height="9" rx="4.500" fill="#ee5a43"/>
+    <path d="M58 68a24 24 0 1 0 32 0z" fill="#dff5ff" opacity=".95"/><path d="M52 80a24 23 0 1 0 44 0q-11 5-22 0t-22 0z" fill="#54c2f0"/>
+    <path d="M64 90q9-9 19 0l7-5v10l-7-5q-10 9-19 0z" fill="#ff8a2b"/><circle cx="69" cy="88.500" r="1.800" fill="#26303a"/><path d="M56 68h36" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>
+   <!-- seesaw, car and jelly friend -->
+   <path d="m197 143 15-28 15 28z" fill="#9560d8"/>
+   <g transform="rotate(-8 212 114)"><rect x="150" y="109" width="124" height="10" rx="5" fill="#ffd23e"/>
+    <g><path d="M156 99q0-9 9-9l5-10q2-4 7-4h10q5 0 8 5l5 10q7 1 7 8v5h-51z" fill="#ee5a43"/><path d="m173 89 4-8h7v8zM188 81h-1v8h11l-4-6q-2-2-6-2z" fill="#d8f2ff"/><circle cx="168" cy="104" r="6.500" fill="#26303a"/><circle cx="196" cy="104" r="6.500" fill="#26303a"/><circle cx="168" cy="104" r="2.500" fill="#fff"/><circle cx="196" cy="104" r="2.500" fill="#fff"/></g>
+    <g><path d="M233 109q-5 0-5-8 1-27 21-27t21 27q0 8-5 8z" fill="#7fd86a"/><circle cx="242" cy="91" r="3" fill="#26303a"/><circle cx="256" cy="91" r="3" fill="#26303a"/><path d="M245 97q4 4 8 0" fill="none" stroke="#26303a" stroke-width="2" stroke-linecap="round"/><ellipse cx="240" cy="82" rx="4" ry="2.500" fill="#fff" opacity=".7" transform="rotate(-35 240 82)"/></g></g>
+   <!-- slide -->
+   <g stroke="#2ea3dc" stroke-width="6" stroke-linecap="round" fill="none"><path d="M404 62v82M440 30v30M404 30v30"/><path d="M440 60l14 84"/></g>
+   <path d="M421 82h22M424 100h23M427 118h23M430 136h24" stroke="#ffd23e" stroke-width="5" stroke-linecap="round"/><path d="M421 62v82" stroke="#2ea3dc" stroke-width="5" stroke-linecap="round"/>
+   <path d="m392 34 30-28 30 28z" fill="#ee5a43"/><path d="m392 34 30-28 5 28z" fill="#ff7b62"/><path d="M422 6V-2" stroke="#8a5a2b" stroke-width="3"/>
+   <rect x="398" y="58" width="48" height="9" rx="4" fill="#f59324"/>
+   <path d="M402 60C372 66 362 128 306 132" fill="none" stroke="#d99a08" stroke-width="17" stroke-linecap="round"/><path d="M402 57C372 63 362 125 306 129" fill="none" stroke="#ffd23e" stroke-width="13" stroke-linecap="round"/><path d="M400 54C370 60 360 121 306 125" fill="none" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/>
+   <!-- robot at the end of the slide -->
+   <g class="robo"><rect x="296" y="114" width="13" height="8" rx="4" fill="#2b5fae"/><rect x="306" y="96" width="30" height="27" rx="8" fill="#4a90e2"/><circle cx="321" cy="109" r="5" fill="#ffd23e"/>
+    <path d="M308 101 293 90M334 101l14-13" stroke="#2b5fae" stroke-width="6" stroke-linecap="round"/><circle cx="292" cy="89" r="5" fill="#4a90e2"/><circle cx="349" cy="87" r="5" fill="#4a90e2"/>
+    <rect x="301" y="64" width="40" height="32" rx="12" fill="#5fa8f2"/><rect x="306" y="71" width="30" height="18" rx="8" fill="#1f3350"/><path d="M311 81q3-5 6 0M325 81q3-5 6 0" stroke="#8ff0ff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M321 64v-8" stroke="#2b5fae" stroke-width="3"/><circle cx="321" cy="53" r="5" fill="#ee5a43"/></g>
+  </svg></div>
+  <h1 aria-label="あそびば"><span aria-hidden="true" style="--r:-5deg;--w:0s">あ</span><span aria-hidden="true" style="--c:#f5a81c;--e:#bd7a05;--r:3deg;--w:.08s">そ</span><span aria-hidden="true" style="--c:#3fae58;--e:#267a3b;--r:-3deg;--w:.16s">び</span><span aria-hidden="true" style="--c:#3f7fe6;--e:#2857ab;--r:5deg;--w:.24s">ば</span></h1>
+  <p class="lead">えを タップして あそぼう！</p>
+ </div>
+</header>
+<main class="wrap">
  <section aria-labelledby="start">
-  <h2 class="sec" id="start">まずは ここから</h2>
+  <h2 class="sec" id="start" style="margin-top:9px">まずは ここから</h2>
   <div class="grid feat">
-  <a class="card" href="aquarium/">
-   <img src="shots/aquarium.jpg" alt="おえかき すいぞくかんの すいそうで さかなが およぐ がめん" width="1024" height="640">
-   <div class="body"><h2>おえかき すいぞくかん</h2>
-    <p>かみに かいた さかなを カメラで とるか、がめんに かくと、すいそうで およぎだすよ。</p>
-    <p class="by">つくった ひと：<b>パパ</b></p>
-    <div class="tags"><span>カメラを つかうよ</span><span>おえかき</span></div>
-    <span class="play">あそぶ →</span></div>
+  <a class="card sky" href="aquarium/">
+   <span class="pic"><img src="shots/aquarium.jpg" alt="おえかき すいぞくかんの すいそうで さかなが およぐ がめん" width="1024" height="640"><i class="go" aria-hidden="true"></i></span>
+   <div class="body"><h3>おえかき すいぞくかん</h3>
+    <p class="d">かいた さかなが すいそうで およぎだすよ。</p>
+    <div class="tags"><p class="by">つくった ひと：<b>パパ</b></p><span class="cam">カメラ なしでも OK</span><span class="x">おえかき</span></div>
+   </div>
   </a>
-  <a class="card" href="cardrive/">
-   <img src="shots/cardrive.jpg" alt="ミニカーでおでかけの スタートがめん" width="1024" height="640">
-   <div class="body"><h2>ミニカーでおでかけ</h2>
-    <p>ほんものの ミニカーを がめんに おいて、まちを ドライブ。しょうぼうしゃや パトカーの おしごとも。</p>
-    <p class="by">つくった ひと：<b>パパ</b></p>
-    <div class="tags"><span>iPad むけ</span><span>コントローラ OK</span></div>
-    <span class="play">あそぶ →</span></div>
+  <a class="card red" href="cardrive/">
+   <span class="pic"><img src="shots/cardrive.jpg" alt="ミニカーでおでかけの スタートがめん" width="1024" height="640"><i class="go" aria-hidden="true"></i></span>
+   <div class="body"><h3>ミニカーで<wbr>おでかけ</h3>
+    <p class="d">ミニカーを おいて まちを ドライブ。</p>
+    <div class="tags"><p class="by">つくった ひと：<b>パパ</b></p><span>コントローラ OK</span><span class="x">iPad むけ</span></div>
+   </div>
   </a>
-  <a class="card" href="mitsukaru-zukan/">
-   <img src="shots/mitsukaru-zukan.jpg" alt="カメラで見つかる図鑑で、消防車のカケラを ひろった がめん" width="1024" height="640">
-   <div class="body"><h2>カメラで見つかる図鑑</h2>
-    <p>まわりの ものを カメラで スキャン。えが うごいて でてくるよ。カケラを あつめて ずかんを うめよう。</p>
-    <p class="by">つくった ひと：<b>パパ</b></p>
-    <div class="tags"><span>カメラを つかうよ</span><span>ずかん あつめ</span></div>
-    <span class="play">あそぶ →</span></div>
+  <a class="card yel" href="mitsukaru-zukan/">
+   <span class="pic"><img src="shots/mitsukaru-zukan.jpg" alt="カメラで みつかる ずかんで、しょうぼうしゃの カケラを ひろった がめん" width="1024" height="640"><i class="go" aria-hidden="true"></i></span>
+   <div class="body"><h3>カメラで みつかる ずかん</h3>
+    <p class="d">うつして カケラを あつめよう。</p>
+    <div class="tags"><p class="by">つくった ひと：<b>パパ</b></p><span class="cam">カメラ いる</span><span class="x">ずかん あつめ</span></div>
+   </div>
   </a>
   </div>
  </section>
- <h2 class="sec">ほかの ゲーム</h2>
- <main class="grid">
-  <a class="card" href="robo-battle/">
-   <img src="shots/robo-battle.jpg" alt="あおと あかの ロボットが ビームを ぶつけあう イラスト" width="1024" height="640">
-   <div class="body"><h2>ロボット バトル</h2>
-    <p>ロボを えらんで、ビーム・けん・ばくだんで たたかおう。ボスも いるよ。</p>
-    <p class="by">つくった ひと：<b>長男</b></p>
-    <div class="tags"><span>ひとりでも ふたりでも</span><span>ロボを つくれる</span></div>
-    <span class="play">あそぶ →</span></div>
+ <section aria-labelledby="more">
+  <h2 class="sec" id="more">ほかの ゲーム</h2>
+  <div class="grid">
+  <a class="card blu" href="robo-battle/">
+   <span class="pic"><img src="shots/robo-battle.jpg" alt="あおと あかの ロボットが ビームを ぶつけあう イラスト" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
+   <div class="body"><h3>ロボット バトル</h3>
+    <p class="d">ビーム・けん・ばくだんで たたかおう。</p>
+    <div class="tags"><p class="by">つくった ひと：<b>長男</b></p><span>ひとりでも ふたりでも</span><span class="x">ロボを つくれる</span></div>
+   </div>
   </a>
-  <a class="card" href="robo-battle-2/">
-   <img src="shots/robo-battle-2.jpg" alt="ロボット バトル 2 の うみの ステージで たたかう ロボと ペット" width="1024" height="640">
-   <div class="body"><h2>ロボット バトル 2 〜ぼうけん〜</h2>
-    <p>9つの ステージを すすんで ボスを たおそう。ねじで そうびを つくって、ペットや おとも ロボと いっしょに ぼうけん。</p>
-    <p class="by">つくった ひと：<b>長男</b></p>
-    <div class="tags"><span>ひとりでも ふたりでも</span><span>ペットに のれる</span></div>
-    <span class="play">あそぶ →</span></div>
+  <a class="card grn" href="robo-battle-2/">
+   <span class="pic"><img src="shots/robo-battle-2.jpg" alt="ロボット バトル 2 の うみの ステージで たたかう ロボと ペット" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
+   <div class="body"><h3>ロボット バトル 2<small>〜ぼうけん〜</small></h3>
+    <p class="d">ペットと いっしょに 9つの ステージへ。</p>
+    <div class="tags"><p class="by">つくった ひと：<b>長男</b></p><span>ひとりでも ふたりでも</span><span class="x">ペットに のれる</span></div>
+   </div>
   </a>
-  <a class="card" href="robo-battle-3/">
-   <img src="shots/robo-battle-3.jpg" alt="ロボット バトル 3 の じぶん めせんで たたかう がめん" width="1024" height="640">
-   <div class="body"><h2>ロボット バトル 3 〜ロボ ぐんだん〜</h2>
-    <p>あおチームと あかチームの ロボットへいたいが いっぱいで うちあう。じぶん めせんの 3Dで たたかえるよ。おちた パーツで じぶんだけの じゅうを くみたてよう。</p>
-    <p class="by">つくった ひと：<b>長男</b></p>
-    <div class="tags"><span>じぶん めせん</span><span>じゅうを くみたて</span></div>
-    <span class="play">あそぶ →</span></div>
+  <a class="card red" href="robo-battle-3/">
+   <span class="pic"><img src="shots/robo-battle-3.jpg" alt="ロボット バトル 3 の じぶん めせんで たたかう がめん" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
+   <div class="body"><h3>ロボット バトル 3<small>〜ロボ ぐんだん〜</small></h3>
+    <p class="d">ロボ ぐんだんで うちあう 3D バトル。</p>
+    <div class="tags"><p class="by">つくった ひと：<b>長男</b></p><span>じぶん めせん</span><span class="x">じゅうを くみたて</span></div>
+   </div>
   </a>
-  <a class="card" href="cardrive-3d/">
-   <img src="shots/cardrive-3d.jpg" alt="ミニカーでおでかけ 3D の うしろから みた まち" width="1024" height="640">
-   <div class="body"><h2>ミニカーでおでかけ 3D</h2>
-    <p>くるまの うしろから みる 3D の まちを ドライブ。うえからの してんにも きりかえられるよ。</p>
-    <p class="by">つくった ひと：<b>パパ</b></p>
-    <div class="tags"><span>3D</span><span>コントローラ OK</span></div>
-    <span class="play">あそぶ →</span></div>
+  <a class="card org" href="cardrive-3d/">
+   <span class="pic"><img src="shots/cardrive-3d.jpg" alt="ミニカーでおでかけ 3D の うしろから みた まち" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
+   <div class="body"><h3>ミニカーで<wbr>おでかけ 3D</h3>
+    <p class="d">くるまの うしろから みて まちを ドライブ。</p>
+    <div class="tags"><p class="by">つくった ひと：<b>パパ</b></p><span>コントローラ OK</span><span class="x">3D</span></div>
+   </div>
   </a>
-  <a class="card" href="punimon-invader/">
-   <img src="shots/punimon-invader.jpg" alt="ぷにモン インベーダーの スタートがめん" width="1024" height="640">
-   <div class="body"><h2>ぷにモン インベーダー</h2>
-    <p>ひだり・みぎで よけて、こうげきボタンで うつ シューティング。3かい あてると ゲット！</p>
-    <p class="by">つくった ひと：<b>パパ</b></p>
-    <div class="tags"><span>カメラを つかうよ</span></div>
-    <span class="play">あそぶ →</span></div>
+  <a class="card pur" href="punimon-invader/">
+   <span class="pic"><img src="shots/punimon-invader.jpg" alt="ぷにモン インベーダーの スタートがめん" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
+   <div class="body"><h3>ぷにモン インベーダー</h3>
+    <p class="d">よけて うって 3かい あてると ゲット！</p>
+    <div class="tags"><p class="by">つくった ひと：<b>パパ</b></p><span class="cam">カメラ なしでも OK</span></div>
+   </div>
   </a>
-  <a class="card" href="piano-game/">
-   <img src="shots/piano-game.jpg" alt="ピアノの けんばんに おんぷが ふってくる イラスト" width="1024" height="640">
-   <div class="body"><h2>ピアノ おとゲー</h2>
-    <p>おちてくる 音符に あわせて けんばんを おそう。パフ・かえるのうた・きらきらぼし。</p>
-    <p class="by">つくった ひと：<b>パパ</b></p>
-    <div class="tags"><span>おとが でるよ</span></div>
-    <span class="play">あそぶ →</span></div>
+  <a class="card pnk" href="piano-game/">
+   <span class="pic"><img src="shots/piano-game.jpg" alt="ピアノの けんばんに おんぷが ふってくる イラスト" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
+   <div class="body"><h3>ピアノ おとゲー</h3>
+    <p class="d">おちてくる おんぷに あわせて ひこう。</p>
+    <div class="tags"><p class="by">つくった ひと：<b>パパ</b></p><span>おとが でるよ</span></div>
+   </div>
   </a>
-  <a class="card" href="recorder-practice/">
-   <img src="shots/recorder-practice.jpg" alt="リコーダー れんしゅうの がめん" width="1024" height="640">
-   <div class="body"><h2>リコーダー れんしゅう</h2>
-    <p>ゆびづかいの え・メトロノーム・クイズ・おてほんの えんそうで、リコーダーを れんしゅうしよう。</p>
-    <p class="by">つくった ひと：<b>パパ</b></p>
-    <div class="tags"><span>おとが でるよ</span><span>れんしゅう</span></div>
-    <span class="play">あそぶ →</span></div>
+  <a class="card grn" href="recorder-practice/">
+   <span class="pic"><img src="shots/recorder-practice.jpg" alt="リコーダー れんしゅうの がめん" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
+   <div class="body"><h3>リコーダー れんしゅう</h3>
+    <p class="d">ゆびの え・クイズ・おてほんで れんしゅう。</p>
+    <div class="tags"><p class="by">つくった ひと：<b>パパ</b></p><span>おとが でるよ</span><span class="x">れんしゅう</span></div>
+   </div>
   </a>
-  <a class="card" href="photo-jigsaw/">
-   <img src="shots/photo-jigsaw.jpg" alt="ジグソーパズルの ピースが にじと おはなばたけの けしきに なっていく イラスト" width="1024" height="640">
-   <div class="body"><h2>写真ジグソー</h2>
-    <p>しゃしんを ピースに わけて、ドラッグで くみあわせる ジグソーパズル。</p>
-    <p class="by">つくった ひと：<b>パパ</b></p>
-    <div class="tags"><span>すきな しゃしんで</span></div>
-    <span class="play">あそぶ →</span></div>
+  <a class="card sky" href="photo-jigsaw/">
+   <span class="pic"><img src="shots/photo-jigsaw.jpg" alt="ジグソーパズルの ピースが にじと おはなばたけの けしきに なっていく イラスト" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
+   <div class="body"><h3>しゃしん ジグソー</h3>
+    <p class="d">しゃしんが パズルに なるよ。</p>
+    <div class="tags"><p class="by">つくった ひと：<b>パパ</b></p><span>すきな しゃしんで</span></div>
+   </div>
   </a>
- </main>
- <footer>iPad の Safari でも あそべます。</footer>
-</div>
+  </div>
+ </section>
+</main>
+<footer>
+ <svg viewBox="0 0 1000 46" preserveAspectRatio="none" aria-hidden="true"><path fill="var(--lawn2)" d="M0 24Q200-10 460 20T1000 12V46H0z"/></svg>
+ <p><span>iPad の Safari でも あそべます。</span><span>こうこくは ありません。</span><br><span>カメラの えいぞうは この きかいの なかだけで つかいます。</span></p>
+</footer>
+<script>
+// iOS Safari shows :active only when a touch listener exists
+document.addEventListener('touchstart',function(){},{passive:true});
+</script>
 <script data-goatcounter="https://sirorindo.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>はっきり呪文（おうち版）</title>
+<title>はっきり じゅもん</title>
 <style>
 :root{color-scheme:dark;--bg:#14122b;--panel:#211d45;--line:#3a3470;--fg:#f1eeff;--muted:#a9a3d6;--good:#7be495;--bad:#ff5d7a;--warn:#ffd23d;--fire:#ff6a3d}
 *{box-sizing:border-box}
@@ -31,39 +31,126 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
 #goParent{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 #goParent.holding{border-color:var(--warn);background:#3a3470}
 [hidden]{display:none!important}
+/* ===== あそぶ画面の見た目（おうちの人の画面は上のまま） ===== */
+body{min-height:100vh;min-height:100dvh;background:linear-gradient(#1d1658,#35246f 60%,#241b56) fixed}
+body.play{height:100vh;height:100dvh;overflow:hidden;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}
+section.wrap{width:100%}body>.wrap{max-width:980px}#scPlay,#scResult{max-width:980px}#scParent{max-width:640px}
+.pcard canvas,#turnPic canvas{background:none;aspect-ratio:auto}#who,#stop{white-space:nowrap}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.chip{position:fixed;z-index:30;top:max(10px,env(safe-area-inset-top));height:48px;min-height:48px;min-width:48px;display:grid;place-items:center;border-radius:24px;border:3px solid #241a4d;background:#fff;color:#241a4d;font-weight:800;text-decoration:none;padding:0 14px;box-shadow:0 4px 0 #0004}
+#back{left:max(10px,env(safe-area-inset-left))}#mute{right:max(10px,env(safe-area-inset-right));padding:0;width:48px;font-size:1.3rem}
+.pop{border:4px solid #241a4d;border-radius:26px;background:linear-gradient(#ffe56a,#ffae2b);color:#3a1c00;font-weight:900;box-shadow:0 7px 0 #a55a10,0 12px 18px #0005;min-height:72px;font-size:clamp(1.3rem,4.4vw,1.8rem);transition:transform .08s,box-shadow .08s}
+.pop:active{transform:translateY(5px);box-shadow:0 2px 0 #a55a10}
+.pop.green{background:linear-gradient(#a8f59a,#3fc26d);color:#08351c;box-shadow:0 7px 0 #1f7a48,0 12px 18px #0005}.pop.green:active{box-shadow:0 2px 0 #1f7a48}
+.soft{border:3px solid #ffffff66;border-radius:18px;background:#ffffff1f;font-weight:700}
+.nb{display:inline-block;white-space:nowrap}
+/* はじめ */
+#hero{position:relative;margin:calc(-1*max(16px,env(safe-area-inset-top))) calc(50% - 50vw) 0;height:clamp(262px,39vh,400px);height:clamp(262px,39dvh,400px)}
+#hero canvas{width:100%;height:100%;aspect-ratio:auto;border-radius:0}
+#hero h1{position:absolute;left:0;right:0;top:max(66px,calc(env(safe-area-inset-top) + 56px));text-align:center;font-size:clamp(2.1rem,9.4vw,4.2rem);line-height:1.1;font-weight:900;letter-spacing:.02em;color:#ffe45c;-webkit-text-stroke:10px #241a4d;paint-order:stroke fill;text-shadow:0 6px 0 #0005;pointer-events:none}
+body{padding-bottom:max(12px,env(safe-area-inset-bottom))}#scSetup{gap:11px;justify-items:center}#scSetup>*{width:100%;max-width:760px}#scSetup #hero{max-width:none;width:100vw}
+.lead{margin:0;text-align:center;font-weight:800;font-size:clamp(1.05rem,4.2vw,1.35rem)}
+#setupPlayers{background:none;border:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pcard{background:#fff;color:#241a4d;border:4px solid #241a4d;border-radius:22px;padding:10px 12px;display:grid;grid-template-columns:72px 1fr;gap:6px 10px;align-items:center;box-shadow:0 6px 0 #0004}
+.pcard input{background:#f3efff;color:#241a4d;border:2px solid #cbbcf5;border-radius:12px;min-height:44px;font-weight:700}.pcard input::placeholder{color:#7a6ba8}
+.lvl{grid-column:1/3;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lvl button{min-height:54px;padding:4px;border:3px solid #cbbcf5;background:#f6f3ff;color:#5b4c8c;font-weight:800;border-radius:14px;line-height:1.25}
+.lvl button.on{background:#ffe15a;border-color:#241a4d;color:#241a4d}
+.pcard .rest{grid-column:1/3;min-height:44px;padding:4px;border:0;background:none;color:#5b4c8c;font-weight:700;text-decoration:underline}
+.pcard.off{align-content:center;display:grid;grid-template-columns:1fr;background:#ffffff1a;border:4px dashed #ffffff88;color:#fff;box-shadow:none;font-weight:800;font-size:1.15rem;place-items:center;min-height:120px;cursor:pointer;width:100%}
+#envNote{text-align:center;margin:0;color:#d9d2ff;font-size:.95rem}#goParent{width:auto;min-width:240px;font-size:.85rem;color:#d9d2ff;background:#ffffff14;min-height:44px;padding:6px 14px}.tiny{margin:0;text-align:center;font-size:.75rem}
+/* つぎのひと・けっか */
+#scTurn,#scResult{min-height:calc(100vh - 60px);min-height:calc(100dvh - 60px);align-content:center;gap:16px;padding-top:44px}
+#scTurn{max-width:560px}.big-card{background:#fff;color:#241a4d;border:5px solid #241a4d;border-radius:28px;padding:16px;text-align:center;box-shadow:0 8px 0 #0004}
+#turnPic{display:grid;place-items:center}#turnName{font-weight:900}
+#scResult h2{font-size:clamp(1.9rem,8vw,3.2rem);text-align:center;font-weight:900;color:#ffe45c;-webkit-text-stroke:8px #241a4d;paint-order:stroke fill}
+#resWords{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.rw{background:#fff;color:#241a4d;border:4px solid #ffc527;border-radius:18px;padding:8px 6px;text-align:center;font-weight:800;animation:popin .45s both;display:grid;align-content:center;gap:2px;min-height:112px;font-size:1.05rem;line-height:1.25}
+.rw.m{border-color:#4fc97a}.rw.s{border-color:#b9b2d6;background:#e9e5f7}.rw i{font-style:normal;font-size:2rem;line-height:1.1}.rw small{font-weight:700;color:#5b4c8c}
+@keyframes popin{from{transform:scale(0) rotate(-12deg)}70%{transform:scale(1.12)}to{transform:none}}
+#resFoes{display:flex;justify-content:center;align-items:center;gap:8px;min-height:90px;font-weight:800;flex-wrap:wrap}#resFoes canvas{width:96px;height:96px;aspect-ratio:auto;background:none;animation:popin .5s 1s both}
+#party{position:fixed;inset:0;width:100%;height:100%;aspect-ratio:auto;background:none;border-radius:0;pointer-events:none;z-index:20}
+.rf{position:relative;display:grid;justify-items:center;font-size:.85rem}.rf.new::after{content:"はじめて！";position:absolute;top:-10px;right:-8px;background:#ff5f7e;color:#fff;border:3px solid #fff;border-radius:12px;padding:0 7px;font-size:.8rem;transform:rotate(8deg);animation:popin .4s 1.4s both}
+#resBtns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}#resBtns .pop{min-width:260px;flex:1 1 260px;max-width:460px}#resBtns .soft{min-height:58px;padding:4px 18px}
+/* ずかん */
+#zukanBtn{right:calc(max(10px,env(safe-area-inset-right)) + 58px);display:flex;align-items:center;gap:6px;cursor:pointer;background:#ffe45c}
+#scZukan{max-width:980px;padding-top:54px;gap:12px}#scZukan h2{text-align:center;font-size:clamp(1.5rem,5.6vw,2.4rem);line-height:1.2;font-weight:900;color:#ffe45c;-webkit-text-stroke:8px #241a4d;paint-order:stroke fill}
+#zWho{display:flex;gap:8px;justify-content:center}#zWho button{border:3px solid #ffffff66;border-radius:18px;font-weight:800;background:#ffffff1f}#zWho .on{background:#fff;color:#241a4d;border-color:#ffc527}
+#zBig{display:grid;grid-template-columns:220px 1fr;align-items:center;gap:14px;background:#fff;color:#241a4d;border:5px solid #241a4d;border-radius:28px;box-shadow:0 7px 0 #0004;overflow:hidden;padding:0;text-align:left;width:100%;position:sticky;top:64px;z-index:5}
+#zCv{width:220px;height:146px;aspect-ratio:auto;border-radius:0;cursor:pointer}#zBig b{display:block;font-size:clamp(1.5rem,6vw,2.3rem);line-height:1.2}#zBig p{margin:4px 0;font-weight:700;font-size:1.05rem;padding-right:10px}#zBig small{font-weight:800;color:#5a3bb8;font-size:1rem}
+#zGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}.zc{background:#fff;color:#241a4d;border:4px solid #241a4d;border-radius:18px;padding:4px 2px 6px;display:grid;justify-items:center;font-weight:800;font-size:.95rem;line-height:1.25;box-shadow:0 4px 0 #0004;min-width:0}.zc canvas{width:92px!important;height:92px!important;aspect-ratio:auto;background:none;border-radius:0}.zc small{color:#5a3bb8;font-weight:800}
+.zc.no{background:#ffffff1c;color:#d9d2ff;border:4px dashed #ffffff55;box-shadow:none}.zc.no small{color:#d9d2ff}.zc.boss{border-color:#e59a00;background:#fff8dc}.zc.boss.no{background:#ffe45c1f;border-color:#ffe45c88}.zc.on{outline:5px solid #ffc527}.zc.hop canvas{animation:hop .5s}@keyframes hop{30%{transform:translateY(-22px) scale(.92,1.1)}70%{transform:translateY(0) scale(1.12,.88)}}
+/* あそぶ */
+body.play>.wrap{height:100%;display:flex}#scPlay{display:grid;height:100%;gap:10px;grid-template-rows:auto minmax(150px,1fr) auto;grid-template-columns:minmax(0,1fr)}
+.top{display:flex;align-items:center;gap:10px;padding-right:58px;min-height:48px}.top b{font-size:1.1rem}#dots{display:flex;gap:4px;margin:0 auto 0 0;font-size:1.35rem;line-height:1}#dots span{opacity:.3;filter:grayscale(1)}#dots .on{opacity:1;filter:none}#dots .now{opacity:.8;animation:bob .8s infinite alternate}
+@keyframes bob{to{transform:translateY(-4px)}}
+#stage{position:relative;border:4px solid #241a4d;border-radius:24px;overflow:hidden;min-height:0;background:#3b2780}#stage canvas{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0}
+#foeBar{position:absolute;right:12px;top:12px;width:min(46%,260px);display:flex;align-items:center;gap:6px;font-weight:800;text-shadow:0 2px 0 #241a4d}#foeBar .bar{flex:1;height:20px;border:3px solid #241a4d;border-radius:12px;background:#fff}#foeBar .bar i{background:linear-gradient(#ff9ab0,#f2426b);border-radius:8px}
+#cheer{position:absolute;left:0;right:0;top:20%;text-align:center;font-weight:900;font-size:clamp(1.7rem,7vw,3.1rem);line-height:1.15;color:#ffe45c;-webkit-text-stroke:9px #241a4d;paint-order:stroke fill;pointer-events:none}#cheer.go{animation:cheer .4s both}@keyframes cheer{from{transform:scale(.3)}70%{transform:scale(1.15)}to{transform:none}}
+#side{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto}#side>*{flex:none}#side>:first-child{margin-top:auto}#side>:last-child{margin-bottom:auto}
+#prompt{background:#fff;color:#241a4d;border:5px solid #241a4d;border-radius:24px;padding:10px 12px;min-height:min-content}#prompt.ok{border-color:#35bd68;background:#f0fff3}#prompt.ng{border-color:#ffb300;background:#fffbe8}
+#prompt .pic{font-size:clamp(3.2rem,13vh,6.4rem);line-height:1.12}#prompt .word{font-weight:900;line-height:1.25}
+#reading{font-size:1.15rem;font-weight:700;color:#5a3bb8;line-height:1.45}#hint{color:#8a5200;font-weight:800;font-size:1.05rem;min-height:1.5em}
+#talk{display:flex;align-items:center;gap:10px;min-height:52px}#mic{flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem;background:#ffffff26;border:3px solid #ffffff55}#mic.on{background:#ff5f7e;border-color:#fff;animation:mic 1.3s infinite}
+@keyframes mic{from{box-shadow:0 0 0 0 #ff5f7eaa}to{box-shadow:0 0 0 16px #ff5f7e00}}
+#micBtn{margin-left:auto;flex:none;white-space:nowrap;min-height:44px;padding:4px 12px}#micNote{margin:0;font-size:.95rem;font-weight:700;color:#f1eeff;line-height:1.35}#heardBox{font-size:.9rem;color:#d9d2ff}#heard{color:#fff;font-size:1.1rem}
+#scPlay .acts{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;padding-bottom:7px}#listen{font-weight:800;font-size:1.05rem;min-height:64px}#manual{padding:6px}#scPlay.nomic #manual{animation:nudge 1.1s infinite alternate}@keyframes nudge{from{outline:0 solid #fff0}to{outline:6px solid #fffc}}
+.sub{display:flex;gap:8px;justify-content:flex-end}.sub button{min-height:44px;padding:4px 14px;font-size:.92rem}
+@media (min-width:900px) and (orientation:landscape){#scPlay{grid-template-columns:55fr 45fr;grid-template-rows:auto minmax(0,1fr)}.top{grid-column:1/3}#stage{max-height:640px}#side{max-height:640px}}
+@media (max-width:560px){#setupPlayers{gap:10px}.pcard{grid-template-columns:1fr;padding:8px;justify-items:center}.pcard canvas{width:60px!important;height:60px!important}.lvl,.pcard .rest{grid-column:1}.lvl{width:100%;grid-template-columns:1fr;gap:6px}.lvl button{min-height:46px}#hero{height:clamp(240px,35vh,330px);height:clamp(240px,35dvh,330px)}#resWords{grid-template-columns:1fr 1fr}.rw{min-height:78px}.rw i{font-size:1.5rem}#prompt .pic{font-size:clamp(2.6rem,8vh,4.4rem)}#side{gap:8px}}
+@media (max-height:480px) and (orientation:landscape){#scPlay{grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr);gap:6px}.top{grid-column:1/3}#side{gap:6px}#prompt{padding:4px 10px}#hint:empty{display:none}#prompt .word{font-size:1.7rem!important}#prompt .pic{font-size:2.2rem}}
+@media (max-height:480px) and (orientation:landscape){#hero{height:232px}#scResult{padding-top:0;gap:8px;min-height:0}#scResult h2{font-size:1.6rem;line-height:44px}.rw{min-height:78px;padding:3px 4px;font-size:.92rem}.rw i{font-size:1.4rem}#resFoes{min-height:0}#resFoes canvas{width:62px!important;height:62px!important}#resBtns{gap:8px}#resBtns .pop{min-height:58px;font-size:1.3rem}#scZukan{padding-top:0;gap:8px;grid-template-columns:270px 1fr;align-items:start}#scZukan h2{grid-column:1/3;line-height:46px;font-size:1.5rem}#zWho{grid-column:1/3}#zBig{grid-template-columns:1fr;text-align:center;gap:0;padding-bottom:8px}#zCv{width:100%;height:150px}#zGrid{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:560px){#zBig{grid-template-columns:132px 1fr;gap:8px}#zCv{width:132px;height:138px}#zBig p{font-size:.95rem;margin:2px 0}#zGrid{grid-template-columns:repeat(3,1fr)}#back{padding:0 10px}#zukanBtn{padding:0 10px}#resBtns .pop{min-height:66px}}
+#micNote{word-break:keep-all}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style></head><body><div class="wrap">
 
 <section id="scSetup" class="wrap">
-  <h1>はっきり呪文</h1>
-  <p class="muted" id="envNote"></p>
+  <div id="hero"><canvas id="heroCv" aria-label="まほうつかいが こえで まほうを だして モンスターに あてる え"></canvas><h1><span class="nb">はっきり</span> <span class="nb">じゅもん</span></h1></div>
+  <p class="lead"><span class="nb">ことばを いうと</span> <span class="nb">まほうが でるよ！</span></p>
+  <button id="goPlay" class="pop" type="button">▶ はじめる</button>
   <div class="card" id="setupPlayers"></div>
-  <button id="goPlay" class="big main" type="button">はじめる</button>
+  <p id="envNote"></p>
   <button id="goParent" type="button">おうちの人の画面（おしつづける）</button>
-  <p class="muted">入れないときは、ボタンを続けて5回すばやく押しても入れます。</p>
+  <p class="muted tiny">入れないときは、ボタンを続けて5回すばやく押しても入れます。</p>
 </section>
 
 <section id="scTurn" class="wrap" hidden>
-  <div class="card prompt"><div class="muted">つぎは</div><div class="word" id="turnName"></div><div id="turnPic" class="pic"></div></div>
-  <button id="turnGo" class="big main" type="button">5もん、がんばる！</button>
+  <div class="big-card"><div>つぎは</div><div class="word" id="turnName"></div><div id="turnPic"></div></div>
+  <button id="turnGo" class="pop" type="button">▶ 5もん がんばる！</button>
+</section>
+
+<section id="scResult" class="wrap" hidden>
+  <h2 id="resT"></h2>
+  <div id="resWords"></div><div id="resFoes"></div>
+  <div id="resBtns"><button id="resNext" class="pop" type="button"></button><button id="resAgain" class="soft" type="button">🔁 とばした ことばを いってみる</button><button id="resZukan" class="soft" type="button">📖 ずかん</button><button id="resEnd" class="soft" type="button">おわる</button></div>
+</section>
+
+<section id="scZukan" class="wrap" hidden>
+  <h2 id="zT"></h2><div id="zWho" hidden></div>
+  <div id="zBig"><canvas id="zCv" aria-label="えらんだ モンスター"></canvas><div><b id="zN"></b><p id="zP"></p><small id="zC"></small></div></div>
+  <div id="zGrid"></div>
 </section>
 
 <section id="scPlay" class="wrap" hidden>
-  <div class="row"><div><b id="who"></b> <span class="muted" id="qno"></span></div><div style="text-align:right"><button id="stop" type="button">おわる</button></div></div>
-  <canvas id="cv" width="360" height="200" aria-label="モンスター"></canvas>
-  <div class="bar"><i id="foeHp" style="width:100%"></i></div>
-  <div class="card prompt" id="prompt"><div id="pic" class="pic"></div><div class="word" id="word"></div><div class="muted" id="hint"></div></div>
-  <div class="muted">聞こえた声：<b id="heard">（まだ）</b></div>
-  <div class="row"><button id="manual" class="good big" type="button">✋ 言えた！</button><button id="listen" type="button">🔊 きいてみる</button></div>
-  <button id="micBtn" type="button" hidden>🎤 声をもう一度ひらく</button>
-  <button id="skip" type="button">つぎのことば</button>
-  <p class="muted" id="micNote"></p>
+  <div class="top"><b id="who"></b><div id="dots" aria-hidden="true"></div><button id="stop" class="soft" type="button">おわる</button></div>
+  <div id="stage"><canvas id="cv" aria-label="モンスター"></canvas>
+    <div id="foeBar"><span id="foeName"></span><div class="bar"><i id="foeHp" style="width:100%"></i></div></div><div id="cheer"></div></div>
+  <div id="side">
+    <div class="prompt" id="prompt"><div id="pic" class="pic"></div><div class="word" id="word"></div><div id="reading"></div><div id="hint" aria-live="polite"></div></div>
+    <div id="talk"><div id="mic" aria-hidden="true">🎤</div><div><p id="micNote"></p><div id="heardBox" hidden>きこえた こえ：<b id="heard"></b></div></div><button id="micBtn" class="soft" type="button" hidden>🎤 ひらく</button></div>
+    <div class="acts"><button id="manual" class="pop green" type="button">⭕ いえた！</button><button id="listen" class="soft" type="button">👂 きいてみる</button></div>
+    <div class="sub"><button id="skip" class="soft" type="button">つぎの ことば ▶</button></div>
+  </div>
 </section>
 
 <section id="scParent" class="wrap" hidden>
   <div class="row"><h1>おうちの人</h1><div style="text-align:right"><button id="parentBack" type="button">もどる</button></div></div>
   <div class="card"><h2>判定のきびしさ</h2>
     <select id="strict"><option value="easy">やさしい（聞こえた言葉に、お題がふくまれていれば通じた）</option><option value="normal">ふつう（上位3つの候補のどれかが一致）</option><option value="hard">きびしい（1位の候補が、ぴったり一致）</option></select>
-    <p class="muted">「言えた！」を押すと、そのとき聞こえた文字を、そのお題の書き方として覚えます（下で消せます）。</p></div>
+    <p class="muted">「⭕ いえた！」を押すと、そのとき聞こえた文字を、そのお題の書き方として覚えます（下で消せます）。</p></div>
+  <div class="card"><h2>マイクについて</h2><p class="muted">声の聞き取りは、お使いのブラウザの機能です（ブラウザによっては、文字にするために声が外部へ送られます）。このゲームは声を保存しません。マイクを断っても、お子さんが言えたら「⭕ いえた！」を押せば最後まで遊べます。</p></div>
   <div class="card" id="parentPlayers"></div>
   <div class="card"><h2>おだい（レパートリー）</h2><div id="repList"></div>
     <button id="repAdd" type="button">＋ おだいを足す</button></div>
@@ -76,7 +163,11 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
     <button id="resetRec" type="button">きろくを全部消す（2回おす）</button></div>
 </section>
 </div>
+<a id="back" class="chip" href="../trash/">← しさくばこ</a><button id="mute" class="chip" type="button">🔊</button>
+<button id="zukanBtn" class="chip" type="button">📖 <span id="zNum"></span></button><button id="zBack" class="chip" type="button" style="left:max(10px,env(safe-area-inset-left))" hidden>← もどる</button>
+<canvas id="party" hidden></canvas>
 
+<script src="art.js"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -179,22 +270,24 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
 
   /* ===== 声 ===== */
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var rec = null, want = false, startedAt = 0, quick = 0, onAlts = null, listening = false, stopNote = "", heardIdx = -1, heardText = "", oldIdx = -1, oldText = "";   /* old〜＝前のお題のときに話していた声 */
+  var rec = null, want = false, startedAt = 0, quick = 0, onAlts = null, listening = false, stopNote = "", graceUntil = 0, NOMIC = "こえで いえたら、おうちの ひとが ⭕を おしてね", heardIdx = -1, heardText = "", oldIdx = -1, oldText = "";   /* old〜＝前のお題のときに話していた声 */
   function setMicNote(t) { $("micNote").textContent = t; }
   function makeRec() {
     var r = new SR(); r.lang = "ja-JP"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
-    r.onstart = function () { startedAt = Date.now(); listening = true; stopNote = ""; heardIdx = oldIdx = -1; refreshMic(); };
-    r.onerror = function (e) { if (e.error === "not-allowed" || e.error === "service-not-allowed") { want = false; setMicNote(stopNote = "マイクが許可されていません。「言えた！」ボタンで遊べます。"); refreshMic(); } };
+    r.onstart = function () { if (r !== rec) { try { r.stop(); } catch (e) {} return; } startedAt = Date.now(); listening = true; stopNote = ""; heardIdx = oldIdx = -1; refreshMic(); };
+    r.onerror = function (e) { if (r !== rec) return; if (e.error === "not-allowed" || e.error === "service-not-allowed") { want = false; setMicNote(stopNote = "こえで いえたら、おうちの ひとが ⭕を おしてね"); refreshMic(); } };
     r.onresult = function (e) {
+      if (r !== rec) return;
       for (var i = e.resultIndex; i < e.results.length; i++) {
         var res = e.results[i], alts = []; for (var k = 0; k < res.length; k++) alts.push(res[k].transcript);
         if (onAlts) onAlts(alts, res.isFinal, i);
       }
     };
     r.onend = function () {
+      if (r !== rec) return;   /* ひらき直したあとに届いた、前のマイクの終わり */
       listening = false; refreshMic();
       var sec = (Date.now() - startedAt) / 1000; quick = sec < 1 ? quick + 1 : 0;
-      if (want && quick >= 4) { want = false; setMicNote(stopNote = "声の聞き取りがすぐ止まるので、おやすみしました。「言えた！」で遊べます。"); refreshMic(); }
+      if (want && quick >= 4) { want = false; setMicNote(stopNote = "マイクは おやすみ。いえたら ⭕を おしてね"); refreshMic(); }
       if (want) setTimeout(function () { if (!want) return; try { r.start(); } catch (e) { want = false; refreshMic(); } }, 250);
     };
     return r;
@@ -202,10 +295,11 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
   function refreshMic() {
     var b = $("micBtn"); if (!b) return;
     var inPlay = !$("scPlay").hidden;
-    b.hidden = !(SR && inPlay && !listening);
-    if (inPlay && SR) setMicNote(listening ? "声を聞いています。お題をはっきり言ってね。" : stopNote || "声の聞き取りが止まっています。下の「🎤 声をもう一度ひらく」を押してね。");
+    var wait = want && !listening && !stopNote && Date.now() < graceUntil;
+    b.hidden = !(SR && inPlay && !listening) || wait; $("mic").className = listening ? "on" : ""; $("mic").textContent = listening || wait ? "🎤" : "⭕"; $("scPlay").classList.toggle("nomic", !listening && !wait);
+    if (inPlay) setMicNote(!SR ? NOMIC : listening ? "きいているよ！ はっきり いってみよう" : wait ? "マイクを じゅんびちゅう…" : stopNote || NOMIC);
   }
-  function micStart() { if (!SR) return; want = true; quick = 0; rec = makeRec(); try { rec.start(); } catch (e) { want = false; } }
+  function micStart() { if (!SR) return; want = true; quick = 0; stopNote = ""; graceUntil = Date.now() + 4000; setTimeout(refreshMic, 4100); rec = makeRec(); try { rec.start(); } catch (e) { want = false; } }
   function micStop() { want = false; try { rec && rec.stop(); } catch (e) {} }
 
   var speaking = false, spkId = 0;
@@ -221,28 +315,55 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
   }
 
   /* ===== 画面の切り替え ===== */
-  var SCREENS = ["scSetup", "scTurn", "scPlay", "scParent"];
-  function show(id) { SCREENS.forEach(function (s) { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
+  var SCREENS = ["scSetup", "scTurn", "scPlay", "scResult", "scZukan", "scParent"];
+  var party = HJ.party($("party")), sfx = function (n) { if (locked || !listening) HJ.play(n); };   /* 声を聞いている間は音を出さない */
+  function show(id) {
+    SCREENS.forEach(function (s) { $(s).hidden = s !== id; }); document.body.classList.toggle("play", id === "scPlay"); $("back").hidden = id !== "scSetup" && id !== "scResult"; $("mute").hidden = id === "scParent"; $("zukanBtn").hidden = id !== "scSetup"; $("zBack").hidden = id !== "scZukan"; if (id === "scSetup") $("zNum").textContent = zNumOf(zAll()) + "/" + TYPES.length;
+    if (id !== "scResult") party.stop(); window.scrollTo(0, 0); wake();
+  }
 
   /* ===== はじめの画面 ===== */
-  var MODES = { ehon: "★ やさしい（小さい子向け：絵と読み上げ、短い言葉、「言えた！」で進む）", futsu: "★★ むずかしい（大きい子向け：言いにくい音・早口ことば、声で答える）" };
-  function modeSelect(sel) { var s = el("select"); Object.keys(MODES).forEach(function (k) { var o = el("option", { text: MODES[k], value: k }); if (k === sel) o.selected = true; s.appendChild(o); }); return s; }
+  var UI_KEY = "hakkiri-jumon-ui-v1", ui = null; try { ui = JSON.parse(localStorage.getItem(UI_KEY)); } catch (e) {}
+  if (!ui || !Array.isArray(ui.off)) ui = { off: db.players.map(function (p, i) { return db.players.some(function (x) { return x.name.trim(); }) ? !p.name.trim() : i > 0; }) };   /* はじめは1人。名前があれば、その人たち */
+  function saveUi() { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch (e) {} }
   function drawSetup() {
-    var box = $("setupPlayers"); box.textContent = ""; box.appendChild(el("h2", { text: "あそぶ人（2人まで、交代であそぶ）" }));
+    var box = $("setupPlayers"); box.textContent = "";
     db.players.forEach(function (p, i) {
-      var name = el("input", { type: "text", value: p.name, placeholder: "なまえ（この端末の中だけ）" }), ms = modeSelect(p.mode);
-      name.addEventListener("input", function () { p.name = name.value; save(); }); ms.addEventListener("change", function () { p.mode = ms.value; save(); });
-      box.appendChild(el("div", { className: "item" }, [el("label", { text: "プレイヤー " + (i + 1) }, [name]), el("label", { text: "むずかしさ" }, [ms])]));
+      if (ui.off[i]) { var add = el("button", { type: "button", className: "pcard off" }, [el("span", { className: "nb", text: "＋ " + (i + 1) + "ばんの ひとも" }), el("span", { className: "nb", text: "あそぶ" })]); add.addEventListener("click", function () { ui.off[i] = false; saveUi(); HJ.unlock(); HJ.play("tap"); drawSetup(); }); box.appendChild(add); return; }
+      var name = el("input", { type: "text", value: p.name, placeholder: (i + 1) + "ばん の なまえ" }); name.setAttribute("aria-label", (i + 1) + "ばんの なまえ（この端末の中だけ）");
+      name.addEventListener("input", function () { p.name = name.value; save(); });
+      var lv = el("div", { className: "lvl" }); [["ehon", "★", "みじかい"], ["futsu", "★★", "はやくち"]].forEach(function (m) {
+        var b = el("button", { type: "button", className: p.mode === m[0] ? "on" : "" }, [el("div", { text: m[1] }), el("div", { text: m[2] })]); b.setAttribute("aria-pressed", p.mode === m[0]);
+        b.addEventListener("click", function () { p.mode = m[0]; save(); HJ.unlock(); HJ.play("tap"); drawSetup(); }); lv.appendChild(b); });
+      var kids = [HJ.sprite("", 72, "", i % 2), name, lv];
+      if (db.players.filter(function (x, k) { return !ui.off[k]; }).length > 1) { var rest = el("button", { type: "button", className: "rest", text: "おやすみする" }); rest.addEventListener("click", function () { ui.off[i] = true; saveUi(); drawSetup(); }); kids.push(rest); }
+      box.appendChild(el("div", { className: "pcard" }, kids));
     });
-    $("envNote").textContent = SR ? "声の入力：使えます。はじめるを押すとマイクの許可を聞かれます。" : "このブラウザでは声の入力が使えません。「言えた！」ボタンで遊べます。";
+    $("envNote").textContent = ""; phrases($("envNote"), SR ? "🎤こえで あそぶよ。 マイクが なくても ⭕ボタンで あそべるよ" : "⭕ いえたら、おうちの ひとが ボタンを おしてね （この ブラウザは マイクが つかえません）");
   }
 
   /* ===== あそぶ ===== */
   var S = null; var ignoreUntil = 0, locked = false, cur = null, heardMiss = false, lastHeard = "", foe = null, clock = 0;
-  var TYPES = [{ t: "grass", n: "くさモン", c: "#58c46a" }, { t: "fire", n: "ひモン", c: "#ff7a45" }, { t: "water", n: "みずモン", c: "#4aa8ff" }];
-  function activePlayers() { var a = db.players.filter(function (p) { return p.name.trim(); }); return a.length ? a : [db.players[0]]; }
-  function dispName(p) { return p.name.trim() || "プレイヤー"; }
-  function newFoe() { var f = TYPES[Math.floor(Math.random() * 3)]; foe = { t: f.t, n: f.n, c: f.c, hp: 100 }; $("foeHp").style.width = "100%"; }
+  /* t＝記録のキー（grass・fire・water は前からの名前のまま）。big＝5たいごとに でる おおモン */
+  var TYPES = [
+    { t: "grass", n: "くさモン", s: "あたまの はっぱで ひなたぼっこ" }, { t: "fire", n: "ひモン", s: "さむい ひは みんなの にんきもの" }, { t: "water", n: "みずモン", s: "ぷるぷる ゆれて おさんぽ" },
+    { t: "thunder", n: "かみモン", s: "びりびり つのが じまんだよ" }, { t: "ice", n: "こおりモン", s: "だっこすると ひんやり つめたい" }, { t: "rock", n: "いわモン", s: "かくれんぼが とっても じょうず" },
+    { t: "wind", n: "かぜモン", s: "ふわふわ くもに のって くるよ" }, { t: "star", n: "ほしモン", s: "よるに なると ぴかぴか ひかる" }, { t: "ghost", n: "おばけモン", s: "びっくり させるのが だいすき" },
+    { t: "mush", n: "きのこモン", s: "あめの ひは かさを かしてくれる" }, { t: "sweet", n: "プリンモン", s: "あまい においが するよ" }, { t: "robo", n: "ロボモン", s: "おそうじも できる おりこうさん" },
+    { t: "bTree", n: "もりモン", s: "もりで いちばん おおきな き", big: 1 }, { t: "bOcto", n: "たこモン", s: "8ほんの あしで だいダンス", big: 1 }, { t: "bVolc", n: "かざんモン", s: "おこると あたまが どっかーん", big: 1 }, { t: "bSnow", n: "ゆきモン", s: "バケツの ぼうしが おきにいり", big: 1 }, { t: "boss", n: "まおうモン", s: "ほんとうは さびしがりや", big: 1 }
+  ];
+  function typeOf(t) { return TYPES.filter(function (x) { return x.t === t; })[0] || TYPES[0]; }
+  function zOf(p) { return p.zukan || (p.zukan = {}); }
+  function zNumOf(z) { return TYPES.filter(function (x) { return z[x.t] > 0; }).length; }
+  function zAll() { var a = {}; db.players.forEach(function (p) { TYPES.forEach(function (x) { a[x.t] = (a[x.t] || 0) + (zOf(p)[x.t] || 0); }); }); return a; }
+  function activePlayers() { var a = db.players.filter(function (p, i) { return !ui.off[i]; }); return a.length ? a : [db.players[0]]; }
+  function dispName(p) { return p.name.trim() || (db.players.indexOf(p) + 1) + "ばん"; }
+  var lastFoe = "";
+  function newFoe() {   /* まだ あっていない モンスターが すこし でやすい。5たい たおすと、つぎは おおモン */
+    var z = zOf(S.ps[S.turn % S.ps.length]), sum = 0; TYPES.forEach(function (x) { sum += z[x.t] || 0; }); var big = sum > 0 && sum % 6 === 5;
+    var pool = TYPES.filter(function (x) { return !!x.big === big && x.t !== lastFoe; }), w = pool.map(function (x) { return z[x.t] ? 1 : 3; }), k = Math.random() * w.reduce(function (a, b) { return a + b; }, 0), i = 0; while (i < pool.length - 1 && k >= w[i]) { k -= w[i]; i++; }
+    var f = pool[i]; lastFoe = f.t; foe = { t: f.t, n: f.n, hp: 100, dmg: big ? 20 : 34, big: big, born: clock, seed: Math.random() * 6 }; $("foeHp").style.width = "100%"; $("foeName").textContent = (big ? "👑 " : "") + f.n; if (big) { cheer("おおモンが でた！"); sfx("boss"); later(1700, function () { if (/おおモン/.test($("cheer").textContent)) $("cheer").textContent = ""; }); }
+  }
   function pickItem(p) {
     var lv = p.mode === "ehon" ? [1, 2] : [3], all = db.rep.filter(function (it) { return it && String(it.reading || "").trim(); }), pool = all.filter(function (it) { return lv.indexOf(+it.level) >= 0; });
     if (!pool.length) pool = all; if (!pool.length) return null;
@@ -256,19 +377,28 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
   function startSession() {
     var ps = activePlayers();
     if (ps.length > 1 && ps[0] === ps[1]) ps = [ps[0]];
-    S = { ps: ps, turn: 0, q: 0 }; cur = null; show("scTurn"); announceTurn();
+    S = { ps: ps, turn: 0, q: 0, n: 5, queue: [], res: [], foes: [], news: {} }; lastFoe = ""; cur = null; foe = null;
     if (SR) micStart();
+    if (ps.length > 1) { show("scTurn"); announceTurn(); } else beginTurn();
   }
   function announceTurn() {
-    var p = S.ps[S.turn % S.ps.length]; $("turnName").textContent = dispName(p) + "の番"; $("turnPic").textContent = p.mode === "ehon" ? "🌟" : "⚔️"; S.q = 0;
+    var p = S.ps[S.turn % S.ps.length]; $("turnName").textContent = dispName(p) + "の ばん！"; $("turnPic").textContent = ""; $("turnPic").appendChild(HJ.sprite("", 190, "", db.players.indexOf(p) % 2)); S.q = 0;
   }
+  function beginTurn() { S.q = 0; S.n = S.queue.length || 5; S.res = []; S.foes = []; S.news = {}; $("cheer").textContent = ""; show("scPlay"); if (!foe || foe.dead) newFoe(); nextQuestion(); refreshMic(); }
+  var advT = 0, fxT = [];
+  function stopFx() { clearTimeout(advT); advT = 0; fxT.forEach(clearTimeout); fxT = []; $("cheer").textContent = ""; $("cheer").className = ""; shot = null; parts.clear(); }
+  function later(ms, fn) { fxT.push(setTimeout(fn, ms)); }
+  function cheer(t) { var c = $("cheer"); c.textContent = ""; t.split(" ").forEach(function (w) { c.appendChild(el("span", { className: "nb", text: w })); c.appendChild(document.createTextNode(" ")); }); c.className = ""; void c.offsetWidth; c.className = "go"; }
+  function phrases(box, text) { box.textContent = ""; String(text).split(/\s+/).forEach(function (w) { box.appendChild(el("span", { className: w.length <= 9 ? "nb" : "", text: w })); box.appendChild(document.createTextNode(" ")); }); }
   function nextQuestion() {
-    var p = S.ps[S.turn % S.ps.length], it = pickItem(p); if (!it) { $("word").textContent = "おだいがありません"; return; }
+    var p = S.ps[S.turn % S.ps.length], it = S.queue.length ? S.queue.shift() : pickItem(p); if (!it) { $("word").textContent = "おだいがありません"; return; }
     cur = it; locked = false; heardMiss = false; lastHeard = ""; ignoreUntil = Date.now() + 500; oldIdx = heardIdx; oldText = heardText;
     var ehon = p.mode === "ehon";
-    $("who").textContent = dispName(p); $("qno").textContent = (S.q + 1) + " / 5";
-    $("pic").textContent = ehon ? (it.pic || "") : ""; $("word").textContent = ehon ? it.reading : (it.label || it.reading); $("hint").textContent = ehon ? "" : (it.label ? it.reading : "");
-    $("prompt").className = "card prompt"; $("heard").textContent = "（まだ）";
+    $("who").textContent = dispName(p); $("dots").textContent = ""; for (var d = 0; d < S.n; d++) $("dots").appendChild(el("span", { text: "⭐", className: d < S.q ? "on" : d === S.q ? "now" : "" }));
+    $("pic").textContent = ehon ? (it.pic || "") : ""; phrases($("word"), ehon ? it.reading : (it.label || it.reading)); $("hint").textContent = "";
+    phrases($("reading"), !ehon && it.label ? it.reading : ""); $("pic").hidden = !$("pic").textContent;
+    var n = $("word").textContent.replace(/\s/g, "").length; $("word").style.fontSize = n <= 7 ? "clamp(2.3rem,11vw,3.4rem)" : n <= 14 ? "clamp(1.7rem,7vw,2.3rem)" : n <= 26 ? "1.5rem" : "1.2rem"; $("reading").style.fontSize = n > 26 ? "1rem" : "";
+    $("prompt").className = "prompt"; $("heard").textContent = ""; $("heardBox").hidden = true;
     if (ehon) speak(it.reading);
   }
   function endQuestion(voiceOk) {   // にがてノートの更新
@@ -285,62 +415,128 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
       if (lastHeard) { cur.spell = cur.spell || []; if (cur.spell.indexOf(lastHeard) < 0 && !matches(cur, [lastHeard], "normal") && cur.spell.length < 10) cur.spell.push(lastHeard); }
       endQuestion(false);
     }
-    $("hint").textContent = p.mode !== "ehon" && cur.label ? cur.reading : "";   /* 「もういちど…」を残さない */
-    $("prompt").className = "card prompt ok"; hit(p);
-    setTimeout(function () { advance(); }, 1000);
+    $("hint").textContent = "";   /* 「もういちど…」を残さない */
+    S.res.push({ it: cur, how: fromVoice ? "v" : "m" });
+    $("prompt").className = "prompt ok"; hit(p, fromVoice);
+    advT = setTimeout(advance, foe.dead ? 2300 : 1250);
   }
-  function hit(p) {
-    foe.hp -= 34; $("foeHp").style.width = Math.max(0, foe.hp) + "%"; shake = 12;
-    if (foe.hp <= 0) { p.zukan[foe.t] = (p.zukan[foe.t] || 0) + 1; save(); $("hint").textContent = foe.n + "をたおした！ ずかんにのったよ"; foe.dead = true; }
+  function kindOf(it) { var r = norm(it.reading); return r === norm("ファイア") ? "fire" : r === norm("ウォーター") ? "water" : r === norm("サンダー") ? "thunder" : "star"; }
+  var FXC = { fire: ["#ffe27a", "#ff8a2b", "#ff5a3c"], water: ["#fff", "#7fd4ff", "#3f9cf5"], thunder: ["#fff", "#ffe13d", "#ffb300"], star: ["#fff", "#ffd23d", "#ff8fc2", "#8fe8ff"] };
+  /* 数はその場で決め、絵だけ後から追う：ためる0.15秒 → 飛ぶ0.35秒 → あたる */
+  function hit(p, voice) {
+    var f = foe, k = kindOf(cur); f.hp -= f.dmg; if (f.hp <= 0) { zOf(p); if (!p.zukan[f.t]) S.news[f.t] = 1; p.zukan[f.t] = (p.zukan[f.t] || 0) + 1; save(); f.dead = true; S.foes.push(f.t); }
+    shot = { k: k, at: clock, voice: voice, emo: k === "star" && cur.pic ? cur.pic : "" }; sfx("cast");
+    later(500, function () {
+      $("foeHp").style.width = Math.max(0, f.hp) + "%"; f.hitAt = clock; shake = HJ.calm ? 0 : 9; sfx("hit"); parts.burst(foeXY.x, foeXY.y, voice ? 24 : 16, FXC[k], voice ? 260 : 200); cheer(voice ? "はっきり いえた！" : "いえたね！");
+    });
+    if (f.dead) { later(1050, function () { f.outAt = clock; sfx(S && S.news[f.t] ? "found" : "down"); cheer(S && S.news[f.t] ? "はじめての " + f.n + "！" : f.n + "を やっつけた！"); }); later(1650, function () { parts.burst(foeXY.x, foeXY.y, 34, ["#ffe45c", "#fff", "#ff9ac6", "#8fe8ff"], 300); }); }
   }
   function advance() {
     if (!S || $("scPlay").hidden) return;
-    S.q++;
-    if (foe.dead) newFoe();
-    if (S.q >= 5) { S.turn++; micIdle(); show("scTurn"); announceTurn(); return; }
+    stopFx(); S.q++;
+    if (foe.dead && S.q < S.n) newFoe();
+    if (S.q >= S.n) { showResult(); return; }
     nextQuestion();
   }
-  function micIdle() {}
+  $("stage").addEventListener("click", function () { if (S && locked && advT && foe && (foe.outAt || (!foe.dead && foe.hitAt))) advance(); });   /* 演出はタップで先へ */
+  function showResult() {
+    var okN = S.res.filter(function (x) { return x.how !== "s"; }).length, skipped = S.res.filter(function (x) { return x.how === "s"; });
+    phrases($("resT"), !okN ? "また いって みようね" : okN === S.res.length ? S.n + "もん できたね！" : okN + "こ いえたね！"); $("resAgain").hidden = !skipped.length; S.skipped = skipped.map(function (x) { return x.it; });
+    var box = $("resWords"), fb = $("resFoes"); box.textContent = ""; fb.textContent = ""; micStop(); cur = null;
+    S.res.forEach(function (r, i) {
+      var c = el("div", { className: "rw " + (r.how === "v" ? "" : r.how) }), w = el("div"); phrases(w, r.it.reading); if (r.it.reading.length > 12) w.style.fontSize = r.it.reading.length > 30 ? ".72rem" : ".85rem";
+      c.appendChild(el("i", { text: r.it.pic || "⭐" })); c.appendChild(w); c.appendChild(el("small", { text: r.how === "v" ? "🎤 こえで いえた" : r.how === "m" ? "⭕ いえた" : "また こんど" })); c.style.animationDelay = (.15 + i * .14) + "s"; box.appendChild(c);
+    });
+    if (S.foes.length) { S.foes.forEach(function (t) { var d = el("div", { className: "rf" + (S.news[t] ? " new" : "") }, [HJ.sprite(t, 96, "happy"), el("span", { text: typeOf(t).n })]); fb.appendChild(d); }); fb.appendChild(el("span", { text: S.foes.length + "たい やっつけた！" })); }
+    $("resNext").textContent = S.ps.length > 1 ? "▶ つぎは " + dispName(S.ps[(S.turn + 1) % S.ps.length]) : "▶ もう 5もん";
+    show("scResult"); if (S.res.some(function (r) { return r.how !== "s"; })) party.go(); locked = true; sfx("win");
+  }
+  $("resNext").addEventListener("click", function () { if (!S) return; HJ.unlock(); S.turn++; if (SR && !stopNote) micStart(); beginTurn(); });
+  $("resAgain").addEventListener("click", function () { if (!S || !S.skipped.length) return; HJ.unlock(); S.queue = S.skipped.slice(); if (SR && !stopNote) micStart(); beginTurn(); });
+  $("resEnd").addEventListener("click", quit);
+  function quit() { stopFx(); micStop(); try { window.speechSynthesis.cancel(); } catch (e) {} S = null; cur = null; locked = false; show("scSetup"); drawSetup(); }
   function onHeard(alts, isFinal, idx) {
     heardIdx = idx; heardText = alts[0];
     if (!S || $("scPlay").hidden || locked || speaking || Date.now() < ignoreUntil || !cur) return;
     var mode = db.strict || "normal";
     if (idx === oldIdx && (matches(cur, [oldText], mode) || !matches(cur, alts.slice(0, 1), mode))) return;   /* 前のお題の声の確定が遅れて届いた分は数えない */
-    $("heard").textContent = alts[0]; lastHeard = alts[0];
+    $("heard").textContent = alts[0]; $("heardBox").hidden = false; lastHeard = alts[0];
     if (mode === "hard" && !isFinal) return;
     if (matches(cur, mode === "hard" || !isFinal ? alts.slice(0, 1) : alts, mode)) { var p = S.ps[S.turn % S.ps.length]; stOf(p, cur.id).t++; success(true); return; }
-    if (isFinal && norm(alts[0])) { var q = S.ps[S.turn % S.ps.length]; stOf(q, cur.id).t++; heardMiss = true; save(); $("prompt").className = "card prompt ng"; $("hint").textContent = "もういちど、ゆっくり、はっきり"; }
+    if (isFinal && norm(alts[0])) { var q = S.ps[S.turn % S.ps.length]; stOf(q, cur.id).t++; heardMiss = true; save(); $("prompt").className = "prompt ng"; phrases($("hint"), "おしい！ もういちど いってみよう"); }
   }
   onAlts = onHeard;
 
-  /* 絵（モンスター）。減点なし、通じるほど弱る */
-  var cv = $("cv"), ctx = cv.getContext("2d"), shake = 0;
-  (function () { var d = Math.min(2, window.devicePixelRatio || 1); cv.width = 360 * d; cv.height = 200 * d; ctx.setTransform(d, 0, 0, d, 0, 0); })();
-  var last = 0;
-  function frame(ts) {
-    var dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; clock += dt;
-    ctx.save(); ctx.clearRect(0, 0, 360, 200); ctx.fillStyle = "#1a1740"; ctx.fillRect(0, 0, 360, 200); ctx.fillStyle = "#120f2c"; ctx.fillRect(0, 160, 360, 40);
-    if (shake > 0) { ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake); shake = Math.max(0, shake - dt * 40); }
-    if (foe && !$("scPlay").hidden) {
-      var cx = 180, cy = 92 + Math.sin(clock * 2.2) * 5; if (foe.hp <= 0) ctx.globalAlpha = .25;
-      ctx.fillStyle = foe.c; ctx.fillRect(cx - 55, cy - 45, 110, 95); ctx.fillStyle = "#fff"; ctx.fillRect(cx - 32, cy - 18, 20, 24); ctx.fillRect(cx + 12, cy - 18, 20, 24);
-      ctx.fillStyle = "#1b1740"; ctx.fillRect(cx - 25, cy - 8, 9, 14); ctx.fillRect(cx + 16, cy - 8, 9, 14); ctx.fillRect(cx - 14, cy + 22, 28, 6);
-      if (foe.t === "grass") { ctx.fillStyle = foe.c; ctx.fillRect(cx - 3, cy - 68, 6, 24); ctx.fillRect(cx - 20, cy - 60, 18, 8); ctx.fillRect(cx + 2, cy - 72, 18, 8); }
-      if (foe.t === "fire") { ctx.fillStyle = "#ffd23d"; ctx.fillRect(cx - 12, cy - 70, 24, 24); ctx.fillStyle = "#ff4d3d"; ctx.fillRect(cx - 6, cy - 60, 12, 14); }
-      if (foe.t === "water") { ctx.fillStyle = "#d6f2ff"; ctx.fillRect(cx - 5, cy - 68, 10, 22); ctx.fillRect(cx - 12, cy - 58, 24, 10); }
-      ctx.globalAlpha = 1;
-    }
-    ctx.restore(); requestAnimationFrame(frame);
+  /* ===== モンスターずかん ===== */
+  var zFrom = "scSetup", zP = 0, zSel = null, zAt = -9;
+  function openZukan(from) {
+    zFrom = from; var ps = activePlayers(); zP = from === "scResult" && S ? S.turn % S.ps.length : Math.min(zP, ps.length - 1); zSel = null; HJ.unlock(); HJ.play("tap"); drawZukan(); show("scZukan");
   }
-  requestAnimationFrame(frame);
+  function drawZukan() {
+    var ps = activePlayers(), p = ps[zP] || ps[0], z = zOf(p), who = $("zWho"), g = $("zGrid"), n = zNumOf(z); who.textContent = ""; g.textContent = ""; who.hidden = ps.length < 2;
+    ps.forEach(function (x, i) { var b = el("button", { type: "button", className: i === zP ? "on" : "", text: dispName(x) }); b.addEventListener("click", function () { zP = i; zSel = null; HJ.play("tap"); drawZukan(); }); who.appendChild(b); });
+    phrases($("zT"), "モンスターずかん " + n + "/" + TYPES.length);
+    if (!zSel) zSel = (S && zFrom === "scResult" && S.foes.length ? typeOf(S.foes[S.foes.length - 1]) : TYPES.filter(function (x) { return z[x.t]; })[0]) || TYPES[0];
+    TYPES.forEach(function (x) {
+      var c = z[x.t] || 0, b = el("button", { type: "button", className: "zc" + (c ? "" : " no") + (x.big ? " boss" : "") + (x === zSel ? " on" : "") }, [HJ.sprite(x.t, 92, c ? "" : "shadow"), el("span", { text: c ? x.n : "？？？" }), el("small", { text: c ? "×" + c : x.big ? "👑" : "まだ" })]);
+      b.addEventListener("click", function () { zSel = x; Array.prototype.forEach.call(g.children, function (k) { k.classList.remove("on", "hop"); }); void b.offsetWidth; b.classList.add("on", "hop"); zShow(c); zPoke(c); }); g.appendChild(b);
+    });
+    zShow(z[zSel.t] || 0);
+  }
+  function zShow(c) {
+    $("zBig").setAttribute("data-c", c); $("zN").textContent = c ? zSel.n : "？？？"; phrases($("zP"), c ? zSel.s : zSel.big ? "5たい たおすと でてくる おおモンだよ" : "じゅもんを いって さがしに いこう"); $("zC").textContent = c ? "やっつけた " + c + "かい" : "";
+  }
+  function zPoke(c) { HJ.unlock(); zAt = clock; HJ.play("boing"); parts.burst($("zCv").clientWidth / 2, 70, c ? 16 : 5, FXC.star, 170); if (c) speak(zSel.n + "。" + zSel.s); }   /* 字が よめなくても、なまえが きこえる */
+  $("zCv").addEventListener("click", function () { zPoke(+$("zBig").getAttribute("data-c")); });
+  $("zukanBtn").addEventListener("click", function () { openZukan("scSetup"); }); $("resZukan").addEventListener("click", function () { party.stop(); openZukan("scResult"); });
+  $("zBack").addEventListener("click", function () { try { speechSynthesis.cancel(); } catch (e) {} speaking = false; parts.clear(); HJ.play("tap"); show(zFrom); });
+  function zukanDraw(dt) {
+    var q = HJ.fit($("zCv")), c = q.c, w = q.w, h = q.h; if (!w || !h || !zSel) return; HJ.scene(c, w, h, clock, q.d, h * .24, PLACE[zSel.t]);
+    var u = clock - zAt, j = u < .9 ? Math.abs(Math.sin(u / .9 * Math.PI * 2)) * (1 - u) : 0, s = Math.min(w, h) / (HJ.isBoss(zSel.t) ? 168 : 150), known = +$("zBig").getAttribute("data-c");
+    if (known) HJ.mon(c, zSel.t, w / 2, h - 8 - j * 34, s, clock, { mood: u < 1.4 ? "happy" : "", look: Math.sin(clock * .8), sx: 1 - j * .12, sy: 1 + j * .12 });
+    else { var sp = zShadow[zSel.t] || (zShadow[zSel.t] = HJ.sprite(zSel.t, 150, "shadow")), k = h * .92, dx = u < .5 ? Math.sin(u * 40) * 6 : 0; c.drawImage(sp, w / 2 - k / 2 + dx, h - k, k, k); c.font = "900 " + h * .3 + "px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff"; c.fillText("？", w / 2 + dx, h * .58); }
+    parts.step(dt); parts.draw(c);
+  }
+  var zShadow = {};
 
-  $("goPlay").addEventListener("click", function () { startSession(); });
-  $("turnGo").addEventListener("click", function () { show("scPlay"); if (!foe || foe.dead) newFoe(); nextQuestion(); refreshMic(); if (!SR) setMicNote("声の入力は使えません。おうちの人が聞いて「言えた！」を押してね。"); });
-  $("stop").addEventListener("click", function () { micStop(); try { window.speechSynthesis.cancel(); } catch (e) {} show("scSetup"); drawSetup(); });
+  /* 絵。はじめの画面とあそぶ画面のときだけ動かす */
+  var shake = 0, parts = new HJ.Parts(), shot = null, foeXY = { x: 0, y: 0 }, last = 0, raf = 0, demo = -1;
+  function wake() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  function ease(k) { return k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k); }
+  function hero(dt) {
+    var q = HJ.fit($("heroCv")), c = q.c, w = q.w, h = q.h, s = Math.min(1.35, h / 300, w / 330), n = Math.floor(clock / 3.6), u = clock % 3.6, T = ["fire", "thunder", "water"][n % 3], F = ["grass", "ghost", "fire", "mush", "robo", "sweet"][n % 6], say = ["ファイア！", "サンダー！", "ウォーター！"][n % 3];
+    if (!w || !h) return; HJ.scene(c, w, h, clock, q.d); var gy = h - 16 * s, wx = Math.max(56 * s, w / 2 - 230 * s), mx = Math.min(w - 70 * s, w / 2 + 215 * s), cast = u > .7 && u < 1.9 ? 1 : 0, out = ease((u - 2.5) / .5), inn = ease(u / .4);
+    if (u < 3) HJ.mon(c, F, mx, gy, s * 1.02 * inn * (1 - out), clock, { mood: u > 1.75 ? (u > 2.2 ? "dizzy" : "hit") : "", rot: out * 7, look: -1, flash: 1 - (u - 1.75) * 4 > 0 && u > 1.75 ? 1 - (u - 1.75) * 4 : 0 });
+    HJ.wizard(c, wx, gy, s, clock, cast); if (u > .5 && u < 2.3) HJ.bubble(c, wx + 104 * s, gy - 122 * s, say, 19 * s, Math.min(1, (u - .5) * 7) * Math.min(1, (2.3 - u) * 7));
+    if (u > 1.15 && u < 1.75) { var k = (u - 1.15) / .6; HJ.bolt(c, T, wx + 60 * s + (mx - wx - 60 * s) * k, gy - 74 * s - Math.sin(k * 3.14) * 16 * s + k * 20 * s, 15 * s, clock); }
+    if (u > 1.75 && demo !== n) { demo = n; parts.burst(mx, gy - 54 * s, 22, FXC[T], 210); } parts.step(dt); parts.draw(c);
+  }
+  var PLACE = { grass: "meadow", mush: "meadow", sweet: "meadow", bTree: "meadow", water: "sea", star: "sea", bOcto: "sea", fire: "volcano", rock: "volcano", bVolc: "volcano", ice: "snow", wind: "snow", bSnow: "snow" };   /* モンスターの すみか。ほかは よるの おしろ */
+  function stage(dt) {
+    var q = HJ.fit($("cv")), c = q.c, w = q.w, h = q.h; if (!w || !h) return; var s = Math.min(w / 340, h / 260, 1.7), gy = h * .9, p = S && S.ps[S.turn % S.ps.length], wx = 48 * s + (w > 420 ? w * .05 : 0), mx = w * .7;
+    foeXY.x = mx; foeXY.y = gy - (foe && foe.big ? 88 : 66) * s; c.save();
+    if (shake > 0) { c.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake); shake = Math.max(0, shake - dt * 30); }
+    HJ.scene(c, w, h, clock, q.d, h * .26, foe ? PLACE[foe.t] : "");
+    if (foe) {
+      var hi = foe.hitAt ? clock - foe.hitAt : 9, o = foe.outAt ? ease((clock - foe.outAt) / .6) : 0, inn = ease((clock - foe.born) / .35), sq = hi < .25 ? Math.sin(hi / .25 * 3.14) * .28 : 0;
+      if (o < 1) HJ.mon(c, foe.t, mx + (hi < .3 ? 14 * s * Math.sin(hi / .3 * 3.14) : 0), gy - o * 50 * s, s * (foe.big ? 1.36 : 1.3) * inn * (1 - o), clock, { seed: foe.seed, look: -1, mood: hi < .55 ? "hit" : foe.hitAt && foe.dead || foe.hp <= foe.dmg && foe.hitAt ? "dizzy" : "", flash: hi < .2 ? 1 - hi * 5 : 0, sx: 1 + sq, sy: 1 - sq, rot: o * 9 });
+    }
+    var a = shot ? clock - shot.at : 9; HJ.wizard(c, wx, gy + 4, s * .95, clock, a < .7 ? Math.min(1, a * 8) : 0, p ? db.players.indexOf(p) % 2 : 0);
+    if (shot && a > .15 && a < .5) { var k = (a - .15) / .35, x = wx + 48 * s + (mx - wx - 48 * s) * k, y = gy - 96 * s + (foeXY.y - gy + 96 * s) * k - Math.sin(k * 3.14) * 24 * s, r = (shot.voice ? 20 : 14) * s; HJ.bolt(c, shot.k, x, y, r, clock); if (shot.emo) { c.font = 26 * s + "px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(shot.emo, x, y); } }
+    parts.step(dt); parts.draw(c); c.restore();
+  }
+  function frame(ts) {
+    var dt = Math.min(.05, Math.max(0, (ts - last) / 1000) || 0); last = ts; clock += dt; raf = 0;
+    var a = !$("scSetup").hidden, b = !$("scPlay").hidden, z = !$("scZukan").hidden; if (a) hero(dt); else if (b) stage(dt); else if (z) zukanDraw(dt); if (a || b || z) raf = requestAnimationFrame(frame);
+  }
+
+  $("goPlay").addEventListener("click", function () { HJ.unlock(); HJ.play("tap"); parts.clear(); startSession(); });
+  $("turnGo").addEventListener("click", function () { if (!S) return; HJ.unlock(); HJ.play("tap"); beginTurn(); });
+  $("stop").addEventListener("click", quit); HJ.muteButton($("mute"));
   $("micBtn").addEventListener("click", function () { micStop(); setTimeout(function () { micStart(); refreshMic(); }, 150); });
   $("manual").addEventListener("click", function () { success(false); });
   $("listen").addEventListener("click", function () { if (cur) speak(cur.reading); });
-  $("skip").addEventListener("click", function () { if (locked || !cur) return; locked = true; endQuestion(false); advance(); });
+  $("skip").addEventListener("click", function () { if (locked || !cur) return; locked = true; S.res.push({ it: cur, how: "s" }); endQuestion(false); advance(); });
 
   /* ===== おうちの人の画面（2秒おして入る） ===== */
   var holdT = null, taps = [];
@@ -364,7 +560,7 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
   function drawParent() {
     $("strict").value = db.strict || "normal";
     var pb = $("parentPlayers"); pb.textContent = ""; pb.appendChild(el("h2", { text: "図鑑（たおしたモンスター）" }));
-    db.players.forEach(function (p) { if (!p.name.trim()) return; var z = p.zukan || {}; pb.appendChild(el("p", { className: "muted", text: dispName(p) + "： くさモン " + (z.grass || 0) + " ／ ひモン " + (z.fire || 0) + " ／ みずモン " + (z.water || 0) })); });
+    db.players.forEach(function (p) { if (!p.name.trim() && !Object.keys(p.zukan || {}).length) return; var z = p.zukan || {}; pb.appendChild(el("p", { className: "muted", text: dispName(p) + "： くさモン " + (z.grass || 0) + " ／ ひモン " + (z.fire || 0) + " ／ みずモン " + (z.water || 0) + TYPES.slice(3).filter(function (x) { return z[x.t]; }).map(function (x) { return " ／ " + x.n + " " + z[x.t]; }).join("") })); });
     drawRep(); drawStats(); $("exportBox").value = ""; $("ioMsg").textContent = "";
   }
   function drawRep() {
@@ -391,7 +587,7 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
   function drawStats() {
     var box = $("stats"); box.textContent = "";
     db.players.forEach(function (p) {
-      if (!p.name.trim()) return;
+      if (!p.name.trim() && !Object.keys(p.st || {}).length) return;
       box.appendChild(el("h2", { text: dispName(p) }));
       var tv = 0, tm = 0, g = {}, rows = [];
       db.rep.forEach(function (it) {
@@ -414,7 +610,7 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
     db.players.forEach(function (p) { p.st = {}; p.zukan = {}; }); save(); rr = 0; $("resetRec").textContent = "きろくを全部消す（2回おす）"; drawParent();
   });
 
-  window.__home = { matches: matches, groupsOf: groupsOf, db: function () { return db; } };
+  window.__home = { s: function () { return S; }, foe: function () { return foe; }, matches: matches, groupsOf: groupsOf, db: function () { return db; } };
   drawSetup(); show("scSetup");
 })();
 </script></body></html>

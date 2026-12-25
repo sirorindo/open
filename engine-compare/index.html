@@ -1,17 +1,25 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>コインあつめ くらべ（エンジンのちがい試作）</title>
-<style>body{font-family:sans-serif;background:#123;color:#fff;max-width:480px;margin:0 auto;padding:16px}a{display:block;background:#2a5a8c;color:#fff;border-radius:10px;padding:14px;margin:10px 0;text-decoration:none;font-size:18px}small{display:block;opacity:.8;font-size:13px;margin-top:4px}</style></head><body>
-<h1>コインあつめ くらべ</h1>
-<p>おなじゲームを4つの作り方で作りました。30秒でコインをあつめよう。赤いのはばくだん！</p>
-<a href="canvas.html">① 手書き（Canvas）<small>ライブラリなし。いちばん軽い</small></a>
-<a href="phaser.html">② Phaser<small>2Dゲーム用のエンジン</small></a>
-<a href="babylon.html">③ Babylon.js<small>3Dで見せる版。はじめは読み込みが少し長い（約2MB）</small></a>
-<a href="three.html">④ Three.js<small>お仕事体験などと同じ作り方の3D版。③と見た目をそろえてあります（約420KB）</small></a>
-<h2 style="margin-top:28px">どこから差が出る？（はかる）</h2>
-<p>ボタンを押すと、数を段階で増やしながらfps（1秒の画面更新数）を自動ではかります。iPadで開いて、最後の画面をスクショして送ってね。</p>
+<style>*{box-sizing:border-box}body{font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic",sans-serif;margin:0;color:#17395c;background:linear-gradient(#6cc8ff,#d8f4ff 60%,#a5e08a 60%,#7cc862) fixed;min-height:100vh;min-height:100dvh;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}
+main{max-width:900px;margin:auto}a{color:inherit;text-decoration:none}.back{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;background:#fff;border-radius:22px;font-weight:bold}
+h1{text-align:center;margin:4px 0;font-size:clamp(30px,6vw,48px);color:#fff;-webkit-text-stroke:8px #17609e;paint-order:stroke fill}
+.hero{display:block;width:100%;height:auto;max-height:34vh}.fall{animation:f 2.4s linear infinite}.b{animation-delay:-.8s}.c{animation-delay:-1.6s}@keyframes f{from{transform:translateY(-70px)}to{transform:translateY(150px)}}
+.go{display:block;width:min(420px,100%);margin:6px auto 4px;padding:16px;text-align:center;font-size:32px;font-weight:bold;background:#ffd52e;border:4px solid #fff;border-radius:40px;box-shadow:0 7px 0 #d28b00}.go:active{transform:translateY(5px);box-shadow:0 2px 0 #d28b00}
+p{text-align:center;font-weight:bold;margin:14px 0 8px}.g{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.g a{background:#fff;border-radius:18px;padding:10px;text-align:center;font-weight:bold;font-size:18px;box-shadow:0 5px 0 #17609e44}.g svg{display:block;width:100%;height:80px}small{display:block;font-size:12px;font-weight:normal;margin-top:4px}span{display:inline-block}
+details{margin-top:22px;background:#17395c;color:#fff;border-radius:14px;padding:0 14px}summary{min-height:44px;padding:12px 0;cursor:pointer}details a{display:block;padding:12px;margin:0 0 10px;background:#2a5a8c;border-radius:10px}
+.g a{word-break:keep-all}@media(max-width:640px){.g{grid-template-columns:1fr 1fr}.g a{font-size:16px;padding:10px 4px}}@media(prefers-reduced-motion:reduce){.fall{animation:none}}</style></head><body><main>
+<a class="back" href="../trash/">← しさくばこ</a><h1>コインあつめ</h1>
+<svg class="hero" viewBox="0 0 600 200" aria-label="おちてくる コインを あおい たまで あつめる"><defs><g id="coin"><circle r="21" fill="#e79a00"/><circle r="17" fill="#ffd52e"/><path d="M0-11 3-4 11-3 5 2 7 10 0 6-7 10-5 2-11-3-3-4Z" fill="#fff3a8"/></g><g id="bomb"><path d="M8-15Q14-30 25-24" fill="none" stroke="#8a5a2b" stroke-width="4"/><circle r="19" fill="#e23b3b"/><path d="M-7-7 7 7M7-7-7 7" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g><g id="ao"><circle r="34" fill="#2f86f0"/><circle cx="-11" cy="-7" r="8" fill="#fff"/><circle cx="11" cy="-7" r="8" fill="#fff"/><circle cx="-10" cy="-9" r="4"/><circle cx="12" cy="-9" r="4"/><path d="M-12 8Q0 24 12 8Z" fill="#fff"/></g></defs>
+<g class="fall"><use href="#coin" x="190" y="20"/></g><g class="fall b"><use href="#coin" x="300" y="0"/></g><g class="fall c"><use href="#coin" x="410" y="20"/></g><g class="fall b"><use href="#bomb" x="510" y="20"/></g><use href="#ao" x="300" y="160"/><path d="M235 160h-40m12-12-12 12 12 12M365 160h40m-12-12 12 12-12 12" fill="none" stroke="#17609e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<a class="go" href="canvas.html">▶ あそぶ</a><p><span>コインを あつめよう。</span> <span>あかい ばくだんは よけてね！</span></p>
+<div class="g"><a href="canvas.html"><svg viewBox="-60 -40 120 80"><use href="#coin"/><path d="M20 25 45-15l8 5-25 40-11 4Z" fill="#ff8a3c"/></svg>えんぴつの せかい<small>① 手書き（Canvas）</small></a>
+<a href="phaser.html"><svg viewBox="-60 -40 120 80"><path d="M-50-12h22M-55 0h25M-50 12h22" stroke="#4db8ff" stroke-width="5"/><use href="#coin"/></svg>はやい せかい<small>② Phaser</small></a>
+<a href="babylon.html"><svg viewBox="-60 -40 120 80"><path d="M-55 30-30 5h60l25 25Z" fill="#8fd97a"/><use href="#coin" y="-8"/></svg>ぴかぴか 3D<small>③ Babylon.js <span>（よみこみ ながめ）</span></small></a>
+<a href="three.html"><svg viewBox="-60 -40 120 80"><path d="M-55 30-30 5h60l25 25Z" fill="#b99cf0"/><use href="#ao" transform="scale(.75)"/></svg>なめらか 3D<small>④ Three.js</small></a></div>
+<details><summary>おとなの じっけん（はやさを はかる）</summary>
 <a href="bench2d.html">2D：丸をふやす（約1分）<small>手書きCanvas と Phaser</small></a>
-<a href="bench3d.html">3D：玉をふやす・影・まとめ描き（約3分）<small>Three.js と Babylon.js。読み込みが重いので、Wi-Fiで</small></a>
-<a href="shape2d.html">形の表現 2D：まわる幾何学もよう<small>手書きCanvas と Phaser（線の数をふやしてはかる）</small></a>
-<a href="shape3d.html">形の表現 3D：式で作る曲面＋シェーダー<small>Three.js と Babylon.js（ポリゴンをふやしてはかる）</small></a>
-<a href="life.html">木・動物（コード）・キツネ（モデル読み込み）<small>Three.js と Babylon.js（数をふやしてはかる）。キツネのモデルは外部の素材（出典は画面の下）</small></a>
-</body></html>
+<a href="bench3d.html">3D：玉をふやす・影・まとめ描き（約3分）<small>Three.js と Babylon.js。Wi-Fiで</small></a>
+<a href="shape2d.html">形の表現 2D：まわる幾何学もよう<small>手書きCanvas と Phaser</small></a>
+<a href="shape3d.html">形の表現 3D：式で作る曲面＋シェーダー<small>Three.js と Babylon.js</small></a>
+<a href="life.html">木・動物（コード）・キツネ（モデル読み込み）<small>Three.js と Babylon.js。キツネのモデルは外部の素材（出典は画面の下）</small></a></details>
+</main></body></html>

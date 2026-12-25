@@ -8,6 +8,7 @@
 
 | フォルダ | 名前 | あそびばに掲載 | URL |
 | --- | --- | --- | --- |
+| [aquarium/](aquarium/) | おえかき すいぞくかん | ○ | https://sirorindo.github.io/open/aquarium/ |
 | [robo-battle/](robo-battle/) | ロボット バトル | ○ | https://sirorindo.github.io/open/robo-battle/ |
 | [robo-battle-2/](robo-battle-2/) | ロボット バトル 2 〜ぼうけん〜 | ○ | https://sirorindo.github.io/open/robo-battle-2/ |
 | [robo-battle-3/](robo-battle-3/) | ロボット バトル 3 〜ロボ ぐんだん〜 | ○ | https://sirorindo.github.io/open/robo-battle-3/ |
@@ -16,18 +17,18 @@
 | [punimon-invader/](punimon-invader/) | ぷにモン インベーダー | ○ | https://sirorindo.github.io/open/punimon-invader/ |
 | [piano-game/](piano-game/) | ピアノ おとゲー | ○ | https://sirorindo.github.io/open/piano-game/ |
 | [recorder-practice/](recorder-practice/) | リコーダー れんしゅう | ○ | https://sirorindo.github.io/open/recorder-practice/ |
-| [photo-jigsaw/](photo-jigsaw/) | 写真ジグソー | ○ | https://sirorindo.github.io/open/photo-jigsaw/ |
+| [photo-jigsaw/](photo-jigsaw/) | しゃしん ジグソー | ○ | https://sirorindo.github.io/open/photo-jigsaw/ |
 | [benkyo-no-ayumi/](benkyo-no-ayumi/) | 勉強のあゆみ | — | https://sirorindo.github.io/open/benkyo-no-ayumi/ |
 | [mv-rhythm/](mv-rhythm/) | MV RHYTHM | — | https://sirorindo.github.io/open/mv-rhythm/ |
 | [claude-youtube/](claude-youtube/) | サークルリズム for YouTube | — | https://sirorindo.github.io/open/claude-youtube/ |
 | [gun-survive/](gun-survive/) | ガンサヴァイヴ（つくり中） | — | https://sirorindo.github.io/open/gun-survive/ |
 | [scan-motion/](scan-motion/) | うつして うごかそう（試作） | — | https://sirorindo.github.io/open/scan-motion/ |
-| [mitsukaru-zukan/](mitsukaru-zukan/) | カメラで見つかる図鑑（本番版・あそびばトップ） | — | https://sirorindo.github.io/open/mitsukaru-zukan/ |
+| [mitsukaru-zukan/](mitsukaru-zukan/) | カメラで みつかる ずかん | ○ | https://sirorindo.github.io/open/mitsukaru-zukan/ |
 | [oshigoto-taiken/](oshigoto-taiken/) | おしごと たいけん ゲーム（試作） | — | https://sirorindo.github.io/open/oshigoto-taiken/ |
 | [engine-compare/](engine-compare/) | コインあつめ くらべ（エンジンのちがい試作） | — | https://sirorindo.github.io/open/engine-compare/ |
 | [body-target/](body-target/) | からだで パンチ（体を動かす的当て・試作） | — | https://sirorindo.github.io/open/body-target/ |
 | [sword-shake/](sword-shake/) | iPhoneを振ると剣が動く（つなぎ方くらべ・試作） | — | https://sirorindo.github.io/open/sword-shake/ |
 | [monster-collect/](monster-collect/) | モンスター あつめ（試作） | — | https://sirorindo.github.io/open/monster-collect/ |
-| [trash/](trash/) | 試作品、ごみ箱（あそびばに載せていないページのリンク集） | — | https://sirorindo.github.io/open/trash/ |
+| [trash/](trash/) | しさくばこ（あそびばに載せていないページのリンク集） | — | https://sirorindo.github.io/open/trash/ |
 
 `shots/` はあそびばのカードに使っている画面写真です。

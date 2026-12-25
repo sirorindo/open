@@ -1,0 +1,215 @@
+/* 見た目の足し算（extra.js と 1くみ）。本体の index.html / audio.js は 読み込みの2行だけで つながっている */
+
+/* ---------- 背景の絵 ---------- */
+.mcx-bg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block}
+#s-home{background:#7fd3ff}
+#s-home .cloud{filter:none}
+
+/* ---------- もどる・てすと・おとの ボタン ---------- */
+.mcx-asobi{display:inline-flex;align-items:center;min-height:46px;padding:0 16px;border-radius:999px;background:#fffffff0;color:#13203a;font-weight:bold;font-size:16px;text-decoration:none;box-shadow:0 3px 0 #13203a33;white-space:nowrap;touch-action:manipulation}
+.mcx-asobi:active{transform:translateY(2px)}
+#s-home>.mcx-asobi{position:absolute;z-index:7;left:calc(10px + env(safe-area-inset-left,0px));top:max(8px,env(safe-area-inset-top))}
+#s-battle .mcx-asobi{display:none}
+.mcx-over #s-battle .mcx-asobi{display:inline-flex}
+.mcx-over #bt-quit{display:none}
+#s-home .tst{min-width:52px;min-height:44px;font-size:12px;opacity:.45;background:none;color:#13203a;top:max(8px,env(safe-area-inset-top))!important}
+#mca-mute{min-height:0;width:48px!important;height:48px!important}
+.top button.small{min-height:44px}
+
+/* ---------- はじめの がめん ---------- */
+#mcx-title{display:none}
+.mcx-empty #s-home .egg0,.mcx-empty #s-home .stat{display:none}
+.mcx-empty #mcx-title{position:absolute;z-index:3;left:0;right:0;top:max(10px,env(safe-area-inset-top));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 124px);display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;color:#13203a}
+#mcx-logo{width:min(560px,86vw);height:auto;max-height:27%;overflow:visible;flex:0 1 auto;margin-top:26px}
+#mcx-logo g.l{animation:mcxbob 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes mcxbob{50%{transform:translateY(-7px)}}
+#mcx-stage{position:relative;flex:0 1 auto;height:min(43vh,380px);aspect-ratio:1.45;max-width:92vw;cursor:pointer;background:none;border:0;padding:0;min-height:0;touch-action:manipulation}
+#mcx-stage>*{position:absolute;pointer-events:none}
+#mcx-stage .tab{inset:0;width:100%;height:100%;overflow:visible}
+#mcx-stage .obj,#mcx-stage .eg{left:31%;top:17%;width:38%;height:66%;opacity:0}
+#mcx-stage .mon{left:50%;bottom:-5%;height:112%;aspect-ratio:1;transform:translateX(-50%);opacity:0;object-fit:contain;filter:drop-shadow(0 8px 6px #0005)}
+#mcx-stage .fl2{inset:7% 6%;background:#fff;border-radius:22px;opacity:0}
+#mcx-stage .ray{left:50%;top:50%;width:150%;aspect-ratio:1;margin:-75% 0 0 -75%;opacity:0;border-radius:50%;background:radial-gradient(circle,#fff6b8 0,#ffe36a99 26%,#ffe36a00 62%)}
+#mcx-stage .nm2{left:50%;bottom:-13%;transform:translateX(-50%);background:#fff;color:#b45a00;border:4px solid #ffb000;border-radius:999px;padding:2px 20px;font-weight:900;font-size:clamp(17px,3.4vmin,26px);white-space:nowrap;opacity:0}
+#mcx-lead{font-weight:900;font-size:clamp(17px,3.4vmin,27px);background:#ffffffe8;border-radius:999px;padding:6px 22px;margin:0;text-align:center}
+#mcx-lead span{display:inline-block;white-space:nowrap}
+#mcx-safe{display:none}
+.mcx-empty #mcx-safe{display:block;flex:1 0 100%;order:5;margin:0;text-align:center;font-size:13px;font-weight:bold;color:#0b3a16}
+#mcx-safe span{display:inline-block}
+.mcx-empty #s-home .dock{flex-wrap:wrap;align-items:center;gap:6px 14px}
+.mcx-empty #b-box,.mcx-empty #b-synth,.mcx-empty #b-battle{display:none!important}
+#s-home .dock button{touch-action:manipulation}
+#s-home .dock button.main{animation:mcxcall 1.8s ease-in-out infinite}
+.mcx-empty #s-home .dock button.main{order:1;flex:0 0 min(360px,62vw);min-height:92px;border-radius:30px;flex-direction:row;justify-content:center;gap:12px;border:5px solid #fff;box-shadow:0 7px 0 #b85a00,0 12px 22px #0005}
+.mcx-empty #s-home .dock button.main b{font-size:44px}
+.mcx-empty #s-home .dock button.main span{display:none}
+.mcx-empty #s-home .dock button.main::after{content:"さがす！";font-size:clamp(28px,7.4vw,40px);font-weight:900;letter-spacing:.04em}
+.mcx-empty #b-zukan{order:2;flex:0 0 84px!important;min-height:72px!important}
+@keyframes mcxcall{50%{transform:scale(1.05)}}
+@media (max-width:700px){
+  #s-home .stat{padding:0 8px;top:calc(max(10px,env(safe-area-inset-top)) + 54px);gap:6px}
+  #s-home .pill{font-size:14px;padding:5px 10px}
+  body[data-mcx=home] #mca-mute{bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
+  .mcx-empty[data-mcx=home] #mca-mute{bottom:calc(134px + env(safe-area-inset-bottom,0px))!important}
+  .mcx-empty #mcx-title{top:62px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 170px)}
+  #mcx-stage{height:auto;width:min(84vw,60vh)}
+  #mcx-lead{border-radius:22px;font-size:20px}
+}
+@media (max-height:560px) and (orientation:landscape){
+  .mcx-empty #mcx-title{display:grid;grid-template:1fr auto/1fr 1fr;align-items:center;justify-items:center;top:12px;bottom:112px;padding:0 4%;column-gap:3%}
+  #mcx-logo{max-height:none;width:100%;max-width:340px;align-self:end}
+  #mcx-stage{grid-area:1/2/3/3;height:min(54vh,240px)}
+  #mcx-lead{font-size:15px;padding:5px 14px}
+  .mcx-empty #s-home .dock{gap:4px 14px}
+  .mcx-empty #s-home .dock button.main{min-height:68px}
+  .mcx-empty #b-zukan{min-height:62px!important}
+}
+
+/* ---------- さがす（カメラ） ---------- */
+#s-scan{background:linear-gradient(#24356f,#141a33)}
+#cam{border:5px solid #ffffff33;background:radial-gradient(circle at 50% 45%,#33478c,#111733)}
+#mcx-find{position:absolute;left:50%;top:44%;width:min(62%,54vh);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;animation:mcxfind 1.6s ease-in-out infinite}
+@keyframes mcxfind{50%{transform:translate(-50%,-50%) scale(.94)}}
+#mcx-wait{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(24vh,170px);pointer-events:none}
+#mcx-wait svg{width:100%;display:block;animation:eg1 .8s ease-in-out infinite;transform-origin:50% 90%}
+.mcx-live #mcx-wait{display:none}
+#cam .hud{font-weight:bold;font-size:clamp(17px,3vmin,24px);text-shadow:0 2px 4px #000}
+#mcx-priv{position:absolute;left:0;right:0;top:10px;text-align:center;font-size:14px;font-weight:bold;pointer-events:none;padding:0 8px}
+#mcx-priv span{display:inline-block;background:#0009;border-radius:999px;padding:4px 14px}
+.mcx-nocam #s-scan label button{background:linear-gradient(#ffb000,#ff7a00);color:#2a1500;font-weight:bold;font-size:20px;min-height:56px;animation:mcxcall 1.2s ease-in-out infinite}
+#s-scan label button{min-height:56px}
+
+/* ---------- うまれた！ ---------- */
+.signbox .orb{flex-shrink:0}
+#s-sign{background:radial-gradient(circle at 50% 40%,#4a3a9a,#1a1c44 60%,#141a33)}
+#s-egg{background:radial-gradient(circle at 50% 45%,#3b3a86,#171b3f 60%,#10142b)}
+#s-enc .hero{position:relative;z-index:0;margin:2px auto}
+#s-enc .hero::before,#evo-art.mcx-lit::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:min(130vmin,900px);aspect-ratio:1;margin:calc(min(130vmin,900px)/-2) 0 0 calc(min(130vmin,900px)/-2);border-radius:50%;background:repeating-conic-gradient(#fff6a8 0 12deg,#fff6a800 12deg 24deg);-webkit-mask:radial-gradient(circle,#000d 18%,#0000 62%);mask:radial-gradient(circle,#000d 18%,#0000 62%);animation:mcxspin 26s linear infinite;pointer-events:none}
+#evo-art{position:relative;z-index:0}
+@keyframes mcxspin{to{transform:rotate(360deg)}}
+#s-enc{overflow-x:hidden}
+#s-enc #b-leave,#s-enc #b-catch{font-size:26px;font-weight:900;min-width:200px;min-height:64px;box-shadow:0 5px 0 #0003}
+#s-enc #b-leave{background:linear-gradient(#ffb000,#ff7a00);color:#2a1500}
+@media (max-height:900px) and (min-height:561px) and (orientation:landscape){
+  #s-enc .hero img,#s-enc .hero video{width:min(42vh,380px)}
+  #s-enc .newtag{position:absolute;z-index:3;left:max(4%,calc(50% - 400px));top:15%}
+  #s-enc .note{margin:2px auto}
+  #s-enc .name{line-height:1.2}
+}
+@media (max-height:560px) and (orientation:landscape){
+  #s-enc.on{display:grid;grid-template-columns:46% 1fr;grid-template-rows:auto auto auto auto auto auto 1fr;column-gap:12px;align-items:center}
+  #s-enc .top{grid-area:1/1/2/3}
+  #s-enc .hero{grid-area:2/1/8/2}
+  #s-enc .hero img,#s-enc .hero video{width:min(68vh,40vw)}
+  #s-enc .newtag{grid-area:2/2/3/3;justify-self:center;font-size:30px}
+  #s-enc .name{grid-area:3/2/4/3;font-size:30px}#s-enc #enc-chips{grid-area:4/2/5/3;margin:0!important}
+  #s-enc #enc-note{grid-area:5/2/6/3;margin:0 auto}#s-enc .hero~.row:not(#enc-chips){grid-area:6/2/7/3;margin-top:6px!important}#s-enc #enc-hint{grid-area:7/2/8/3;align-self:start}
+  #s-sign .orb{width:110px;font-size:60px}#s-sign .name{font-size:28px}#s-sign .row{margin-top:8px!important}#s-sign .summon{min-height:68px;font-size:28px;padding:8px 30px}
+  #s-sign .top{position:absolute}
+  .evoart{min-height:0}.evoart img{width:min(44vh,220px)}#s-evo .summon{min-height:64px;font-size:26px;padding:8px 26px}
+  .egg{width:130px;height:170px}
+}
+
+/* ---------- あんない文 ---------- */
+.grid>.note{grid-column:1/-1;font-size:20px;font-weight:bold;line-height:1.7;color:inherit;padding:18px}
+.mcx-gosearch{display:block;margin:12px auto 0;font-size:24px;min-height:68px;padding:10px 32px;border-radius:24px}
+#s-bpick{background:linear-gradient(#4a5fc0,#2b2f6e 60%,#5a3a5e)}
+#s-bpick .grid,#s-box .grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+#s-bpick .card,#s-box .card{font-size:15px}
+
+/* ---------- とっくん ---------- */
+#s-train{background:#7fd3ff}
+#s-train .top h2{color:#13203a;text-align:center;text-shadow:0 2px 0 #fff9}
+#tapzone{touch-action:none;-webkit-user-select:none;border-radius:24px}
+#t-hero img{pointer-events:none;width:min(66vw,46vh,400px)}
+#t-count{font-size:clamp(56px,13vmin,100px);line-height:1;color:#ff7a00;-webkit-text-stroke:2px #fff;text-shadow:0 4px 0 #13203a44}
+#t-time{background:#14203acc;color:#fff;border-radius:14px;padding:6px 20px;margin:8px 0;font-size:18px;font-weight:bold}
+#mcx-tbar{width:min(560px,86vw);height:20px;flex:0 0 auto;border-radius:12px;background:#14203a66;border:3px solid #fff;overflow:hidden;margin-top:4px}
+#mcx-tbar i{display:block;height:100%;background:linear-gradient(90deg,#ff7a00,#ffd24a);transform-origin:0 50%}
+#mcx-tbar i.on{animation:mcxbar 10s linear forwards}
+@keyframes mcxbar{to{transform:scaleX(0)}}
+
+/* ---------- バトル ---------- */
+#s-battle{background:#5f86e6;overflow-x:hidden}
+#s-battle .top h2{text-shadow:0 2px 4px #0008}
+#s-battle .bt-side{background:none;position:relative;max-width:640px;padding:0 6px;margin:2px auto;z-index:0}
+#s-battle .bt-side img{width:min(42vw,25vh,240px);flex:0 0 auto;filter:drop-shadow(0 6px 5px #0005)}
+#s-battle .bt-side::before{content:"";position:absolute;z-index:-1;bottom:-3%;width:min(46vw,29vh,290px);height:26%;border-radius:50%;background:radial-gradient(closest-side,#fff3c4 0 62%,#d99a4e 64% 82%,#b9783499 84% 96%,#0000)}
+#bt-foe{flex-direction:row-reverse}
+#bt-foe::before{right:-4px}#bt-me::before{left:-4px}
+#s-battle .info{background:#14203ae0;border-radius:16px;padding:8px 14px;border:3px solid #ffffff40}
+#bt-me .info{border-color:#ffd24a}
+#s-battle .hp{height:20px;border:2px solid #fff6}
+#bt-log{background:#14203ae0;border-radius:14px;padding:8px 18px;width:100%;font-weight:bold;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#bt-gauge .gl{background:#14203ae0;border-radius:12px;padding:4px 12px;font-weight:bold}
+#bt-gauge .gl .bar{background:#fff3}
+#bt-cmds{flex-wrap:nowrap;width:100%;max-width:760px;margin:8px auto 0}
+#bt-cmds button{flex:1 1 0;min-height:76px;padding:6px;font-size:clamp(16px,2.6vw,25px);font-weight:900;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;border:4px solid #ffffff55;box-shadow:0 5px 0 #0005;transition:opacity .15s}
+#bt-cmds button::before{font-size:1.25em;content:"💥"}#bt-cmds [data-mv=skill]::before{content:"✨"}#bt-cmds [data-mv=guard]::before{content:"🛡️"}
+.mcx-busy #bt-cmds button{opacity:.55}
+#bt-end button{font-size:22px;font-weight:bold;box-shadow:0 5px 0 #0005}
+#bt-again{min-width:190px;min-height:68px;font-size:26px!important}
+@media (min-width:700px) and (orientation:landscape){
+  #s-battle.on{display:grid;grid-template:auto 1fr auto auto auto/1fr 1fr;column-gap:20px}
+  #s-battle .top,#bt-log,#bt-gauge,#bt-cmds,#bt-end{grid-column:1/3}
+  #s-battle .bt-side{flex-direction:column;justify-content:flex-end;gap:2px;margin:0 auto;padding-bottom:10px;min-height:0;max-width:440px}
+  #bt-me{grid-area:2/1}#bt-foe{grid-area:2/2}
+  #s-battle .bt-side img{width:min(36vw,41vh,360px);order:2}
+  #s-battle .bt-side .info{order:1;flex:0 0 auto;width:100%;max-width:380px}
+  #s-battle .bt-side::before{left:50%;right:auto;transform:translateX(-50%);width:min(44vw,52vh,440px);height:16%;bottom:0}
+}
+@media (max-height:560px) and (orientation:landscape){
+  #s-battle{padding-top:6px;padding-bottom:8px}
+  #s-battle .top{margin:0}
+  #s-battle .bt-side{padding-bottom:4px}
+  #s-battle .bt-side img{width:min(22vw,35vh)}
+  #s-battle .bt-side .info{padding:3px 12px;max-width:340px;font-size:13px}
+  #s-battle .bt-side .nm{font-size:16px;line-height:1.2}#s-battle .info .chip,#s-battle .info .vs{font-size:11px;padding:1px 8px}#s-battle .hp{height:13px;margin:2px 0}
+  #s-battle .info>div:nth-child(2),#s-battle .info .vs{display:inline-block;vertical-align:middle}
+  #s-battle .info>div:last-child{display:none}
+  #bt-log{min-height:48px!important;font-size:14px!important;line-height:1.3;padding:3px 14px;margin:2px auto}
+  #bt-cmds{margin-top:4px}#bt-cmds button{min-height:52px;flex-direction:row;gap:8px;font-size:19px}
+  #bt-end button,#bt-again{min-height:50px;padding:6px 18px}
+  .mcx-over #s-battle .bt-side img{width:min(20vw,30vh)}
+}
+
+/* ---------- 光・数字・おいわい の そう ---------- */
+#mcx-fx{position:fixed;inset:0;z-index:7;pointer-events:none;overflow:hidden}
+#mcx-fx>*{position:absolute;left:0;top:0;pointer-events:none}
+.mcx-bit{opacity:0;will-change:transform,opacity;line-height:1}
+.mcx-num{font-weight:900;white-space:nowrap;line-height:1;opacity:0;font-family:"Arial Rounded MT Bold","Hiragino Maru Gothic ProN",system-ui,sans-serif;-webkit-text-stroke:0}
+.mcx-num svg,.mcx-ban svg{display:block;overflow:visible}
+.mcx-ban{width:100%;display:flex;justify-content:center}
+.mcx-ban svg{width:min(90vw,760px);height:auto}
+@media (prefers-reduced-motion:reduce){#s-enc .hero::before,#evo-art.mcx-lit::before,#mcx-logo g.l,#mcx-find,#s-home .dock button.main{animation:none}}
+
+/* ---------- こまかい ならべかた ---------- */
+.note,.name,.top h2,#bt-log,#toast,#sg-title,.hint{word-break:keep-all;overflow-wrap:anywhere}
+#s-enc>.top,#s-enc>.name,#s-enc>.row,#s-enc>.note,#s-enc>.hint{position:relative;z-index:1}
+#mcx-stage .nm2{bottom:-10%}
+#mcx-lead{margin-top:26px}
+#mcx-tbar{align-self:center}
+.mcx-ban svg{width:min(90vw,760px,150vh)}
+@media (orientation:portrait){
+  #s-battle{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+  #s-battle .bt-side{margin:auto auto 0}#bt-foe{margin-top:8px!important}
+  #s-battle .bt-side img{width:min(47vw,28vh,340px)}
+  #s-battle .bt-side::before{width:min(50vw,31vh,370px)}
+  #bt-log{margin-top:16px}
+}
+@media (min-height:561px) and (min-width:700px) and (orientation:landscape){.mcx-over #s-battle .bt-side img{width:min(36vw,34vh)}}
+@media (max-height:560px) and (orientation:landscape){
+  .mcx-empty #mcx-title{bottom:126px;top:8px}#mcx-lead{margin-top:6px}#mcx-stage{height:min(50vh,220px)}
+  #s-home .field{bottom:32%}
+  #bt-cmds{max-width:min(690px,calc(100% - 130px))}
+  .mcx-over #s-battle .bt-side img{width:min(20vw,23vh)}
+  #t-hero img{width:36vh}#t-count{font-size:44px}#t-time{margin:4px 0;padding:3px 16px}
+}
+#s-enc .hero::before{position:fixed;left:var(--hx,50%);top:var(--hy,40%)}
+#s-evo .signbox>*{position:relative;z-index:1}#s-evo #evo-art{z-index:0}
+#mcx-lead{max-width:86vw}
+@media (orientation:portrait) and (max-width:700px){#s-battle .bt-side .nm{font-size:17px}#s-battle .bt-side .info{padding:6px 10px}#s-detail{padding-bottom:80px}}
+@media (max-height:560px) and (orientation:landscape){.mcx-ban svg{width:min(60vw,96vh)}#s-home .field{bottom:37%}}
+@media (orientation:portrait) and (max-width:700px){#s-scan{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}#s-battle .vs{font-size:12px;padding:2px 7px;white-space:nowrap}}
+@media (max-height:560px) and (orientation:landscape){#mcx-find{width:34vh;top:42%}#mcx-wait{width:18vh;top:42%}#mcx-priv{text-align:left}}
+@media (min-height:561px) and (orientation:landscape){#s-home .field{bottom:24%}}

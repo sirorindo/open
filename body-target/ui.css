@@ -1,0 +1,117 @@
+/* からだで パンチ：4つの ページで 共通の 見た目（題名・結果・やめる・消音） */
+.panel{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none}
+#scene{position:fixed;inset:0;width:100%;height:100%;z-index:4;display:block;background:none}
+#scene[hidden]{display:none}
+button,a.uiBack,a.card{-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:focus-visible,a:focus-visible{outline:4px solid #fff;outline-offset:3px}
+
+/* ---- 右上の 音ボタン／左上の やめる・もどる ---- */
+#uiMute,#uiQuit,a.uiBack{position:fixed;top:calc(10px + env(safe-area-inset-top));height:50px;min-width:50px;z-index:9;border-radius:25px;
+  background:rgba(255,255,255,.94);color:#2b2350;border:3px solid #2b2350;box-shadow:0 4px 0 rgba(25,16,60,.55);
+  font:bold 18px/1 "Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif;
+  display:flex;align-items:center;justify-content:center;padding:0 14px;text-decoration:none;white-space:nowrap}
+#uiMute{right:calc(12px + env(safe-area-inset-right));padding:0;width:50px;font-size:24px}
+#uiQuit,a.uiBack{left:calc(12px + env(safe-area-inset-left))}
+#uiQuit{display:none}
+body.playing #uiQuit{display:flex}
+#uiMute:active,#uiQuit:active,a.uiBack:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(25,16,60,.55)}
+.panel[hidden] a.uiBack{display:none}
+#uiAsk{position:fixed;inset:0;z-index:20;background:rgba(20,12,50,.72);display:flex;align-items:center;justify-content:center;padding:16px;touch-action:none}
+#uiAsk[hidden]{display:none}
+#uiAsk>div{background:#fff;color:#2b2350;border-radius:30px;padding:26px 30px;text-align:center;border:5px solid #2b2350;max-width:460px}
+#uiAsk b{display:block;font-size:28px;margin-bottom:18px}
+#uiAsk .row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+
+/* ---- 題名の 画面 ---- */
+.panel.title{background:none;padding:0;display:block;z-index:5}
+.panel.title[hidden]{display:none}
+.tIn{min-height:100%;display:grid;grid-template-rows:auto minmax(150px,1fr) auto;justify-items:center;gap:6px;
+  padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+.logo{margin:0;line-height:1;text-align:center;font-weight:900;color:#fff;letter-spacing:.02em;pointer-events:none;white-space:nowrap;
+  -webkit-text-stroke:.17em var(--ink);paint-order:stroke fill;filter:drop-shadow(0 .06em 0 var(--ink))}
+.logo i{display:block;font-style:normal;font-size:clamp(22px,4.6vmin,38px);margin-bottom:.12em}
+.logo b{display:block;font-size:clamp(50px,13vmin,104px)}
+.logo b span{display:inline-block;color:var(--c1)}
+.logo b span:nth-child(odd){transform:rotate(-6deg) translateY(.03em)} .logo b span:nth-child(even){transform:rotate(5deg) translateY(-.04em);color:var(--c2)}
+.hole{width:100%;height:100%;pointer-events:none}
+.menu{width:min(100%,760px);display:flex;flex-direction:column;align-items:center;gap:12px}
+.go{font-size:clamp(28px,6vmin,46px);padding:.5em 1.3em;border-radius:999px;border:5px solid var(--ink);color:#fff;font-weight:900;line-height:1.1;
+  background:linear-gradient(#ff8a5c,#ff3d6e);box-shadow:0 8px 0 var(--ink),inset 0 5px 0 rgba(255,255,255,.4);cursor:pointer;-webkit-text-stroke:.12em var(--ink);paint-order:stroke fill;animation:goPulse 1.6s ease-in-out infinite}
+.go:active{transform:translateY(6px);box-shadow:0 2px 0 var(--ink);animation:none}
+@keyframes goPulse{50%{transform:scale(1.035)}}
+.go.alt{background:linear-gradient(#7fe07a,#1fae6a)}
+.chips{display:flex;gap:8px;justify-content:center;width:100%}
+.chips button{flex:1 1 0;max-width:210px;min-height:58px;padding:6px 4px;border-radius:20px;border:4px solid var(--ink);background:rgba(255,255,255,.82);color:var(--ink);box-shadow:0 4px 0 var(--ink);
+  font-size:clamp(17px,3vmin,22px);line-height:1.15;font-weight:900;cursor:pointer}
+.chips button small{display:block;font-size:12.5px;line-height:1.25;opacity:.85;font-weight:bold;max-width:none;margin-top:2px}
+.chips button[aria-pressed=true]{background:#fff6c4;box-shadow:0 4px 0 var(--ink),0 0 0 5px #fff,0 0 0 9px var(--ink)}
+.cards{display:flex;gap:12px;justify-content:center;width:100%}
+a.card{flex:1 1 0;max-width:300px;min-height:62px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:#fff;font-weight:900;font-size:clamp(16px,2.8vmin,22px);line-height:1.2;
+  border:4px solid var(--ink);border-radius:22px;padding:6px 10px;box-shadow:0 5px 0 var(--ink);text-align:left}
+a.card:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+a.card svg{width:46px;height:46px;flex:none} a.card small{display:block;font-size:12.5px;opacity:1;font-weight:bold}
+a.card.solo{background:linear-gradient(#ff9b4d,#f0592f)} a.card.duo{background:linear-gradient(#42b9f5,#2476d8)} a.card.magic{background:linear-gradient(#a274ff,#6a3be0)}
+.note{font-size:13.5px;line-height:1.55;color:var(--ink);background:rgba(255,255,255,.85);border-radius:16px;padding:7px 14px;font-weight:bold;max-width:700px;text-align:center}
+.note a{color:inherit;display:inline-block;padding:14px 8px;margin:-14px 0}
+.err{color:#fff;background:#c2274d;border-radius:14px;padding:8px 14px;font-weight:bold;font-size:16px;line-height:1.5}
+.err:empty{display:none} .err a{color:#fff;display:inline-block;padding:8px}
+.turn{display:none}
+@media (orientation:portrait) and (max-width:600px){.turn{display:block}.logo{margin-top:58px}.logo b{font-size:17vw}.cards{gap:8px}a.card svg{width:38px;height:38px}}
+@media (max-height:500px) and (orientation:landscape){
+  .tIn{height:100%;grid-template-columns:1fr 1.15fr;grid-template-rows:auto 1fr;column-gap:12px;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:6px}
+  .logo{grid-column:1;margin-top:58px}.logo b{font-size:54px}.logo i{font-size:20px}
+  .hole{grid-column:1;grid-row:2;min-height:0}.menu{grid-column:2;grid-row:1/3;align-self:center;gap:9px;padding-top:50px}
+  .chips button{min-height:50px}.chips button small{font-size:11.5px} a.card{min-height:50px;padding:3px 8px;font-size:15px} a.card svg{width:36px;height:36px} a.card small{font-size:11.5px}
+  .go{font-size:29px;padding:.38em 1.3em} .note{font-size:12px;line-height:1.4;padding:4px 10px}
+}
+
+/* ---- まっている 画面（あそびかたの 絵） ---- */
+.panel.load{background:var(--bg);color:var(--ink)}
+.steps{display:flex;gap:clamp(8px,2vw,22px);justify-content:center;width:min(100%,820px)}
+.steps div{flex:1 1 0;background:#fff;border:4px solid var(--ink);border-radius:24px;padding:10px 6px;font-weight:900;font-size:clamp(14px,2.5vmin,22px);line-height:1.3;color:var(--ink)}
+.steps svg{width:100%;height:min(28vh,170px);display:block}
+.load p{font-weight:900}
+.dots i{display:inline-block;width:16px;height:16px;border-radius:50%;background:var(--ink);margin:0 5px;animation:dot 1s infinite}.dots i:nth-child(2){animation-delay:.16s}.dots i:nth-child(3){animation-delay:.32s}
+@keyframes dot{40%{transform:translateY(-10px)}}
+
+/* ---- けっか ---- */
+.panel.result{color:var(--ink);background:var(--bg);gap:0;z-index:6;padding-top:70px;padding-bottom:16px;justify-content:flex-start}
+.panel.result::before{content:"";position:fixed;inset:-60%;z-index:-1;background:repeating-conic-gradient(rgba(255,255,255,.28) 0 9deg,transparent 9deg 18deg);animation:rays 40s linear infinite}
+@keyframes rays{to{transform:rotate(360deg)}}
+.rcard{margin:auto;background:#fffdf4;border:6px solid var(--ink);border-radius:36px;box-shadow:0 10px 0 var(--ink);padding:18px clamp(16px,4vw,46px) 24px;width:min(100%,660px);display:flex;flex-direction:column;align-items:center;gap:10px}
+.rcard h1{font-size:clamp(26px,5vmin,44px);font-weight:900}
+.stars{display:flex;gap:10px;justify-content:center;align-items:flex-end}
+.stars svg{width:clamp(62px,14vmin,116px);height:auto;overflow:visible}.stars svg:nth-child(2){margin-bottom:12px}
+.stars path{fill:#e9e2d2;stroke:#cfc5ae;stroke-width:5;stroke-linejoin:round}
+.stars .on path{fill:#ffcf24;stroke:var(--ink)} .stars .on{animation:starPop .5s cubic-bezier(.2,1.8,.4,1)}
+@keyframes starPop{0%{transform:scale(0) rotate(-50deg)}}
+.big{font-size:clamp(44px,11vmin,88px);font-weight:900;line-height:1;color:#ff4a62;-webkit-text-stroke:.12em var(--ink);paint-order:stroke fill;font-variant-numeric:tabular-nums}
+.big small{font-size:.42em;opacity:1;margin-left:.15em}
+.rcard p{font-size:clamp(15px,2.8vmin,22px);font-weight:bold;line-height:1.5}
+.newbest{background:#ff4a62;color:#fff;border-radius:999px;padding:.15em 1em}
+.rbtn{display:flex;gap:16px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:6px}
+.rbtn .go{font-size:clamp(24px,4.6vmin,36px)}
+.rbtn .sub,#uiAsk .sub{background:#fff;color:var(--ink,#2b2350);border:4px solid var(--ink,#2b2350);box-shadow:0 5px 0 var(--ink,#2b2350);min-height:50px;font-size:18px;border-radius:999px;padding:.4em 1.1em;font-weight:900}
+.vs{display:flex;gap:16px;width:100%}.vs>div{flex:1;border-radius:24px;border:4px solid var(--ink);padding:10px 6px;color:#fff;font-weight:900;position:relative;display:flex;flex-direction:column;align-items:center;gap:4px}
+.vs .l{background:#2b9be8}.vs .r{background:#ee5bb4}.vs svg{width:clamp(50px,12vmin,92px);height:auto}.vs .big{color:#fff;font-size:clamp(30px,8vmin,60px)}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8;background:none}
+@media (max-height:500px) and (orientation:landscape){
+  .panel.result{padding-top:8px;padding-bottom:12px}.rcard{padding:8px 20px 14px;gap:4px;width:min(calc(100% - 330px),560px);border-width:5px}
+  .rcard h1{font-size:23px}.stars svg{width:58px}.stars svg:nth-child(2){margin-bottom:6px}.big{font-size:44px}.rcard p{font-size:14.5px;line-height:1.35}.rbtn .go{font-size:23px}.rbtn .sub{font-size:15px;min-height:46px}.vs .big{font-size:30px}.vs svg{width:44px}
+}
+
+/* ---- あそんでいる ときの 表示 ---- */
+#hud{padding:calc(12px + env(safe-area-inset-top)) calc(72px + env(safe-area-inset-right)) 0 calc(136px + env(safe-area-inset-left));font-size:clamp(18px,3.4vmin,30px);align-items:center;gap:8px}
+#hud span{background:rgba(24,16,58,.72);border-radius:999px;padding:.2em .8em;white-space:nowrap;font-variant-numeric:tabular-nums} #hud span:empty{visibility:hidden}
+#msg:not(:empty)::before{content:none}
+#msg b{display:inline-block;background:rgba(24,16,58,.78);border-radius:26px;padding:.25em .9em;font-weight:900;margin:0 10px;line-height:1.35}
+@media (max-width:600px){#hud{padding-left:calc(120px + env(safe-area-inset-left));font-size:17px;gap:4px}#hud span{padding:.25em .6em}#uiQuit{padding:0 9px;font-size:16px}}
+@media (prefers-reduced-motion:reduce){.go,.panel.result::before,.stars .on,.dots i{animation:none}}
+.note,.steps div,.chips small,a.card,.rcard p,.rcard h1,.err,.load p,#msg b,button{word-break:keep-all;overflow-wrap:anywhere}
+
+/* ---- けっか：とった とくべつな まと ---- */
+.getrow{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-weight:900;font-size:22px;line-height:1}
+.getrow:empty{display:none}
+.getrow span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap} .getrow canvas{position:static;width:52px;height:52px;max-width:none;background:none}
+@media (max-height:500px){.getrow canvas{width:36px;height:36px}.getrow{font-size:17px}}

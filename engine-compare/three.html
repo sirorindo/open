@@ -18,12 +18,12 @@ const mat=c=>gloss?new THREE.MeshPhongMaterial({color:c,specular:0xffffff,shinin
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(8,14),mat(0x264d80));floor.rotation.x=-Math.PI/2;scene.add(floor);
 const player=new THREE.Mesh(new THREE.SphereGeometry(.5,24,16),mat(0x44aaff));player.position.set(0,.5,-4);scene.add(player);
 const gCoin=new THREE.CylinderGeometry(.35,.35,.12,20),gBomb=new THREE.BoxGeometry(.7,.7,.7),mC=mat(0xffcc33),mB=mat(0xee3333);
-let px=0,score=0,time=30,items=[],spawn=0,over=false;
+let px=0,score=0,time=30,items=[],spawn=0,over=false,overAt=0;
 const hud=document.getElementById('hud');
-function resize(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}resize();addEventListener('resize',resize);
+function resize(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?2*Math.atan(Math.tan(26*Math.PI/180)/cam.aspect)*180/Math.PI:52;cam.updateProjectionMatrix()}resize();addEventListener('resize',resize);
 function pick(e){px=Math.max(-3.4,Math.min(3.4,-((e.clientX/innerWidth)-.5)*8))}
 addEventListener('pointermove',pick);
-addEventListener('pointerdown',e=>{pick(e);if(over){items.forEach(i=>scene.remove(i.m));items=[];score=0;time=30;over=false}});
+addEventListener('pointerdown',e=>{pick(e);if(over&&performance.now()-overAt>800){items.forEach(i=>scene.remove(i.m));items=[];score=0;time=30;over=false}});
 let last=performance.now();
 ren.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000);last=t;
  if(!over){time-=dt;spawn-=dt;
@@ -33,10 +33,10 @@ ren.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000);last=t;
   if(auto){const k=items.filter(i=>!i.bomb).sort((a,b)=>a.m.position.z-b.m.position.z)[0];if(k)px+=(k.m.position.x-px)*.3}
   player.position.x=px;
   for(const i of items){i.m.position.z-=7*dt;i.m.rotation.y+=3*dt;
-   if(!i.dead&&Math.abs(i.m.position.x-px)<.8&&Math.abs(i.m.position.z+4)<.8){i.dead=true;score+=i.bomb?-2:1}
+   if(!i.dead&&Math.abs(i.m.position.x-px)<.8&&Math.abs(i.m.position.z+4)<.8){i.dead=true;score=Math.max(0,score+(i.bomb?-2:1))}
    if(i.m.position.z<-6)i.dead=true}
   items=items.filter(i=>{if(i.dead)scene.remove(i.m);return !i.dead});
-  if(time<=0)over=true}
+  if(time<=0){over=true;overAt=performance.now()}}
  hud.textContent=over?'おしまい！ '+score+'てん\nタップでもういっかい':'スコア '+score+'    のこり '+Math.ceil(Math.max(0,time));
  window.__state={score,over,engine:'three'};
  ren.render(scene,cam)});
