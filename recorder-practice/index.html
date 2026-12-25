@@ -207,21 +207,21 @@ function recSVG(svg,closed,onTap){
 /* ---- audio ---- */
 var AC=null;
 function ctx(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
-function tone(f,dur,t0){var a=ctx();if(!a)return;t0=t0||a.currentTime;
+function tone(f,dur,t0,out){var a=ctx();if(!a)return;t0=t0||a.currentTime;
   var o=a.createOscillator(),o2=a.createOscillator(),g=a.createGain();
   o.type='sine';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2;
   var g2=a.createGain();g2.gain.value=.08;
   g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.28,t0+.04);g.gain.setValueAtTime(.28,t0+dur-.08);g.gain.linearRampToValueAtTime(0,t0+dur);
-  o.connect(g);o2.connect(g2);g2.connect(g);g.connect(a.destination);o.start(t0);o2.start(t0);o.stop(t0+dur+.02);o2.stop(t0+dur+.02)}
-function click(first,t0){var a=ctx();if(!a)return;var o=a.createOscillator(),g=a.createGain();
+  o.connect(g);o2.connect(g2);g2.connect(g);g.connect(out||a.destination);o.start(t0);o2.start(t0);o.stop(t0+dur+.02);o2.stop(t0+dur+.02)}
+function click(first,t0,out){var a=ctx();if(!a)return;var o=a.createOscillator(),g=a.createGain();
   o.type='square';o.frequency.value=first?1500:1000;g.gain.setValueAtTime(.18,t0);g.gain.exponentialRampToValueAtTime(.001,t0+.05);
-  o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+.06)}
+  o.connect(g);g.connect(out||a.destination);o.start(t0);o.stop(t0+.06)}
 function nm(n){return n.lbl+(n.sub?'（'+n.sub+'）':'')}
 /* ---- tabs ---- */
 var tabs=document.querySelectorAll('.tab');
 function showTab(t){tabs.forEach(function(b){b.setAttribute('aria-selected',b.dataset.t===t?'true':'false')});
   ['chart','steps','metro','quiz'].forEach(function(x){$('p-'+x).hidden=x!==t});
-  if(t!=='steps')stopAuto();if(t!=='metro')stopMetro()}
+  if(t!=='steps'){stopAuto();stopMd()}if(t!=='metro')stopMetro()}
 tabs.forEach(function(b){b.addEventListener('click',function(){showTab(b.dataset.t)})});
 /* ---- chart ---- */
 var cn=NOTES[0];
@@ -261,7 +261,7 @@ $('stNext').onclick=function(){if(idx<seq.length-1)idx++;else idx=0;drawStep();i
 $('stPrev').onclick=function(){if(idx>0)idx--;drawStep();if(seq[idx])tone(seq[idx].f,.6)};
 $('stBpm').addEventListener('input',function(){$('stBpmV').textContent=this.value;if(autoT){stopAuto();startAuto()}});
 var autoT=null;
-function startAuto(){var ms=60000/+$('stBpm').value;var pos=-1;$('stAuto').textContent='■ とめる';
+function startAuto(){stopMd();var ms=60000/+$('stBpm').value;var pos=-1;$('stAuto').textContent='■ とめる';
   var tick=function(){if(!seq.length)return;pos=(pos+1)%seq.length;idx=pos;drawStep();var n=seq[idx];if(n&&$('stSound').checked)tone(n.f,Math.min(.9,ms/1000*.9))};
   tick();autoT=setInterval(tick,ms)}
 function stopAuto(){if(autoT){clearInterval(autoT);autoT=null}var b=$('stAuto');if(b)b.textContent='▶ メトロノームで じどうで すすむ'}
@@ -269,25 +269,26 @@ $('stAuto').onclick=function(){autoT?stopAuto():startAuto()};
 loadSeq();
 /* ---- model performance (rhythm read from the score; negative = rest; 1 = quarter) ---- */
 var RH=[[1.5,.5,1,1,2,1,-1,1,1,1,1,3,1],[1,1,1,1,1,1,1.5,.5,1,1,1,1,3,-1],[1.5,.5,1,1,2,1,-1,1,1,1,1,3,1],[1,1,1,1,1,1,1.5,.5,1,1,1,1,3,-1]];
-var md=2,mdT=[],mdOn=false;
+var md=2,mdT=[],mdOn=false,mdOut=null;
 ['パート1','パート2','ふたりで'].forEach(function(l,i){var b=document.createElement('button');b.className='btn'+(i===md?' on':'');b.textContent=l;
   b.onclick=function(){md=i;[].forEach.call($('mdSeg').children,function(x,j){x.classList.toggle('on',j===i)})};$('mdSeg').appendChild(b)});
 $('mdBpm').addEventListener('input',function(){$('mdBpmV').textContent=this.value});
 function timeline(notes,rh){var nr=rh.filter(function(d){return d>0}).length;if(nr!==notes.length)rh=notes.map(function(){return 1});
   var t=0,i=0,out=[];rh.forEach(function(d){if(d<0){t+=-d;return}out.push({n:notes[i],t:t,d:d,i:i});i++;t+=d});return {ev:out,end:t}}
-function stopMd(){mdOn=false;mdT.forEach(clearTimeout);mdT=[];$('mdGo').textContent='♪ この だんを きく';$('mdAll').textContent='♪ ぜんぶ とおしで きく'}
+function stopMd(){mdOn=false;if(mdOut){mdOut.disconnect();mdOut=null}mdT.forEach(clearTimeout);mdT=[];$('mdGo').textContent='♪ この だんを きく';$('mdAll').textContent='♪ ぜんぶ とおしで きく'}
 function playMd(all){
   if(mdOn){stopMd();return}
   stopAuto();var a=ctx();if(!a)return;
   var spb=60/+$('mdBpm').value,cnt=$('mdCount').checked?4:0,t0=a.currentTime+.15;
+  mdOut=a.createGain();mdOut.connect(a.destination); /* お手本の音だけ とめられるように まとめる */
   var parts=md===2?[0,1]:[md],stv=all?[0,1,2,3]:[st],off=cnt;
   stv.forEach(function(sv){var end=0;
     parts.forEach(function(p){var tl=timeline(parse(SEQ[sv][p]),RH[sv]);end=Math.max(end,tl.end);
       tl.ev.forEach(function(e){
-        tone(e.n.f,Math.max(.12,e.d*spb*.92),t0+(off+e.t)*spb);
+        tone(e.n.f,Math.max(.12,e.d*spb*.92),t0+(off+e.t)*spb,mdOut);
         if(p===(md===2?pt:md))mdT.push(setTimeout(function(){st=sv;pt=p;seq=parse(SEQ[sv][p]);idx=e.i;segs();drawStep()},(.15+(off+e.t)*spb)*1000))})});
     off+=end});
-  for(var k=0;k<cnt;k++)click(k===0,t0+k*spb);
+  for(var k=0;k<cnt;k++)click(k===0,t0+k*spb,mdOut);
   mdOn=true;$('mdGo').textContent='■ とめる';$('mdAll').textContent='■ とめる';
   mdT.push(setTimeout(stopMd,(.3+off*spb)*1000))}
 $('mdGo').onclick=function(){playMd(false)};
@@ -310,13 +311,13 @@ function startMetro(){var a=ctx();if(!a)return;mOn=true;beat=0;vis=[];nextT=a.cu
 function stopMetro(){mOn=false;clearTimeout(mTimer);vis=[];$('mGo').textContent='▶ スタート';drawBeats()}
 $('mGo').onclick=function(){mOn?stopMetro():startMetro()};
 /* ---- quiz ---- */
-var qn=null,qc=[],ok=0,tot=0,lastK='';
-function qNew(){var n;do{n=NOTES[Math.floor(Math.random()*NOTES.length)]}while(n.k===lastK);lastK=n.k;qn=n;qc=[];
+var qn=null,qc=[],ok=0,tot=0,lastK='',qT=null;
+function qNew(){clearTimeout(qT);qT=null;var n;do{n=NOTES[Math.floor(Math.random()*NOTES.length)]}while(n.k===lastK);lastK=n.k;qn=n;qc=[];
   $('qName').innerHTML=n.lbl+(n.sub?'<small style="font-size:1rem;color:var(--sub)">（'+n.sub+'）</small>':'');$('qMsg').textContent='';$('qMsg').className='msg';qDraw()}
 function qDraw(){recSVG($('quizRec'),qc,function(h){h=h==='t'?'t':+h;var i=qc.indexOf(h);if(i>=0)qc.splice(i,1);else qc.push(h);qDraw()})}
 function same(a,b){return a.length===b.length&&a.every(function(x){return b.indexOf(x)>=0})}
-$('qCheck').onclick=function(){tot++;var m=$('qMsg');
-  if(same(qc,qn.c)){ok++;m.textContent='せいかい！ おとを きいてみよう';m.className='msg ok';tone(qn.f,.9);setTimeout(qNew,1600)}
+$('qCheck').onclick=function(){if(qT)return;tot++;var m=$('qMsg');
+  if(same(qc,qn.c)){ok++;m.textContent='せいかい！ おとを きいてみよう';m.className='msg ok';tone(qn.f,.9);qT=setTimeout(qNew,1600)}
   else{m.textContent='おしい！ もういちど ためしてみよう（ヒントも あるよ）';m.className='msg ng'}
   $('qScore').textContent=ok+'もん せいかい / '+tot+'かい こたえた'};
 $('qClear').onclick=function(){qc=[];qDraw()};
