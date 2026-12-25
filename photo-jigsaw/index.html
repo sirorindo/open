@@ -328,6 +328,7 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
   const clampN = v => Math.max(MINN, Math.min(MAXN, Math.round(Number(v)) || MINN));
   const fmt = s => { s = Math.max(0, Math.floor(s)); const m = Math.floor(s / 60), r = s % 60; return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0'); };
   const total = () => COLS * ROWS;
+  const okRec = r => !!r && Number.isInteger(r.cols) && r.cols > 0 && Number.isInteger(r.rows) && r.rows > 0;
   let toastT;
   function toast(msg, ms) {
     const t = $('toast'); t.textContent = msg; t.hidden = false;
@@ -395,7 +396,7 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
     if (!cur || !storageOK || cur.noSave) return;
     const rec = {
       id: cur.id, name: cur.name, cols: COLS, rows: ROWS, seed, imgId: cur.imgId, thumb: cur.thumb,
-      created: cur.created, elapsed: Math.round(elapsed), done, placed: placedCount(), updated: Date.now(),
+      created: cur.created, elapsed: Math.floor(elapsed), done, placed: placedCount(), updated: Date.now(),
       z: zlist.map(g => ({ x: +g.gx.toFixed(1), y: +g.gy.toFixed(1), p: g.placed ? 1 : 0, c: g.pcs.map(p => p.r * COLS + p.c) }))
     };
     try { await DB.put('puzzles', rec); setSaveState(true, rec.updated); }
@@ -565,6 +566,7 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
     toast('じゅんびしています…', 8000);
     await tick(30);
     try {
+      if (!okRec(rec)) throw new Error('bad');
       if (!im) {
         if (rec.imgId === 'default') im = defaultImg;
         else {
@@ -958,11 +960,11 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
       if (isNow) it.classList.add('now');
       const img = document.createElement('img'); img.alt = ''; img.src = r.thumb || 'photo.jpg';
       const meta = document.createElement('div'); meta.className = 'meta';
-      const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = r.name + (isNow ? '（あそんでいる）' : '');
+      const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = (r.name || 'なまえなし') + (isNow ? '（あそんでいる）' : '');
       const sub = document.createElement('div'); sub.className = 'sub';
       const d = new Date(r.updated);
       const when = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-      sub.textContent = r.cols + '×' + r.rows + '・' + (r.done ? 'かんせい' : r.placed + '/' + r.cols * r.rows) + '・' + fmt(r.elapsed) + '・' + when;
+      sub.textContent = okRec(r) ? r.cols + '×' + r.rows + '・' + (r.done ? 'かんせい' : (r.placed || 0) + '/' + r.cols * r.rows) + '・' + fmt(+r.elapsed || 0) + '・' + when : 'こわれているため、ひらけません';
       meta.append(nm, sub);
       const btns = document.createElement('div'); btns.className = 'btns';
       const open = document.createElement('button'); open.type = 'button'; open.className = 'primary'; open.textContent = 'ひらく';
@@ -1074,7 +1076,7 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
   let last = Date.now();
   setInterval(() => {
     const n = Date.now();
-    if (running && !done && !document.hidden) { elapsed += Math.min(n - last, 2000) / 1000; $('time').textContent = fmt(elapsed); }
+    if (running && !done && !document.hidden && $('home').hidden) { elapsed += Math.min(n - last, 2000) / 1000; $('time').textContent = fmt(elapsed); }
     last = n;
   }, 500);
   setInterval(() => { if (running && !done) saveNow(); }, 15000);
@@ -1099,7 +1101,7 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
     let rows = [];
     if (storageOK) { try { rows = await DB.all('puzzles'); } catch (e) { rows = []; } }
     rows.sort((a, b) => b.updated - a.updated);
-    const lastRec = rows[0];
+    const lastRec = rows.find(okRec);
     let opened = false;
     if (lastRec && !lastRec.done) {
       opened = await openPuzzle(lastRec);
