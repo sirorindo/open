@@ -23,6 +23,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #gbar{height:100%;width:0;background:linear-gradient(90deg,#ff7fa8,#ffd23d);transition:width .12s}
 #gwrap.max #gbar{animation:pulse .3s infinite alternate}
 @keyframes pulse{to{filter:brightness(1.6)}}
+#quit{pointer-events:auto;font:inherit;font-weight:800;font-size:13px;color:#fff;background:rgba(42,22,48,.72);border:2px solid rgba(255,255,255,.55);border-radius:12px;padding:4px 10px;min-height:32px}#quit.ask{background:#e8334f;border-color:#fff}
 #msg{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-weight:800;font-size:clamp(14px,3.6vmin,22px);text-shadow:0 2px 3px #000;pointer-events:none}
 #btnsnd{position:absolute;right:8px;bottom:34px;pointer-events:auto;background:rgba(42,22,48,.72);color:#fff;border:2px solid #fff;border-radius:12px;width:44px;height:44px;font-size:20px}
 #qarea{flex:0 0 auto;background:linear-gradient(#3a1c4a,#2a1630);padding:6px 10px 8px;border-top:3px solid var(--pink)}
@@ -65,7 +66,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <canvas id="cv"></canvas>
   <div id="hud">
    <div class="l"><div class="chip" id="lv">Lv.1</div><div id="gwrap"><div id="gbar"></div></div><div class="chip" id="combo" style="display:none"></div></div>
-   <div class="r"><div class="chip" id="kills">0たい</div><div class="chip" id="hearts"></div></div>
+   <div class="r"><div class="chip" id="kills">0たい</div><div class="chip" id="hearts"></div><button id="quit">おわる</button></div>
   </div>
   <div id="msg"></div>
   <button id="btnsnd" aria-label="おと">🔊</button>
@@ -118,7 +119,7 @@ function speak(t){try{if(muted||!window.speechSynthesis)return;speechSynthesis.c
 
 /* ---------- 問題 ---------- */
 const KINDS={mul:'かけ算',add:'たし算',sub:'ひき算',rand:'ランダム',kid:'かずおし'};
-const mode={kind:'mul',input:'num',dans:null};
+const mode={kind:'mul',input:'num',dans:null,end:'clear'};
 if(KINDS[Q.get('kind')])mode.kind=Q.get('kind');if(Q.get('input')==='choice')mode.input='choice';
 const S={scene:'title',parts:[],floats:[],slashes:[],rings:[],timers:[],enemies:[],shake:0,flash:0,ultT:0,time:0,lunge:0,hurt:0,msgT:0,hitstop:0,zoom:1,cut:null,lines:0,combo:0,hearts:5,level:1,qOffset:0};
 let miss={},missQ={},cur=null,typed='',qStart=0,lastKey='';
@@ -186,7 +187,7 @@ function press(k){
 const TLIM=6000;
 function critMs(){return mode.kind==='kid'?4000:(cur&&cur.op!=='mul'&&cur.op!=='div'&&cur.ans>20?3500:2000)}
 function reset(){
- Object.assign(S,{scene:'play',kills:0,combo:0,best:0,hearts:5,level:1,asked:0,right:0,sumMs:0,wrongKeys:{},boss:null,ultT:0,enemies:[],parts:[],floats:[],slashes:[],rings:[],timers:[],shake:0,flash:0,lunge:0,hitstop:0,spawnT:0,time:0,qt:0,msgT:0,lvT:0,hurt:0,levelKills:0,zoom:1,cut:null,locked:false,lines:0});
+ Object.assign(S,{scene:'play',kills:0,combo:0,best:0,hearts:5,level:1,asked:0,right:0,sumMs:0,wrongKeys:{},boss:null,ultT:0,enemies:[],parts:[],floats:[],slashes:[],rings:[],timers:[],shake:0,flash:0,lunge:0,hitstop:0,spawnT:0,time:0,qt:0,msgT:0,lvT:0,hurt:0,levelKills:0,zoom:1,cut:null,locked:false,lines:0,bosses:0,noEnd:mode.end==='endless',ending:false});
  miss={};missQ={};cur=null;
  for(let i=0;i<8;i++)spawnEnemy(true);
  $('over').classList.remove('on');
@@ -210,7 +211,7 @@ let lastKillsShown=0;
 function updateHud(){
  $('kills').textContent=S.kills+'たい';
  if(S.kills!==lastKillsShown){lastKillsShown=S.kills;const k=$('kills');k.classList.remove('bump');void k.offsetWidth;k.classList.add('bump')}
- $('lv').textContent='Lv.'+S.level;
+ $('lv').textContent=mode.kind==='kid'?'Lv.'+S.level+(mode.end==='endless'?'':' ・ '+Math.min(S.right,20)+'/20もん'):'Lv.'+S.level+(mode.end==='endless'?'':' ・ 大将 '+Math.min(S.bosses,3)+'/3');
  $('hearts').textContent='❤'.repeat(Math.max(0,S.hearts))+'🖤'.repeat(Math.max(0,5-S.hearts));
  const g=S.combo%10;$('gbar').style.width=(S.boss?100:g*10)+'%';
  $('gwrap').classList.toggle('max',!!S.boss||g>=8);
@@ -231,6 +232,7 @@ function answer(v){
   S.combo++;if(S.combo>S.best)S.best=S.combo;
   if(miss[cur.k]>0){miss[cur.k]--;if(!miss[cur.k])delete missQ[cur.k]}
   attack(crit);
+  if(mode.kind==='kid'&&S.right>=20&&!S.noEnd&&!S.ending){S.ending=true;later(900,()=>gameOver('kid'))}
   if(S.combo>0&&S.combo%10===0)later(240,()=>startUlt());
  }else{
   miss[cur.k]=(miss[cur.k]||0)+1;missQ[cur.k]=cur;
@@ -299,20 +301,23 @@ function bossDown(){
  const b=S.boss;if(!b)return;SFX.win();SFX.ult(2);
  for(let i=0;i<5;i++)later(i*90,()=>{const x=b.x+(Math.random()-.5)*W*.12,y=b.y-H*.12+(Math.random()-.5)*H*.1;burst(x,y,26,['#ffd23d','#ff7fa8','#fff'][i%3]);ring(x,y,'#ffe27a')});
  S.kills+=30;floatText(b.x,b.y-H*.35,'大将げきは！ +30','#ffd23d',1.8);flash('#fff',.8);S.shake=20;
- S.boss=null;say('大将を たおした！！',2200);
+ S.boss=null;S.bosses++;say('大将を たおした！！',2200);
+ if(S.bosses>=3&&!S.noEnd&&!S.ending){S.ending=true;later(1600,()=>gameOver('clear'))}
  for(let i=0;i<8;i++)spawnEnemy(true);updateHud();
 }
-function gameOver(){
- S.scene='over';
+function gameOver(why){
+ why=why||'over';S.scene='over';S.locked=true;
  const acc=S.asked?Math.round(S.right/S.asked*100):0,avg=S.right?(S.sumMs/S.right/1000).toFixed(1):'-';
  const weak=Object.values(S.wrongKeys).sort((a,b)=>b.n-a.n).slice(0,3).map(w=>w.t);
  const bk='kuku-best-'+mode.kind;let bestK=0,nb=false;try{bestK=+localStorage.getItem(bk)||0}catch(e){}
  if(S.kills>bestK){bestK=S.kills;try{localStorage.setItem(bk,bestK)}catch(e){}nb=true}
- $('card').innerHTML='<h1>おつかれさま！</h1><p>たおした かず</p><div class="big">'+S.kills+'たい</div>'+(nb?'<p><b style="color:#e8334f">★ しんきろく！</b></p>':'<p class="small">いままでの さいこう '+bestK+'たい</p>')+
+ const ttl={over:'おつかれさま！',quit:'おつかれさま！',clear:'クリア！',kid:'おしまい！'}[why],sub={clear:'大将を 3たい たおした！ すごい！',kid:'よくできました！ 20もん せいかい！'}[why];
+ $('card').innerHTML='<h1>'+ttl+'</h1>'+(sub?'<p><b style="color:#e8334f">'+sub+'</b></p>':'')+'<p>たおした かず</p><div class="big">'+S.kills+'たい</div>'+(nb?'<p><b style="color:#e8334f">★ しんきろく！</b></p>':'<p class="small">いままでの さいこう '+bestK+'たい</p>')+
  '<p>いちばん れんぞく <b>'+S.best+'もん</b> ／ せいかい <b>'+acc+'%</b> ／ へいきん <b>'+avg+'びょう</b></p>'+
  (weak.length?'<p>つぎは ここを ねらおう<br><b>'+weak.join('　')+'</b></p>':'<p><b>ノーミス！ すごい！</b></p>')+
- '<button class="go" id="again">もういっかい！</button><button class="opt" id="tt" style="margin-top:8px">タイトルへ</button><p class="small" style="margin-top:8px">このゲームの えは、AI（Google Gemini）で つくりました。</p>';
+ (why==='clear'||why==='kid'?'<button class="go" id="cont" style="background:#2fa85a;border-bottom-color:#1a6a36">まだ つづける</button>':'')+'<button class="go" id="again">もういっかい！</button><button class="opt" id="tt" style="margin-top:8px">タイトルへ</button><p class="small" style="margin-top:8px">このゲームの えは、AI（Google Gemini）で つくりました。</p>';
  $('over').classList.add('on');$('again').onclick=()=>{ac();reset()};$('tt').onclick=showTitle;
+ if($('cont'))$('cont').onclick=()=>{ac();$('over').classList.remove('on');S.noEnd=true;S.ending=false;S.scene='play';S.locked=false;if(!S.boss)newQuestion();else{S.locked=false}};
 }
 function showTitle(){
  S.scene='title';
@@ -322,11 +327,13 @@ function showTitle(){
  '<p><b>あそびかた</b></p><div class="row">'+Object.entries(KINDS).map(([k,v])=>'<button class="opt'+(mode.kind===k?' on':'')+'" data-kind="'+k+'">'+(k==='kid'?'👶 ':'')+v+'</button>').join('')+'</div>'+
  (kid?'<p class="small">がめんに でた かずを おなじ ボタンで おしてね（まちがえても だいじょうぶ）</p>':
  '<p><b>こたえかた</b></p><div class="row"><button class="opt'+(mode.input==='num'?' on':'')+'" data-in="num">すうじで いれる</button><button class="opt'+(mode.input==='choice'?' on':'')+'" data-in="choice">4つから えらぶ</button></div>')+
+ '<p><b>おわりかた</b></p><div class="row"><button class="opt'+(mode.end==='clear'?' on':'')+'" data-end="clear">'+(kid?'20もんで おしまい':'クリアあり（大将3たい）')+'</button><button class="opt'+(mode.end==='endless'?' on':'')+'" data-end="endless">エンドレス</button></div>'+
  (useDan?'<p><b>れんしゅうする だん</b></p><div class="row"><button class="opt'+(!sel.length?' on':'')+'" data-d="auto">おまかせ</button>'+dansAll.map(d=>'<button class="opt'+(sel.includes(d)?' on':'')+'" data-d="'+d+'" style="min-width:44px">'+d+'</button>').join('')+'</div>':'')+
  '<button class="go" id="play">あそぶ！</button><p class="small" style="margin-top:8px">このゲームの えは、AI（Google Gemini）で つくりました。</p>';
  $('over').classList.add('on');
  $('card').onclick=e=>{const b=e.target.closest('button');if(!b)return;ac();
   if(b.dataset.kind){mode.kind=b.dataset.kind;showTitle()}
+  else if(b.dataset.end){mode.end=b.dataset.end;showTitle()}
   else if(b.dataset.in){mode.input=b.dataset.in;showTitle()}
   else if(b.dataset.d){if(b.dataset.d==='auto')mode.dans=null;else{const d=+b.dataset.d;const s=new Set(mode.dans||[]);s.has(d)?s.delete(d):s.add(d);mode.dans=[...s].sort()}showTitle()}
   else if(b.id==='play'){$('card').onclick=null;reset()}};
@@ -699,6 +706,7 @@ if(TEST){
  };
 }
 resize();showTitle();
+let qt=null;$('quit').onclick=()=>{ac();const b=$('quit');if(S.scene!=='play')return;if(b.classList.contains('ask')){clearTimeout(qt);b.classList.remove('ask');b.textContent='おわる';gameOver('quit')}else{b.classList.add('ask');b.textContent='ほんとに おわる？';qt=setTimeout(()=>{b.classList.remove('ask');b.textContent='おわる'},3000)}};
 $('btnsnd').onclick=()=>{muted=!muted;$('btnsnd').textContent=muted?'🔇':'🔊';ac()};
 requestAnimationFrame(loop);
 </script>
