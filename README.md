@@ -30,7 +30,7 @@
 | [sword-shake/](sword-shake/) | iPhoneを振ると剣が動く（つなぎ方くらべ・試作） | — | https://sirorindo.github.io/open/sword-shake/ |
 | [monster-collect/](monster-collect/) | モンスター あつめ（試作） | — | https://sirorindo.github.io/open/monster-collect/ |
 | [kuku-burst/](kuku-burst/) | 九九バースト！（試作） | — | https://sirorindo.github.io/open/kuku-burst/ |
-| [fuwadori-gp/](fuwadori-gp/) | ふわドリ・グランプリ（仮）（3Dレース・試作） | — | https://sirorindo.github.io/open/fuwadori-gp/ |
+| [fuwadori-gp/](fuwadori-gp/) | ふわドリ・グランプリ（3Dレース） | ○ | https://sirorindo.github.io/open/fuwadori-gp/ |
 | [trash/](trash/) | しさくばこ（あそびばに載せていないページのリンク集） | — | https://sirorindo.github.io/open/trash/ |
 
 `shots/` はあそびばのカードに使っている画面写真です。
