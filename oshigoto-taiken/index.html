@@ -1019,7 +1019,7 @@ function spawnWalkers(n) {
   }
 }
 function updateWalker(e, dt) {
-  if (e.pause > 0) { e.pause -= dt; e.speed = 0; const p = G.player; e.heading = lerpAngle(e.heading, Math.atan2(p.x - e.x, p.z - e.z), dt * 6); return; }
+  if (e.pause > 0) { e.pause -= dt; e.speed = 0; const p = G.player; if (p) e.heading = lerpAngle(e.heading, Math.atan2(p.x - e.x, p.z - e.z), dt * 6); return; }
   const ns = e.s + e.dir * e.walkSpeed * dt, p = loopPoint(e.cx, e.cz, SIDE, ns);
   for (const c of cars) for (const [cx, cz] of carCircles(c)) if (Math.hypot(p.x - cx, p.z - cz) < 1.5) { e.speed = 0; return; }
   const dx = p.x - e.x, dz = p.z - e.z; e.s = ns; e.x = p.x; e.z = p.z; e.speed = e.walkSpeed;
@@ -2383,8 +2383,8 @@ function addStar() {
   G.stars++; save(); Snd.jingle();
   const lv = levelFor(G.stars);
   if (lv > G.level) {
-    G.level = lv; const t = G.job.tools.find(t => t.lv === lv);
-    setTimeout(() => { banner('レベルアップ！', `レベル${lv}　あたらしい どうぐ：${t.icon} ${t.name}`); Snd.levelup(); talk(G.job.boss || 'しょちょう', [`よく がんばったね！ 「${t.name}」が つかえるように なったよ。`, t.desc]); }, 2600);
+    G.level = lv; const job = G.job, t = job.tools.find(t => t.lv === lv);
+    setTimeout(() => { if (G.job !== job) return; banner('レベルアップ！', `レベル${lv}　あたらしい どうぐ：${t.icon} ${t.name}`); Snd.levelup(); talk(job.boss || 'しょちょう', [`よく がんばったね！ 「${t.name}」が つかえるように なったよ。`, t.desc]); }, 2600);
     G.job.onLevel(lv);
   }
   updateStatusHUD();
@@ -2428,7 +2428,7 @@ function endJob() {
   G.job.dispose(); removePerson(G.player); G.player = null; G.job = null; G.siren = false; G.inside = false;
   Talk.queue = []; Talk.active = false; $('talk').classList.add('hidden');
 }
-function openMenu() { G.mode = 'menu'; showScreen('menu'); $('m-reset').textContent = 'きろくを けす（レベル1に もどす）'; $('m-sound').textContent = 'おと：' + (Snd.on ? 'あり' : 'なし'); }
+function openMenu() { G.mode = 'menu'; showScreen('menu'); delete $('m-reset').dataset.sure; $('m-reset').textContent = 'きろくを けす（レベル1に もどす）'; $('m-sound').textContent = 'おと：' + (Snd.on ? 'あり' : 'なし'); }
 function closeMenu() { G.mode = 'play'; showScreen(null); Input.edges.clear(); }
 $('menuBtn').addEventListener('pointerdown', e => { e.stopPropagation(); Snd.init(); if (G.mode === 'play') openMenu(); });
 $('m-resume').onclick = closeMenu;
