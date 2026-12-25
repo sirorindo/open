@@ -35,6 +35,7 @@ h1{margin:4px 0 2px;font-size:32px}h2{margin:2px 0 10px;font-size:20px;color:#2f
 .btns button.cool{opacity:.4}
 #pauseBtn{position:absolute;left:50%;transform:translateX(-50%);top:62px;font-size:15px;padding:4px 14px;border-radius:12px;opacity:.85}
 #viewBtn{position:absolute;left:calc(50% + 70px);top:62px;font-size:15px;padding:4px 12px;border-radius:12px;opacity:.85}
+@media(max-width:687px){#viewBtn{left:50%;transform:translateX(-50%);top:98px}}
 .res p{margin:6px 0}
 .inv{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-weight:700;font-size:18px;margin:6px 0}.inv span{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:4px 10px}
 .row{display:flex;align-items:center;gap:8px;justify-content:space-between;border:2px solid var(--ink);border-radius:12px;padding:6px 10px;margin:6px 0;background:#fff;text-align:left}.row b{font-size:15px}.row .st{color:#f2a20c;font-size:18px;letter-spacing:1px}.row button{font-size:14px;padding:4px 10px;border-radius:10px}
@@ -301,6 +302,7 @@ function startGame(){
   // なまえを つけなおす（あおチームは 1から）
   let k=1;for(const r of robots)if(r.team===0&&!r.isMe)r.name='ブルー'+(k++);
   me=robots[0];me.face=0;me.scoped=false;document.querySelector('.b-scope').classList.remove('act');{const hb=GUNS[me.gun].hpBonus||0;me.maxHp+=hb;me.hp=me.maxHp}lookDX=0;bullets=[];grenades=[];booms=[];parts=[];texts=[];feed=[];picks=[];score=[0,0];gotParts={};target=10+n*3;timeLeft=180;pickT=4;endT=0;
+  for(const k in tapped)tapped[k]=false;
   state='play';paused=false;showOnly(null);$('btns').hidden=false;$('pauseBtn').hidden=false;$('viewBtn').hidden=false;showViewBtn();stick.id=null;look.id=null;
   texts.push({x:me.x,y:me.y-60,txt:'しゅつげき！',life:1.6,big:true});startBgm();beep(523,.1);setTimeout(()=>beep(784,.15),110)}
 
@@ -362,8 +364,9 @@ function aiThink(r,dt){const ai=r.ai,g=GUNS[r.gun];ai.think-=dt;ai.strafeT-=dt;i
 
 // ================= にゅうりょく =================
 const keys={};const held={},tapped={};
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyK')tapped.bomb=true;if(e.code==='KeyZ'||e.code==='KeyI')tapped.scope=true;if(e.code==='KeyL'||e.code==='ShiftLeft'||e.code==='ShiftRight')tapped.dash=true;if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();if(e.code==='Escape'&&state==='play')togglePause()});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]=true;if(e.code==='KeyK')tapped.bomb=true;if(e.code==='KeyZ'||e.code==='KeyI')tapped.scope=true;if(e.code==='KeyL'||e.code==='ShiftLeft'||e.code==='ShiftRight')tapped.dash=true;if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();if(e.code==='Escape'&&state==='play')togglePause()});
 addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 const stick={id:null,ox:0,oy:0,x:0,y:0},look={id:null,x:0};let lookDX=0;const isFps=()=>saveD.view==='fps';
 cv.addEventListener('pointerdown',e=>{unlockAudio();if(state!=='play'||paused)return;if(e.clientX>W*.55){if(isFps()&&look.id===null&&e.clientY>TOP){look.id=e.pointerId;look.x=e.clientX;try{cv.setPointerCapture(e.pointerId)}catch(_){}}return}if(stick.id!==null)return;stick.id=e.pointerId;stick.ox=stick.x=e.clientX;stick.oy=stick.y=e.clientY;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(e.pointerId===stick.id){stick.x=e.clientX;stick.y=e.clientY}if(e.pointerId===look.id){lookDX+=e.clientX-look.x;look.x=e.clientX}});
@@ -533,10 +536,11 @@ function drawHUD(){
   ctx.fillStyle='#e2483d';rr(cx+40,8,110,40,12);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(score[1]+' 🔴',cx+95,29);
   ctx.fillStyle='#fff';ctx.font='bold 15px system-ui';ctx.fillText('⏱'+Math.max(0,Math.ceil(timeLeft)),cx,20);ctx.font='11px system-ui';ctx.fillText('さきに '+target,cx,40);
   // じぶん
-  if(me){const hw=Math.min(170,W*.18);ctx.fillStyle='#fffdf4';rr(10,9,hw+60,38,12);ctx.fill();ctx.font='22px system-ui';ctx.textAlign='left';ctx.fillStyle='#000';ctx.fillText(GUNS[me.gun].icon,16,29);
+  if(me){const hw=Math.min(170,W*.18),nr=W<688; // せまいときは とくてんに かさなるので 2だんめに
+    ctx.save();if(nr)ctx.translate(0,50);ctx.fillStyle='#fffdf4';rr(10,9,hw+60,38,12);ctx.fill();ctx.font='22px system-ui';ctx.textAlign='left';ctx.fillStyle='#000';ctx.fillText(GUNS[me.gun].icon,16,29);
     ctx.fillStyle='#ccd';rr(48,20,hw,16,8);ctx.fill();ctx.fillStyle=me.hp/me.maxHp<.35?'#f2a20c':'#ff4d6d';if(me.hp>0){rr(48,20,hw*me.hp/me.maxHp,16,8);ctx.fill()}
-    let ix=hw+78;ctx.font='18px system-ui';ctx.fillStyle='#fff';if(me.powT>0){ctx.fillText('⚡'+Math.ceil(me.powT),ix,29);ix+=44}if(me.shT>0){ctx.fillText('🛡️'+Math.ceil(me.shT),ix,29);ix+=44}
-    if(W>760){ctx.font='bold 14px system-ui';ctx.fillText('KO '+me.kos,ix,29);ix+=50}const np=Object.values(gotParts).reduce((a,b)=>a+b,0);if(np){ctx.font='bold 15px system-ui';ctx.fillStyle='#ffe24a';ctx.fillText('🔩×'+np,ix,29)}}
+    let ix=hw+78;if(nr){ix=14;ctx.translate(0,38)}ctx.font='18px system-ui';ctx.fillStyle='#fff';if(me.powT>0){ctx.fillText('⚡'+Math.ceil(me.powT),ix,29);ix+=44}if(me.shT>0){ctx.fillText('🛡️'+Math.ceil(me.shT),ix,29);ix+=44}
+    if(W>760){ctx.font='bold 14px system-ui';ctx.fillText('KO '+me.kos,ix,29);ix+=50}const np=Object.values(gotParts).reduce((a,b)=>a+b,0);if(np){ctx.font='bold 15px system-ui';ctx.fillStyle='#ffe24a';ctx.fillText('🔩×'+np,ix,29)}ctx.restore()}
   // ちず
   const mw=Math.min(170,W*.22),mh=mw*WH/WW,mx=W-mw-10,my=TOP+8;ctx.fillStyle='#0b141bcc';ctx.fillRect(mx,my,mw,mh);ctx.strokeStyle='#fff8';ctx.lineWidth=1;ctx.strokeRect(mx,my,mw,mh);
   ctx.fillStyle='#55636f';for(const w of WALLS)ctx.fillRect(mx+w.x/WW*mw,my+w.y/WH*mh,Math.max(1,w.w/WW*mw),Math.max(1,w.h/WH*mh));
