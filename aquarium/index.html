@@ -21,6 +21,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0a3a7a;touch-action:n
 .btn.big svg{width:52px;height:52px}
 .btn.go{background:rgba(70,200,120,.55)}
 #acts{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:14px;white-space:nowrap}
+@media (max-width:640px){#acts{flex-direction:column}#acts .btn.big{font-size:24px;padding:12px 26px;justify-content:center}#acts .btn.big svg{width:40px;height:40px}}
 #file{position:fixed;left:-999px;top:0;opacity:0;width:1px;height:1px}
 #ov{position:fixed;inset:0;background:rgba(5,40,90,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
   display:none;align-items:center;justify-content:center;padding:16px}
@@ -69,9 +70,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0a3a7a;touch-action:n
 .tools .btn{padding:8px 10px;flex:1 1 0;min-width:0;font-size:16px;flex-direction:column;gap:2px}
 .tools .btn svg{width:34px;height:34px}
 .tools .btn.sel{background:rgba(127,227,255,.55);border-color:#fff}
-@media (orientation:portrait){#dv .msg p{display:none}}
+@media (orientation:portrait){#dv .msg:not(.say) p{display:none}}
 @media (orientation:landscape){#dv .panel{grid-template-columns:minmax(0,2fr) minmax(320px,1fr)}}
-#busy{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:30px;background:rgba(5,40,90,.5);z-index:5}
+#busy{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:16px;font-size:30px;background:rgba(5,40,90,.5);z-index:5}
 #busy.on{display:flex}
 </style>
 </head>
@@ -687,7 +688,8 @@ $('file').addEventListener('change',e=>{
     catch(err){console.error(err)}
     URL.revokeObjectURL(url);$('busy').classList.remove('on');
   },30)};
-  img.onerror=()=>{URL.revokeObjectURL(url);$('busy').classList.remove('on')};
+  img.onerror=()=>{URL.revokeObjectURL(url);const b=$('busy'),t=b.textContent;b.textContent='このしゃしんは つかえなかったよ。べつの しゃしんを えらんでね';
+    setTimeout(()=>{b.classList.remove('on');b.textContent=t},2500)};
   img.src=url;
 });
 addEventListener('resize',()=>{if(!ov.classList.contains('on'))return;if(cur.mode==='draw')drawPhoto();else if(cur.sprite&&cur.res&&cur.res.status==='ok')showSprite()});
@@ -736,7 +738,7 @@ dc.addEventListener('pointerdown',e=>{
 });
 dc.addEventListener('pointermove',e=>{if(!dDown)return;const q=dPt(e);dSeg(dLast,q);dLast=q});
 ['pointerup','pointercancel'].forEach(ev=>dc.addEventListener(ev,()=>{dDown=false}));
-$('draw').addEventListener('click',()=>{dv.querySelector('.msg p').textContent='かおは みぎむきに かいてね';dv.classList.add('on')});
+$('draw').addEventListener('click',()=>{dv.querySelector('.msg').classList.remove('say');dv.querySelector('.msg p').textContent='かおは みぎむきに かいてね';dv.classList.add('on')});
 $('dCancel').addEventListener('click',()=>dv.classList.remove('on'));
 $('dOk').addEventListener('click',()=>{
   const a=ix.getImageData(0,0,DW,DH).data, m=new Uint8Array(DW*DH);
@@ -744,7 +746,7 @@ $('dOk').addEventListener('click',()=>{
   const P={w:DW,h:DH,px:dx.getImageData(0,0,DW,DH).data,canvas:dc};
   const mm=morph(morph(m,DW,DH,3,true),DW,DH,3,false); // 小さな切れ目をとじる
   const res=finishMask(mm,DW,DH,P);
-  if(res.status==='none'){$('dv').querySelector('.msg p').textContent='まだ なにも かいてないよ。さかなを かいてね';return}
+  if(res.status==='none'){dv.querySelector('.msg').classList.add('say');$('dv').querySelector('.msg p').textContent='まだ なにも かいてないよ。さかなを かいてね';return}
   res.status='ok';
   dv.classList.remove('on');
   cur={P,res,sprite:buildSprite(res),flip:false,timer:0,mode:'drawn',path:[]};
