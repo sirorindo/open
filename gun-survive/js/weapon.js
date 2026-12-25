@@ -1,9 +1,10 @@
-// 武器：段階1はマシンガン1丁。形はコードで組む。撃つ＝光線（レイキャスト）。
+// 武器：マシンガン・ショットガン・ビームガンの3丁（ミッションで持ちかえる。たんけんは マシンガン）。形はコードで組む。撃つ＝光線（レイキャスト）。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const DEG = Math.PI / 180;
-const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _hit = new THREE.Vector3(), _n = new THREE.Vector3(), _mz = new THREE.Vector3();
+const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _hit = new THREE.Vector3(), _n = new THREE.Vector3(), _mz = new THREE.Vector3(), _f = new THREE.Vector3();
+const _skip = [];
 
 export const MACHINE_GUN = {
   id: 'mg', name: 'マシンガン',
@@ -11,7 +12,25 @@ export const MACHINE_GUN = {
   spreadHip: 1.15, spreadAds: 0.2, bloomPerShot: 0.2, bloomMax: 2.4, bloomRecover: 5.5,
   kick: 0.62, kickAds: 0.4, yawKick: 0.26, climb: 0.33,
   reload: 1.65, adsFov: 0.72, adsTime: 0.16,
+  auto: 34, // おまかせ しゃげきが とどく遠さ
 };
+// 近くで ドカン：8つの たまが ひろがる。遠いと弱い
+export const SHOTGUN = {
+  id: 'sg', name: 'ショットガン', snd: 'shotgun',
+  mag: 6, rate: 0.78, damage: 11, pellets: 8, far: 14, range: 70,
+  spreadHip: 4.2, spreadAds: 2.6, bloomPerShot: 0.5, bloomMax: 1, bloomRecover: 5,
+  kick: 2.5, kickAds: 1.8, yawKick: 0.5, climb: 0.16, punch: 2.4,
+  reload: 1.45, adsFov: 0.86, adsTime: 0.14, auto: 16,
+};
+// まっすぐ太い光：ならんだ敵も盾も つきぬける
+export const BEAMGUN = {
+  id: 'bm', name: 'ビームガン', snd: 'beam', beam: true,
+  mag: 8, rate: 0.6, damage: 48, pierce: 4, range: 220, steady: 0.3,
+  spreadHip: 0.3, spreadAds: 0.05, bloomPerShot: 0.2, bloomMax: 0.6, bloomRecover: 4,
+  kick: 1.2, kickAds: 0.8, yawKick: 0.2, climb: 0.2, punch: 1.5,
+  reload: 1.6, adsFov: 0.6, adsTime: 0.2, auto: 60,
+};
+export const GUNS = { mg: MACHINE_GUN, sg: SHOTGUN, bm: BEAMGUN };
 
 function part(geo, hex, mat = 'metal') { geo.userData.c = hex; geo.userData.m = mat; return geo; }
 function colorize(geo) {
@@ -55,6 +74,8 @@ export class Weapon {
     this.swayX = 0; this.swayY = 0; this.swayVX = 0; this.swayVY = 0;
     this.shotCount = 0;
     this.events = []; // 'reloadStart' など
+    this.kept = {};   // 持ちかえたとき、前の銃に のこっている たま
+    this.swapT = 0; this.pumpT = 0;
     this.buildModel();
   }
 
@@ -66,6 +87,13 @@ export class Weapon {
     this.root = root;
     this.camera.add(root);
     const G = 0x4b535d, D = 0x2a3036, M = 0x606a74, O = 0xf08a1c;
+    const sight = () => [
+      B(0.04, 0.05, 0.07, 0, 0.095, -0.03, M),     // 照準の台（高くして銃が視界をふさがないように）
+      B(0.058, 0.01, 0.075, 0, 0.123, -0.03, D),
+      B(0.006, 0.05, 0.045, 0.026, 0.153, -0.035, D), // 照準のわく（左右と上：まん中は見通せる）
+      B(0.006, 0.05, 0.045, -0.026, 0.153, -0.035, D),
+      B(0.058, 0.007, 0.045, 0, 0.181, -0.035, D),
+    ];
     const body = [
       B(0.08, 0.1, 0.42, 0, 0, 0, G),            // 機関部
       B(0.05, 0.022, 0.38, 0, 0.06, -0.01, D),   // 上のレール
@@ -77,32 +105,60 @@ export class Weapon {
       B(0.045, 0.12, 0.055, 0, -0.1, 0.13, D, -0.32), // 握り
       B(0.06, 0.085, 0.22, 0, -0.012, 0.31, M),  // 肩当て
       B(0.066, 0.12, 0.04, 0, -0.025, 0.43, D),  // 肩当ての端
-      B(0.04, 0.05, 0.07, 0, 0.095, -0.03, M),     // 照準の台（高くして銃が視界をふさがないように）
-      B(0.058, 0.01, 0.075, 0, 0.123, -0.03, D),
-      B(0.006, 0.05, 0.045, 0.026, 0.153, -0.035, D), // 照準のわく（左右と上：まん中は見通せる）
-      B(0.006, 0.05, 0.045, -0.026, 0.153, -0.035, D),
-      B(0.058, 0.007, 0.045, 0, 0.181, -0.035, D),
+      ...sight(),
       B(0.012, 0.03, 0.03, 0.046, 0.0, 0.05, O), // 横のつまみ
     ];
     const merged = mergeGeometries(body.map(colorize), false);
     this.gunMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.6 });
     const gun = new THREE.Mesh(merged, this.gunMat);
-    root.add(gun);
+    const mgG = new THREE.Group(); root.add(mgG); mgG.add(gun);
     // マガジン（リロードで動く）
     const magG = mergeGeometries([B(0.048, 0.17, 0.085, 0, -0.085, 0, 0x23272c), B(0.052, 0.02, 0.09, 0, -0.17, 0, O)].map(colorize), false);
     this.mag = new THREE.Mesh(magG, this.gunMat);
     this.magBase = new THREE.Vector3(0, -0.05, -0.08);
     this.mag.position.copy(this.magBase);
     this.mag.rotation.x = 0.14;
-    root.add(this.mag);
+    mgG.add(this.mag);
     // 光る部品：照準の点と横の線
     const glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 2.2, 3.0), toneMapped: false });
     const strip = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.008, 0.2), glowMat);
-    strip.position.set(0.043, 0.0, -0.35); root.add(strip);
-    const strip2 = strip.clone(); strip2.position.x = -0.043; root.add(strip2);
+    strip.position.set(0.043, 0.0, -0.35); mgG.add(strip);
+    const strip2 = strip.clone(); strip2.position.x = -0.043; mgG.add(strip2);
     const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 0.4, 0.3), toneMapped: false }));
     dot.position.set(0, 0.153, -0.05); root.add(dot);
     this.sightY = 0.153; // 覗き込みで目の高さに合わせる点
+    this.models = { mg: { g: mgG, mag: this.mag, base: this.magBase, z: -0.77 } };
+
+    // ショットガン：太い2本の銃身と、撃つたびに 前後する オレンジの にぎり
+    const add = (id, parts, magParts, base, z) => {
+      const g = new THREE.Group(); g.visible = false; root.add(g);
+      g.add(new THREE.Mesh(mergeGeometries([...parts, ...sight()].map(colorize), false), this.gunMat));
+      const mag = new THREE.Mesh(mergeGeometries(magParts.map(colorize), false), this.gunMat); mag.position.copy(base); g.add(mag);
+      this.models[id] = { g, mag, base, z };
+      return g;
+    };
+    const R = 0xd8432a, W = 0xe9edf0;
+    const sg = add('sg', [
+      B(0.105, 0.12, 0.36, 0, -0.005, 0.02, R), B(0.112, 0.03, 0.3, 0, 0.03, 0.02, D),
+      CY(0.034, 0.52, 0.036, 0.014, -0.4, G, 16), CY(0.034, 0.52, -0.036, 0.014, -0.4, G, 16),
+      CY(0.043, 0.06, 0.036, 0.014, -0.65, O, 16), CY(0.043, 0.06, -0.036, 0.014, -0.65, O, 16),
+      CY(0.024, 0.4, 0, -0.045, -0.34, D), B(0.05, 0.12, 0.06, 0, -0.1, 0.14, D, -0.32),
+      B(0.07, 0.1, 0.24, 0, -0.02, 0.32, D), B(0.078, 0.13, 0.05, 0, -0.03, 0.45, R),
+    ], [B(0.05, 0.05, 0.12, 0, 0, 0, 0xffc21e)], new THREE.Vector3(0, -0.08, -0.02), -0.7);
+    this.pump = new THREE.Mesh(mergeGeometries([B(0.12, 0.075, 0.18, 0, -0.045, -0.36, O), B(0.124, 0.012, 0.15, 0, -0.03, -0.36, D), B(0.124, 0.012, 0.15, 0, -0.058, -0.36, D)].map(colorize), false), this.gunMat);
+    sg.add(this.pump);
+
+    // ビームガン：白い体に 青い光の輪。撃つと 輪が 手前から先へ 光りなおす
+    const bm = add('bm', [
+      B(0.085, 0.105, 0.4, 0, 0, 0.02, W), B(0.09, 0.03, 0.36, 0, -0.045, 0.02, 0x2f6fae), B(0.03, 0.03, 0.52, 0, 0.05, -0.42, W), B(0.03, 0.03, 0.52, 0, -0.03, -0.42, W),
+      B(0.07, 0.12, 0.07, 0, 0.01, -0.68, 0x2f6fae), B(0.045, 0.12, 0.055, 0, -0.1, 0.13, D, -0.32), B(0.06, 0.09, 0.2, 0, -0.01, 0.31, 0x2f6fae), B(0.068, 0.12, 0.04, 0, -0.02, 0.42, W),
+    ], [B(0.05, 0.13, 0.08, 0, -0.06, 0, 0x2f6fae), B(0.054, 0.05, 0.05, 0, -0.06, 0, 0x7fe6ff)], new THREE.Vector3(0, -0.05, -0.08), -0.8);
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.5, 8).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.6, 4), toneMapped: false }));
+    core.position.set(0, 0.01, -0.42); bm.add(core);
+    this.coils = [-0.24, -0.35, -0.46, -0.57].map((z) => {
+      const c = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.009, 6, 18), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.8, 3), toneMapped: false }));
+      c.position.set(0, 0.01, z); bm.add(c); return c;
+    });
 
     // 銃口とマズルフラッシュ
     this.muzzle = new THREE.Object3D(); this.muzzle.position.set(0, 0.012, -0.77); root.add(this.muzzle);
@@ -124,11 +180,26 @@ export class Weapon {
     this.adsPos = new THREE.Vector3(0, -this.sightY * S, -0.24);
   }
 
+  // 持ちかえる（のこりの たまは 銃ごとに おぼえる）
+  setGun(id, quiet) {
+    if (!this.models[id]) return;
+    this.kept[this.cfg.id] = this.ammo;
+    this.cfg = GUNS[id];
+    this.ammo = this.kept[id] ?? this.cfg.mag;
+    this.reloading = false; this.reloadT = 0; this.cool = 0.12; this.bloom = 0; this.pumpT = 0; this.flashT = 0;
+    const m = this.models[id];
+    for (const k in this.models) this.models[k].g.visible = k === id;
+    this.mag = m.mag; this.magBase = m.base; this.muzzle.position.z = m.z;
+    if (!quiet) this.swapT = 1;
+  }
+  // ぜんぶの銃を まんタンに（ウェーブの あいだ）
+  fillAll() { this.kept = {}; this.ammo = this.cfg.mag; this.reloading = false; this.reloadT = 0; }
+
   setQuality(high) { this.light.visible = high; }
 
   get spreadDeg() {
     const c = this.cfg;
-    return c.spreadHip + (c.spreadAds - c.spreadHip) * this.adsT + this.bloom * (1 - this.adsT * 0.6) + (this.moveSpread || 0);
+    return c.spreadHip + (c.spreadAds - c.spreadHip) * this.adsT + this.bloom * (1 - this.adsT * 0.6) + (this.moveSpread || 0) * (c.steady || 1);
   }
 
   startReload() {
@@ -139,7 +210,7 @@ export class Weapon {
   }
 
   reset() {
-    this.ammo = this.cfg.mag; this.reloading = false; this.reloadT = 0; this.cool = 0; this.bloom = 0;
+    this.fillAll(); this.cool = 0; this.bloom = 0; this.swapT = 0;
   }
 
   // ctx: {inp, player, world, enemies, fx, sfx, onHit(enemy, killed), rumble}
@@ -194,45 +265,57 @@ export class Weapon {
     cam.updateMatrixWorld(true);
     cam.getWorldPosition(_o);
     cam.getWorldDirection(_d);
-    // ばらつき（円の中に一様に）
-    const sp = this.spreadDeg * DEG;
-    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * Math.tan(sp);
+    _f.copy(_d);
     _r.setFromMatrixColumn(cam.matrixWorld, 0); _u.setFromMatrixColumn(cam.matrixWorld, 1);
-    _d.addScaledVector(_r, Math.cos(a) * r).addScaledVector(_u, Math.sin(a) * r).normalize();
-
-    const wh = ctx.world.raycast(_o, _d, c.range);
-    const maxT = wh ? wh.t : c.range;
-    const eh = ctx.enemies.raycast(_o, _d, maxT);
     this.muzzle.getWorldPosition(_mz);
-    if (eh) {
-      _hit.copy(_o).addScaledVector(_d, eh.t);
-      _n.copy(_d).negate();
-      ctx.fx.sparks(_hit, _n, 9, false);
-      const killed = ctx.enemies.damage(eh.enemy, c.damage, _hit, _d);
-      ctx.sfx.hit(killed);
-      if (ctx.onHit) ctx.onHit(eh.enemy, killed);
-    } else if (wh) {
-      _hit.copy(_o).addScaledVector(_d, wh.t);
-      _n.set(wh.nx, wh.ny, wh.nz);
-      if (_hit.y > -1.3) ctx.fx.sparks(_hit, _n, 7, true);
-      else ctx.fx.glow(_hit, { r: 0.6, g: 0.8, b: 1 }, 3, 0.3); // 海に落ちた
-    } else {
-      _hit.copy(_o).addScaledVector(_d, c.range);
+    let first = true; // 1発で なんこ当たっても「あたった」は1回
+    for (let k = 0; k < (c.pellets || 1); k++) {
+      // ばらつき（円の中に一様に）
+      const sp = this.spreadDeg * DEG;
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * Math.tan(sp);
+      _d.copy(_f).addScaledVector(_r, Math.cos(a) * r).addScaledVector(_u, Math.sin(a) * r).normalize();
+      const wh = ctx.world.raycast(_o, _d, c.range);
+      const maxT = wh ? wh.t : c.range;
+      if (c.pierce) _skip.length = 0;
+      let eh = ctx.enemies.raycast(_o, _d, maxT), stopped = false;
+      for (let n = 0; eh && n < (c.pierce || 1); n++) {
+        const e = eh.enemy;
+        _hit.copy(_o).addScaledVector(_d, eh.t);
+        _n.copy(_d).negate();
+        ctx.fx.sparks(_hit, _n, c.pellets ? 4 : 9, false);
+        const dmg = c.far && eh.t > c.far ? c.damage * Math.max(0.3, c.far / eh.t) : c.damage;
+        const killed = ctx.enemies.damage(e, dmg, _hit, _d, c);
+        if (first && !e.blocked) ctx.sfx.hit(killed);
+        if (ctx.onHit) ctx.onHit(e, killed, first);
+        first = false;
+        if (!c.pierce) { stopped = true; break; }
+        _skip.push(e);
+        eh = ctx.enemies.raycast(_o, _d, maxT, _skip);
+      }
+      if (!stopped) {
+        if (wh) {
+          _hit.copy(_o).addScaledVector(_d, wh.t);
+          _n.set(wh.nx, wh.ny, wh.nz);
+          if (_hit.y > -1.3) ctx.fx.sparks(_hit, _n, c.pellets ? 3 : 7, true);
+          else ctx.fx.glow(_hit, { r: 0.6, g: 0.8, b: 1 }, 3, 0.3); // 海に落ちた
+        } else _hit.copy(_o).addScaledVector(_d, c.range);
+      }
+      if (c.beam) ctx.fx.beam(_mz, _hit); else ctx.fx.tracer(_mz, _hit);
     }
-    ctx.fx.tracer(_mz, _hit);
     // 銃口の光
-    ctx.fx.emit({ x: _mz.x, y: _mz.y, z: _mz.z, r: 1, g: 0.7, b: 0.35, i: 1.6, w: 0.5, life: 0.05 });
+    ctx.fx.emit(c.beam ? { x: _mz.x, y: _mz.y, z: _mz.z, r: 0.4, g: 0.8, b: 1, i: 1.2, w: 0.3, life: 0.08 } : { x: _mz.x, y: _mz.y, z: _mz.z, r: 1, g: 0.7, b: 0.35, i: 0.9, w: 0.2, life: 0.05 });
 
     // 反動：見た目（パンチ）と、少しずつ上がる分（クライム）
     const kick = (c.kick + (c.kickAds - c.kick) * this.adsT) * (p.crouched ? 0.8 : 1);
     p.recoil(kick * DEG, (Math.random() - 0.5) * 2 * c.yawKick * DEG * (1 - this.adsT * 0.4), c.climb);
     this.bloom = Math.min(c.bloomMax, this.bloom + c.bloomPerShot);
-    this.kickV += 1;
-    this.flashT = 0.045;
+    this.kickV += c.punch || 1;
+    this.pumpT = 1;
+    this.flashT = c.beam ? 0 : 0.045;
     this.flash.rotation.z = Math.random() * Math.PI;
     const fs = (0.8 + Math.random() * 0.5) * (1 - this.adsT * 0.45);
     this.flash.scale.set(fs, fs, 0.8 + Math.random() * 0.6);
-    ctx.sfx.shot();
+    ctx.sfx[c.snd || 'shot']();
     if (ctx.rumble) ctx.rumble(0.35, 0.6, 60);
   }
 
@@ -255,6 +338,11 @@ export class Weapon {
     root.position.y += by + this.swayY * (1 - ads * 0.7) - spr * 0.04 - p.landDip * 0.25;
     root.position.z += this.kickZ * (1 - ads * 0.5);
     root.rotation.set(this.kickR * 0.6 * (1 - ads * 0.6) + spr * -0.35, spr * 0.6, spr * 0.25);
+    // 持ちかえ：下から すっと上がる
+    if (this.swapT > 0) { this.swapT = Math.max(0, this.swapT - dt * 3.6); root.position.y -= this.swapT * 0.16; root.rotation.x -= this.swapT * 0.7; }
+    if (this.pumpT > 0) this.pumpT = Math.max(0, this.pumpT - dt / this.cfg.rate);
+    if (this.cfg.id === 'sg') this.pump.position.z = Math.sin(Math.min(1, Math.max(0, (0.75 - this.pumpT) / 0.6)) * Math.PI) * 0.12;
+    if (this.cfg.id === 'bm') this.coils.forEach((c, i) => { const k = Math.max(0, Math.min(1, (1 - this.pumpT) * 5 - i)); c.material.color.setRGB(0.15 + k * 0.3, 0.3 + k * 1.9, 0.5 + k * 3); });
     // リロードのうごき
     if (this.reloading) {
       const t = this.reloadT, k = Math.sin(Math.min(1, t) * Math.PI);

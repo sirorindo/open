@@ -19,60 +19,133 @@
 <body>
 <canvas id="view"></canvas>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gShell" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffb352"/><stop offset="1" stop-color="#e9601c"/></linearGradient>
+    <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5a6875"/><stop offset="1" stop-color="#28313a"/></linearGradient>
+    <radialGradient id="gEye"><stop stop-color="#eaffff"/><stop offset=".45" stop-color="#5fe3ff"/><stop offset="1" stop-color="#0f8fc4"/></radialGradient>
+    <linearGradient id="gLogo" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fffbe6"/><stop offset=".48" stop-color="#ffd24a"/><stop offset=".52" stop-color="#ff9a26"/><stop offset="1" stop-color="#ff6a1a"/></linearGradient>
+  </defs>
+  <symbol id="rollerArt" viewBox="0 0 400 300">
+    <path d="M30 262h70M46 236h40" stroke="#ff5a3c" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="215" cy="160" r="118" fill="#20262d" stroke="#0f1317" stroke-width="6"/>
+    <g class="wheelTurn"><circle cx="215" cy="160" r="103" fill="none" stroke="#ffc21e" stroke-width="24" stroke-dasharray="32 21.900"/></g>
+    <circle cx="215" cy="160" r="78" fill="url(#gShell)" stroke="#171d23" stroke-width="6"/><path d="M160 122c14-26 38-38 66-36" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".65"/>
+    <circle cx="226" cy="166" r="44" fill="#141b22"/><circle class="eye" cx="226" cy="166" r="29" fill="url(#gEye)"/><circle cx="216" cy="154" r="8" fill="#fff"/>
+  </symbol>
+  <symbol id="shieldArt" viewBox="0 0 400 300">
+    <path d="M150 218v44M262 218v44" stroke="#28313a" stroke-width="28"/><path d="M116 274h60M236 274h60" stroke="#ff9a26" stroke-width="22" stroke-linecap="round"/>
+    <rect x="112" y="98" width="190" height="126" rx="20" fill="#4d6b86" stroke="#171d23" stroke-width="6"/><rect x="104" y="92" width="206" height="26" rx="10" fill="#f2e9d8" stroke="#171d23" stroke-width="5"/>
+    <path d="M178 92V66h58v26" fill="#28313a"/><path d="M200 56h92" stroke="#1c2229" stroke-width="26"/><path d="M290 42v28" stroke="#ff9a26" stroke-width="16"/>
+    <path d="M150 158h112" stroke="#06222e" stroke-width="34" stroke-linecap="round"/><path class="eye" d="M156 158h100" stroke="#5fe3ff" stroke-width="13" stroke-linecap="round"/>
+    <path d="M206 82l76 44v92l-76 44-76-44v-92Z" transform="translate(74 -8)" fill="#46c8ff" fill-opacity=".5" stroke="#c9f6ff" stroke-width="9" stroke-linejoin="round"/><path d="M240 118l36-22" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".8"/>
+  </symbol>
+  <symbol id="mixArt" viewBox="0 0 400 300">
+    <use href="#droneArt" x="100" y="-6" width="200" height="150"/><use href="#rollerArt" x="0" y="130" width="210" height="160"/><use href="#shieldArt" x="196" y="130" width="205" height="160"/>
+  </symbol>
+  <symbol id="bossArt" viewBox="0 0 400 300">
+    <path d="M200 60V20M200 22h104v34" fill="none" stroke="#ffc21e" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M296 58h16v14h-16Z" fill="#28313a"/>
+    <path d="M142 226l-22 48M258 226l22 48" stroke="#39424c" stroke-width="26" stroke-linecap="round"/><path d="M92 280h64M244 280h64" stroke="#ffc21e" stroke-width="20" stroke-linecap="round"/>
+    <path d="M92 142 62 196l34 34M308 142l30 54-34 34" fill="none" stroke="#e8692a" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 214l28 34M112 206l22 32M316 214l-28 34M288 206l-22 32" stroke="#9aa7b2" stroke-width="13" stroke-linecap="round"/>
+    <rect x="112" y="118" width="176" height="104" rx="16" fill="url(#gShell)" stroke="#171d23" stroke-width="7"/><path d="M116 212h168" stroke="#1c2026" stroke-width="14" stroke-dasharray="16 14"/>
+    <rect x="142" y="56" width="116" height="66" rx="12" fill="#46515d" stroke="#171d23" stroke-width="7"/><path d="M160 90h80" stroke="#10161c" stroke-width="34" stroke-linecap="round"/>
+    <path d="M160 78l22 10M240 78l-22 10" stroke="#ff5a3c" stroke-width="7" stroke-linecap="round"/><circle cx="174" cy="95" r="10" fill="#ff6a4a"/><circle cx="226" cy="95" r="10" fill="#ff6a4a"/>
+    <g fill="#ffe24a" stroke="#fff7c4" stroke-width="5"><circle cx="92" cy="140" r="20"/><circle cx="308" cy="140" r="20"/><circle cx="200" cy="168" r="23"/></g>
+  </symbol>
+  <symbol id="gun_mg" viewBox="0 0 240 110">
+    <path d="M150 48h78" stroke="#20272f" stroke-width="12" stroke-linecap="round"/><path d="M214 40v16" stroke="#4b535d" stroke-width="16"/>
+    <path d="M6 38h52l10-8h88v32H72l-14 6-12 30H28l8-34-30 4Z" fill="#59636e" stroke="#141a20" stroke-width="5" stroke-linejoin="round"/><path d="M96 38h60v8H96Z" fill="#f08a1c"/><path d="M92 62h28l8 40h-28Z" fill="#23272c" stroke="#141a20" stroke-width="5" stroke-linejoin="round"/><path d="M76 30V16h30v14" fill="none" stroke="#141a20" stroke-width="7"/><path d="M120 54h34" stroke="#5fe3ff" stroke-width="5"/>
+  </symbol>
+  <symbol id="gun_sg" viewBox="0 0 240 110">
+    <path d="M100 38h120M100 54h120" stroke="#59636e" stroke-width="15"/><path d="M214 28v36" stroke="#f08a1c" stroke-width="14"/>
+    <path d="M6 42l58-14h58v38H76l-10 6-12 28H34l8-32-36 8Z" fill="#d8432a" stroke="#141a20" stroke-width="5" stroke-linejoin="round"/><path d="M130 60h54v20h-54Z" fill="#f08a1c" stroke="#141a20" stroke-width="5" stroke-linejoin="round"/><path d="M143 62v16M157 62v16M171 62v16" stroke="#141a20" stroke-width="4"/><path d="M80 40h28" stroke="#ffc21e" stroke-width="9"/>
+  </symbol>
+  <symbol id="gun_bm" viewBox="0 0 240 110">
+    <path d="M118 36h96M118 62h96" stroke="#e9edf0" stroke-width="11"/><path d="M112 49h118" stroke="#5fe3ff" stroke-width="10" stroke-linecap="round"/><path d="M140 32v34M160 32v34M180 32v34M200 32v34" stroke="#2f9fd8" stroke-width="7"/><path d="M212 26v46" stroke="#2f6fae" stroke-width="15"/>
+    <path d="M8 36h48l12-10h54v44H76l-10 4-12 26H34l8-32-34 4Z" fill="#e9edf0" stroke="#141a20" stroke-width="5" stroke-linejoin="round"/><path d="M70 58h50" stroke="#2f6fae" stroke-width="9"/><path d="M82 72h24v28H86Z" fill="#2f6fae" stroke="#141a20" stroke-width="5" stroke-linejoin="round"/><circle cx="94" cy="42" r="8" fill="#5fe3ff"/>
+  </symbol>
+  <symbol id="droneArt" viewBox="0 0 400 300">
+    <g fill="none" stroke="#20272f" stroke-width="15" stroke-linecap="round"><path d="M150 150 62 104M250 150l88-46M160 176 96 206M240 176l64 30"/></g>
+    <g stroke="#4c5a67" stroke-width="4" stroke-linecap="round"><path d="M150 147 62 101M250 147l88-46"/></g>
+    <g class="rotor"><ellipse cx="60" cy="86" rx="58" ry="11" fill="#bfe9ff" opacity=".45"/><ellipse cx="60" cy="86" rx="36" ry="5" fill="#fff" opacity=".6"/></g>
+    <g class="rotor"><ellipse cx="340" cy="86" rx="58" ry="11" fill="#bfe9ff" opacity=".45"/><ellipse cx="340" cy="86" rx="36" ry="5" fill="#fff" opacity=".6"/></g>
+    <g class="rotor"><ellipse cx="92" cy="196" rx="46" ry="9" fill="#bfe9ff" opacity=".4"/></g>
+    <g class="rotor"><ellipse cx="308" cy="196" rx="46" ry="9" fill="#bfe9ff" opacity=".4"/></g>
+    <g fill="#2b343d"><rect x="50" y="84" width="20" height="26" rx="6"/><rect x="330" y="84" width="20" height="26" rx="6"/><rect x="83" y="194" width="18" height="20" rx="6"/><rect x="299" y="194" width="18" height="20" rx="6"/></g>
+    <path d="M200 78V48" stroke="#20272f" stroke-width="7" stroke-linecap="round"/><circle cx="200" cy="42" r="10" fill="#ff5a3c"/><circle cx="197" cy="39" r="3.5" fill="#ffd9cf"/>
+    <path d="M118 158c0-52 36-84 82-84s82 32 82 84-34 82-82 82-82-30-82-82Z" fill="url(#gBody)" stroke="#171d23" stroke-width="5"/>
+    <path d="M118 150c4-46 38-76 82-76s78 30 82 76c-20-12-48-18-82-18s-62 6-82 18Z" fill="url(#gShell)" stroke="#171d23" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M142 116c10-18 28-29 50-31" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".65"/>
+    <path d="M228 78l24 12-8 42-22-2Z" fill="#fff2d8" opacity=".85"/>
+    <circle cx="200" cy="168" r="48" fill="#141b22"/><circle cx="200" cy="168" r="40" fill="#06222e" stroke="#2f7f9c" stroke-width="3"/>
+    <circle class="eye" cx="200" cy="168" r="28" fill="url(#gEye)"/><circle cx="190" cy="156" r="8" fill="#fff"/><circle cx="212" cy="180" r="4" fill="#fff" opacity=".7"/>
+    <path d="M178 224h44l-6 16h-32Z" fill="#171d23"/><path d="M186 230h28" stroke="#46d8ff" stroke-width="4" stroke-linecap="round"/>
+    <g fill="#8d9aa6"><circle cx="138" cy="176" r="4"/><circle cx="262" cy="176" r="4"/><circle cx="150" cy="202" r="4"/><circle cx="250" cy="202" r="4"/></g>
+  </symbol>
+</svg>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="starS" viewBox="0 0 48 46"><path d="M24 3l6.500 13.200L45 18.300 34.500 28.500 37 43 24 36.200 11 43l2.500-14.500L3 18.300l14.500-2.100Z" stroke-width="3" stroke-linejoin="round"/></symbol></svg>
+<div id="touch" hidden>
+  <div id="stick"><svg viewBox="0 0 130 130" aria-hidden="true"><path d="M65 8l9 12H56ZM65 122l9-12H56ZM8 65l12-9v18ZM122 65l-12-9v18Z"/></svg><i id="knob"></i></div>
+  <div id="guideMove" class="guide">うごく</div>
+  <div id="guideLook" class="guide"><svg viewBox="0 0 160 70" aria-hidden="true"><path d="M34 24H8m0 0 10-9M8 24l10 9M126 24h26m0 0-10-9m10 9-10 9" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path class="finger" d="M72 62V22a8 8 0 0 1 16 0v18l14 4c6 2 8 6 7 12l-2 8" fill="#fff" stroke="#0d141b" stroke-width="4" stroke-linejoin="round"/></svg>なぞって ねらう</div>
+  <div class="tbtn" id="tAds" data-t="ads"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="13"/><path d="M24 4v14M24 30v14M4 24h14M30 24h14"/></svg><b>のぞく</b></div>
+  <div class="tbtn" id="tReload" data-t="reload"><svg viewBox="0 0 48 48"><path d="M38 17A16 16 0 1 0 40 27"/><path d="M40 6v12H28"/></svg><b>たま</b></div>
+  <div class="tbtn" id="tJump" data-t="jump"><svg viewBox="0 0 48 48"><path d="M10 28 24 12l14 16M24 14v26"/></svg><b>ジャンプ</b></div>
+  <div class="tbtn" id="tSwap" data-t="swap"><svg viewBox="0 0 240 110"><use class="gunNow" href="#gun_mg"/></svg><b>もちかえ</b></div>
+  <div class="tbtn" id="tFire" data-t="fire"><svg viewBox="0 0 48 48"><path d="M24 5l4.500 11L39 9l-5 11 11 4-11 4 5 11-10.500-7L24 43l-4.500-11L9 39l5-11-11-4 11-4L9 9l10.500 7Z"/></svg><b>うつ</b></div>
+</div>
+
 <div id="hud" hidden>
-  <div id="topbar"><span class="lbl">のこりの てき</span><b id="enemyCount">0</b></div>
+  <div id="marks"><i class="mk"><em></em></i><i class="mk"><em></em></i><i class="mk"><em></em></i></div>
+  <div id="topbar"><span class="wv">ウェーブ <b id="waveNum">1/5</b></span><svg aria-hidden="true"><use href="#droneArt"/></svg><span class="lbl">のこり</span><b id="enemyCount">0</b><span id="bossbar"><i><u></u></i><i><u></u></i><i><u></u></i></span></div>
+  <div id="wavecard" hidden><svg aria-hidden="true"><use id="wcArt" href="#droneArt"/></svg><div><small id="wcNo"></small><em id="wcNew">あたらしい てき！</em><strong id="wcTitle"></strong><span id="wcHint"></span></div></div>
   <div id="cross"><i class="ct"></i><i class="cb"></i><i class="cl"></i><i class="cr"></i><i class="cd"></i></div>
   <div id="hitmark"><i></i><i></i><i></i><i></i></div>
+  <div id="pop"></div>
+  <div id="gunbox"><svg viewBox="0 0 240 110" aria-hidden="true"><use class="gunNow" href="#gun_mg"/></svg><small>Q</small></div>
   <div id="bottom">
+    <div id="reload" hidden>たまを いれてるよ…</div>
     <div id="ammo"><b id="ammoNow">30</b><span id="ammoMax">/ 30</span></div>
-    <div id="reload" hidden>リロード中…</div>
-    <div id="hpbar"><div id="hpfill"></div><span id="hpnum">HP 100</span></div>
+    <div id="hpbar"><div id="hpfill"></div><span id="hpnum">♥ 100</span></div>
   </div>
   <div id="toast" hidden></div>
-  <button id="menuBtn" aria-label="メニュー">‖</button>
+  <button id="menuBtn" aria-label="ひとやすみ">❚❚</button>
 </div>
 <div id="vignette"></div>
 <div id="fps" hidden></div>
 
 <div id="title" class="sheet">
-  <div class="card">
-    <h1>ガンサヴァイヴ</h1>
-    <p class="sub">工業島で ロボットを うちたおせ！（段階1：うごきと しゃげきの ためし）</p>
+  <a class="home" href="../trash/">← しさくばこ</a>
+  <div class="hero">
+    <div class="heroL">
+      <h1 aria-label="ガンサヴァイヴ"><svg viewBox="0 0 720 150" aria-hidden="true"><text x="360" y="112" text-anchor="middle" textLength="660" lengthAdjust="spacingAndGlyphs">ガンサヴァイヴ</text></svg></h1>
+      <p class="sub"><span>ロボットの しまへ</span> <span>しゅつどう！</span></p>
+    </div>
+    <div class="heroR" aria-hidden="true">
+      <svg class="far f1"><use href="#rollerArt"/></svg>
+      <svg class="far f2"><use href="#shieldArt"/></svg>
+      <svg class="main"><use href="#droneArt"/></svg>
+      <svg class="ret" viewBox="0 0 300 300"><g class="spin"><circle cx="150" cy="150" r="118" stroke-dasharray="62 30.700"/></g><path d="M40 92V40h52M260 92V40h-52M40 208v52h52M260 208v52h-52"/><path d="M150 8v34M150 258v34M8 150h34M258 150h34"/></svg>
+    </div>
     <div class="menu">
-      <button id="startBtn" class="big">はじめる</button>
-      <button data-open="settings">せってい</button>
+      <button id="missionBtn" class="big" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500Z"/></svg><span id="missionTxt">よみこみちゅう…</span></button>
+      <div class="two"><button id="startBtn" disabled>しまを たんけん</button><button data-open="settings">せってい</button></div>
+      <p id="padStatus" class="pad" hidden></p>
     </div>
-    <p id="padStatus" class="pad off">コントローラ：まだ見つかっていません（ボタンを どれか おしてね）</p>
-    <div class="controls">
-      <div>
-        <h3>コントローラ</h3>
-        <dl>
-          <dt>左スティック</dt><dd>いどう（おしこみで ダッシュ）</dd>
-          <dt>右スティック</dt><dd>ねらう</dd>
-          <dt>RT / R2</dt><dd>うつ</dd>
-          <dt>LT / L2</dt><dd>のぞきこみ</dd>
-          <dt>A / ×</dt><dd>ジャンプ</dd>
-          <dt>B / ○</dt><dd>しゃがむ</dd>
-          <dt>X / □</dt><dd>リロード</dd>
-          <dt>スタート</dt><dd>メニュー</dd>
-        </dl>
-      </div>
-      <div>
-        <h3>キーボード・マウス</h3>
-        <dl>
-          <dt>W A S D</dt><dd>いどう</dd>
-          <dt>Shift</dt><dd>ダッシュ</dd>
-          <dt>マウス</dt><dd>ねらう</dd>
-          <dt>左クリック</dt><dd>うつ</dd>
-          <dt>右クリック</dt><dd>のぞきこみ</dd>
-          <dt>Space</dt><dd>ジャンプ</dd>
-          <dt>C</dt><dd>しゃがむ</dd>
-          <dt>R</dt><dd>リロード</dd>
-          <dt>Esc</dt><dd>メニュー</dd>
-        </dl>
-      </div>
+  </div>
+</div>
+
+<div id="pick" class="sheet" hidden>
+  <div class="pbox">
+    <h2>どの じゅうで いく？</h2>
+    <div class="guns">
+      <button data-gun="mg"><svg viewBox="0 0 240 110" aria-hidden="true"><use href="#gun_mg"/></svg><strong>マシンガン</strong><span>ダダダと たくさん</span></button>
+      <button data-gun="sg"><svg viewBox="0 0 240 110" aria-hidden="true"><use href="#gun_sg"/></svg><strong>ショットガン</strong><span>ちかくで ドカン</span></button>
+      <button data-gun="bm"><svg viewBox="0 0 240 110" aria-hidden="true"><use href="#gun_bm"/></svg><strong>ビームガン</strong><span>たても つきぬける</span></button>
     </div>
-    <p class="note">iPad は 画面を 1回 タップしてから コントローラで あそべます。</p>
+    <p id="pickBest"></p>
+    <div class="pfoot"><button id="pickBack">← もどる</button><div class="lv"><button data-level="easy">やさしい</button><button data-level="normal">つよい</button></div></div>
   </div>
 </div>
 
@@ -81,9 +154,9 @@
     <h2>ひとやすみ</h2>
     <div class="menu">
       <button id="resumeBtn" class="big">つづける</button>
-      <button data-open="settings">せってい</button>
+      <button data-open="settings">せってい・あそびかた</button>
       <button id="restartBtn">さいしょから</button>
-      <button id="toTitleBtn">タイトルへ</button>
+      <button id="toTitleBtn">やめる</button>
     </div>
   </div>
 </div>
@@ -92,29 +165,88 @@
   <div class="card">
     <h2>せってい</h2>
     <div class="menu">
-      <div class="row"><span>画質</span><button data-set="quality" data-val="high">高</button><button data-set="quality" data-val="low">低</button></div>
-      <div class="row"><span>fps 表示</span><button data-set="fps" data-val="on">出す</button><button data-set="fps" data-val="off">かくす</button></div>
-      <div class="row"><span>ねらう はやさ</span><button data-set="sens" data-val="0.7">おそい</button><button data-set="sens" data-val="1">ふつう</button><button data-set="sens" data-val="1.35">はやい</button></div>
-      <div class="row"><span>ねらいの 手助け</span><button data-set="assist" data-val="on">あり</button><button data-set="assist" data-val="off">なし</button></div>
-      <div class="row"><span>音</span><button data-set="sound" data-val="on">あり</button><button data-set="sound" data-val="off">なし</button></div>
+      <div class="row"><span>おまかせ しゃげき（ゆび）</span><div><button data-tset="auto" data-val="on">あり</button><button data-tset="auto" data-val="off">なし</button></div></div>
+      <div class="row"><span>ねらいの てだすけ</span><div><button data-set="assist" data-val="on">あり</button><button data-set="assist" data-val="off">なし</button></div></div>
+      <div class="row"><span>ねらう はやさ</span><div><button data-set="sens" data-val="0.7">おそい</button><button data-set="sens" data-val="1">ふつう</button><button data-set="sens" data-val="1.35">はやい</button></div></div>
+      <div class="row"><span>え</span><div><button data-set="quality" data-val="high">きれい</button><button data-set="quality" data-val="low">かるい</button></div></div>
+      <div class="row"><span>おと</span><div><button data-set="sound" data-val="on">あり</button><button data-set="sound" data-val="off">なし</button></div></div>
+      <div class="row"><span>はやさの すうじ（fps）</span><div><button data-set="fps" data-val="on">だす</button><button data-set="fps" data-val="off">かくす</button></div></div>
       <button id="settingsBack" class="big">もどる</button>
     </div>
-    <p class="note">画質「高」：光のにじみ（Bloom）・かげ・高い解像度。「低」：ぜんぶ切って かるくします。</p>
+    <p class="note">「おまかせ しゃげき」は、てきに あわせると かってに うつよ。ひだりの ゆび だけでも まがれるよ。</p>
+    <h2 class="how">あそびかた</h2>
+    <div class="controls">
+      <div>
+        <h3>ゆび</h3>
+        <dl>
+          <dt>ひだり</dt><dd>うごく（わの そとまで たおすと ダッシュ）</dd>
+          <dt>みぎ</dt><dd>なぞって ねらう</dd>
+          <dt>うつ</dt><dd>おしたまま なぞっても ねらえる</dd>
+          <dt>あかい やじるし</dt><dd>てきの いる ほう</dd>
+          <dt>もちかえ</dt><dd>じゅうを かえる（ミッション）</dd>
+        </dl>
+      </div>
+      <div>
+        <h3>コントローラ</h3>
+        <dl>
+          <dt>左スティック</dt><dd>うごく（おしこみで ダッシュ）</dd>
+          <dt>右スティック</dt><dd>ねらう</dd>
+          <dt>RT / R2</dt><dd>うつ</dd>
+          <dt>LT / L2</dt><dd>のぞきこみ</dd>
+          <dt>A / ×</dt><dd>ジャンプ</dd>
+          <dt>B / ○</dt><dd>しゃがむ</dd>
+          <dt>X / □</dt><dd>リロード</dd>
+          <dt>Y / △・RB</dt><dd>じゅうを かえる（ミッション）</dd>
+          <dt>スタート</dt><dd>メニュー</dd>
+        </dl>
+      </div>
+      <div>
+        <h3>キーボード・マウス</h3>
+        <dl>
+          <dt>W A S D</dt><dd>うごく</dd>
+          <dt>Shift</dt><dd>ダッシュ</dd>
+          <dt>マウス</dt><dd>ねらう</dd>
+          <dt>左クリック</dt><dd>うつ</dd>
+          <dt>右クリック</dt><dd>のぞきこみ</dd>
+          <dt>Space</dt><dd>ジャンプ</dd>
+          <dt>C</dt><dd>しゃがむ</dd>
+          <dt>R</dt><dd>リロード</dd>
+          <dt>Q</dt><dd>じゅうを かえる（ミッション）</dd>
+          <dt>Esc</dt><dd>メニュー</dd>
+        </dl>
+      </div>
+    </div>
   </div>
 </div>
 
 <div id="result" class="sheet" hidden>
-  <div class="card">
+  <div id="rays" aria-hidden="true"></div>
+  <div id="confetti" aria-hidden="true"></div>
+  <a class="home" href="../trash/">← しさくばこ</a>
+  <div class="rbox">
+    <svg id="badge" viewBox="0 0 240 200" aria-hidden="true">
+      <g class="winArt"><path d="M120 8l84 26v66c0 44-34 74-84 92-50-18-84-48-84-92V34Z" fill="url(#gLogo)" stroke="#5a2204" stroke-width="7" stroke-linejoin="round"/><path d="M120 28l66 20v52c0 34-26 57-66 72-40-15-66-38-66-72V48Z" fill="#17323f" stroke="#ffe9a8" stroke-width="4"/><path d="M84 98l27 27 48-56" fill="none" stroke="#6ff0ff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <use class="loseArt" href="#droneArt" x="0" y="10" width="240" height="180"/>
+    </svg>
     <h2 id="resultTitle">ぜんぶ たおした！</h2>
     <p id="resultText"></p>
+    <div id="stars"><div><svg viewBox="0 0 48 46"><use href="#starS"/></svg><small>クリア</small></div><div><svg viewBox="0 0 48 46"><use href="#starS"/></svg><small>たおれずに</small></div><div><svg viewBox="0 0 48 46"><use href="#starS"/></svg><small>3ぷんより はやい</small></div></div>
+    <div class="stats">
+      <div><small>たおした</small><b id="rKills">0</b><small>たい</small></div>
+      <div><small>じかん</small><b id="rTime">0</b><small>びょう</small></div>
+      <div><small>あたった</small><b id="rAcc">0</b><small>％</small></div>
+    </div>
     <div class="menu">
-      <button id="againBtn" class="big">もういちど</button>
-      <button id="resultTitleBtn">タイトルへ</button>
+      <button id="againBtn" class="big"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500Z"/></svg><span id="againTxt">もういちど</span></button>
+      <button id="resultTitleBtn">はじめの がめんへ</button>
     </div>
   </div>
 </div>
 
+<button id="muteBtn" aria-label="おとを けす">🔊</button>
+
 <div id="loadError" class="sheet" hidden>
+  <a class="home" href="../trash/">← しさくばこ</a>
   <div class="card">
     <h2>よみこめませんでした</h2>
     <p>インターネットに つながっているか たしかめて、ページを よみこみなおしてね。</p>

@@ -194,3 +194,35 @@ window.ITEMS = [
   { key: 'entertainment_center', cat: 'みのまわり', names: ['entertainment center'], label: 'テレビ台', say: 'テレビ台 だ！', art: 'art/entertainment_center.webp', motion: 'bounce', sound: 'chime', face: 'right' },
   { key: 'lampshade', cat: 'みのまわり', names: ['lampshade'], label: 'ランプのかさ', say: 'ランプのかさ だ！', art: 'art/lampshade.webp', motion: 'bounce', sound: 'chime', face: 'right' },
 ];
+
+// ===== なかま：近い種類の英語名を足す（図鑑の数と key は変えない。1つの英語名は1項目だけに入れる）=====
+{
+  const MORE = {
+    golden_retriever: 'Chihuahua|Japanese spaniel|Maltese dog|Pekinese|Shih-Tzu|Blenheim spaniel|papillon|toy terrier|Rhodesian ridgeback|Afghan hound|basset|beagle|bloodhound|bluetick|black-and-tan coonhound|Walker hound|English foxhound|redbone|borzoi|Irish wolfhound|Italian greyhound|whippet|Ibizan hound|Norwegian elkhound|otterhound|Saluki|Scottish deerhound|Weimaraner|Staffordshire bullterrier|American Staffordshire terrier|Bedlington terrier|Border terrier|Kerry blue terrier|Irish terrier|Norfolk terrier|Norwich terrier|Yorkshire terrier|wire-haired fox terrier|Lakeland terrier|Sealyham terrier|Airedale|cairn|Australian terrier|Dandie Dinmont|Boston bull|miniature schnauzer|giant schnauzer|standard schnauzer|Scotch terrier|Tibetan terrier|silky terrier|soft-coated wheaten terrier|West Highland white terrier|Lhasa|flat-coated retriever|curly-coated retriever|Labrador retriever|Chesapeake Bay retriever|German short-haired pointer|vizsla|English setter|Irish setter|Gordon setter|Brittany spaniel|clumber|English springer|Welsh springer spaniel|cocker spaniel|Sussex spaniel|Irish water spaniel|kuvasz|schipperke|groenendael|malinois|briard|kelpie|komondor|Old English sheepdog|Shetland sheepdog|collie|Border collie|Bouvier des Flandres|Rottweiler|German shepherd|Doberman|miniature pinscher|Greater Swiss Mountain dog|Bernese mountain dog|Appenzeller|EntleBucher|boxer|bull mastiff|Tibetan mastiff|French bulldog|Great Dane|Saint Bernard|Eskimo dog|malamute|Siberian husky|dalmatian|affenpinscher|basenji|pug|Leonberg|Newfoundland|Great Pyrenees|Samoyed|Pomeranian|chow|keeshond|Brabancon griffon|Pembroke|Cardigan|toy poodle|miniature poodle|standard poodle|Mexican hairless',
+    tabby: 'tiger cat|Persian cat|Siamese cat|Egyptian cat',
+    school_bus: 'minibus|trolleybus',
+    moving_van: 'trailer truck',
+    sports_car: 'racer|go-kart',
+    streetcar: 'passenger car',
+    speedboat: 'lifeboat|fireboat',
+    wall_clock: 'analog clock',
+    digital_clock: 'digital watch',
+    television: 'monitor|desktop computer|screen',
+    laptop: 'notebook',
+    grand_piano: 'upright',
+    acoustic_guitar: 'electric guitar',
+    bathtub: 'tub',
+    ice_cream: 'ice lolly',
+    mushroom: 'agaric|bolete',
+  };
+  // よみ：漢字の名前を、ひらがな・カタカナで見せる
+  const YOMI = {
+    fire: 'しょうぼうしゃ', train: 'しんかんせん', ambulance: 'きゅうきゅうしゃ', garbage_truck: 'ごみしゅうしゅうしゃ', tow_truck: 'レッカーしゃ', moving_van: 'ひっこしトラック', steam_locomotive: 'じょうききかんしゃ', airliner: 'ひこうき', streetcar: 'ろめんでんしゃ', piggy_bank: 'ぶたの ちょきんばこ', bookcase: 'ほんだな', dial_phone: 'ダイヤルでんわ', digital_clock: 'デジタルどけい', microwave: 'でんしレンジ', refrigerator: 'れいぞうこ', wall_clock: 'かけどけい', snowplow: 'じょせつしゃ', padlock: 'なんきんじょう', reflex_camera: 'いちがんレフカメラ', space_heater: 'でんきストーブ', tricycle: 'さんりんしゃ', wok: 'ちゅうかなべ', dishwasher: 'しょっきあらいき', bathtub: 'おふろ', bicycle_built_for_two: 'ふたりのり じてんしゃ', unicycle: 'いちりんしゃ', moped: 'げんつきバイク', airship: 'ひこうせん', catamaran: 'そうどうせん', submarine: 'せんすいかん', electric_locomotive: 'でんききかんしゃ', lawn_mower: 'しばかりき', spatula: 'フライがえし', park_bench: 'こうえんの ベンチ', strainer: 'こしき', can_opener: 'かんきり', throne: 'おうさまの いす', lipstick: 'くちべに', medicine_chest: 'くすりばこ', perfume: 'こうすい', plate: 'おさら', measuring_cup: 'けいりょうカップ', wooden_spoon: 'きの スプーン', soup_bowl: 'スープざら', plate_rack: 'しょっきたて', pitcher: 'みずさし', water_jug: 'おおきな みずさし', pot: 'うえきばち', crock_pot: 'でんきなべ', caldron: 'おおがま', rotisserie: 'ロティサリー', waffle_iron: 'ワッフルやきき', sunscreen: 'ひやけどめ', toilet_seat: 'べんざ', washbasin: 'せんめんだい', four_poster: 'てんがいつき ベッド', cradle: 'ゆりかご', barber_chair: 'とこやさんの いす', file: 'しょるいだな', china_cabinet: 'しょっきだな', entertainment_center: 'テレビだい', kimono: 'きもの', swimming_trunks: 'かいすいパンツ', bonnet: 'ボンネットぼうし', rubber_eraser: 'けしゴム', fountain_pen: 'まんねんひつ', pencil_box: 'ふでばこ', paintbrush: 'えふで', balloon: 'ふうせん', ping_pong_ball: 'ピンポンだま', baseball: 'やきゅうの ボール', tripod: 'さんきゃく', ski: 'スキーいた',
+  };
+  for (const it of window.ITEMS) {
+    if (MORE[it.key]) it.names = it.names.concat(MORE[it.key].split('|'));
+    if (YOMI[it.key]) { it.label = YOMI[it.key]; it.say = YOMI[it.key] + ' だ！'; }
+  }
+  const dog = window.ITEMS.find(it => it.key === 'golden_retriever'); if (dog) { dog.label = 'いぬ'; dog.say = 'わんわん！ いぬ だ！'; }
+  const cat = window.ITEMS.find(it => it.key === 'tabby'); if (cat) { cat.label = 'ねこ'; cat.say = 'にゃあ！ ねこ だ！'; }
+}

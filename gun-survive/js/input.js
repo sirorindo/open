@@ -23,7 +23,9 @@ export class Input {
     this.padButtons = [];     // 今回の押し状態
     this.padPrev = [];        // 前回の押し状態
     this.padAxes = [0, 0, 0, 0];
-    this.lastDevice = 'none'; // 'pad' | 'mouse'
+    this.lastDevice = 'none'; // 'pad' | 'mouse' | 'touch'
+    this.touch = null;        // 指の操作（touch.js の TouchPad）
+    this.touchAt = -1e9;      // 最後に指でさわった時刻
     this.onPadChange = null;
 
     addEventListener('keydown', (e) => {
@@ -45,6 +47,7 @@ export class Input {
       this.lastDevice = 'mouse';
     });
     canvas.addEventListener('mousedown', (e) => {
+      if (performance.now() - this.touchAt < 1200) return; // 指のタップのあとに届く にせのマウス入力
       if (e.button === 0) this.mouseL = true;
       if (e.button === 2) this.mouseR = true;
       this.lastDevice = 'mouse';
@@ -65,6 +68,7 @@ export class Input {
 
   requestLock() {
     if (!this.canvas.requestPointerLock) return;
+    if (this.lastDevice === 'touch') return;
     if (matchMedia('(pointer: coarse)').matches) return; // タッチ端末では使わない
     try {
       const r = this.canvas.requestPointerLock();
@@ -103,6 +107,7 @@ export class Input {
   endFrame() {
     this.keyPressed.clear();
     this.mouseDX = 0; this.mouseDY = 0;
+    if (this.touch) this.touch.endFrame();
   }
 
   btn(i) { return (this.padButtons[i] || 0) > 0.5; }
@@ -121,6 +126,9 @@ export class Input {
     if (this.key('KeyS') || this.key('ArrowDown')) my -= 1;
     if (this.key('KeyA') || this.key('ArrowLeft')) mx -= 1;
     if (this.key('KeyD') || this.key('ArrowRight')) mx += 1;
+    // 指：左のスティックと、右の なぞり・ボタンを足す
+    const T = this.touch && this.touch.shown ? this.touch : null;
+    if (T) { mx += T.x; my += T.y; }
     const ml = Math.hypot(mx, my);
     if (ml > 1) { mx /= ml; my /= ml; }
     const lt = Math.max(this.btnValue(BTN.LT), 0), rt = Math.max(this.btnValue(BTN.RT), 0);
@@ -130,15 +138,15 @@ export class Input {
       stickX: rm > 0 ? (rx / rm) * Math.pow(rm, 1.8) : 0,
       stickY: rm > 0 ? (ry / rm) * Math.pow(rm, 1.8) : 0,
       stickMag: rm,
-      mouseX: this.mouseDX, mouseY: this.mouseDY,
-      fire: rt > 0.35 || this.mouseL,
-      ads: lt > 0.35 || this.mouseR,
-      jump: this.btnPressed(BTN.A) || this.keyHit('Space'),
+      mouseX: this.mouseDX + (T ? T.lookX : 0), mouseY: this.mouseDY + (T ? T.lookY : 0),
+      fire: rt > 0.35 || this.mouseL || !!(T && T.fire),
+      ads: lt > 0.35 || this.mouseR || !!(T && T.ads),
+      jump: this.btnPressed(BTN.A) || this.keyHit('Space') || !!(T && T.jump),
       crouch: this.btnPressed(BTN.B) || this.keyHit('KeyC') || this.keyHit('ControlLeft'),
-      reload: this.btnPressed(BTN.X) || this.keyHit('KeyR'),
+      reload: this.btnPressed(BTN.X) || this.keyHit('KeyR') || !!(T && T.reload),
       sprintToggle: this.btnPressed(BTN.L3),
-      sprintHold: this.key('ShiftLeft') || this.key('ShiftRight'),
-      swap: this.btnPressed(BTN.RB) || this.keyHit('KeyQ'),
+      sprintHold: this.key('ShiftLeft') || this.key('ShiftRight') || !!(T && T.full > 1.5 && !T.fire), // 指は輪の外まで たおすと ダッシュ
+      swap: this.btnPressed(BTN.RB) || this.btnPressed(BTN.Y) || this.keyHit('KeyQ') || !!(T && T.swap),
       menu: this.btnPressed(BTN.START) || this.keyHit('Escape') || this.keyHit('KeyP'),
       fpsToggle: this.keyHit('F3') || this.keyHit('Backquote'),
     };

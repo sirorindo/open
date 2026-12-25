@@ -129,6 +129,15 @@ export class FX {
     });
   }
 
+  // ビーム：銃口から先まで 1本の太い光が のこって消える
+  beam(from, to) {
+    const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z, len = Math.hypot(dx, dy, dz) || 1;
+    const v = { vx: dx / len, vy: dy / len, vz: dz / len }, at = { x: to.x, y: to.y, z: to.z, st: len * 0.985 };
+    this.emit({ ...at, ...v, r: 0.2, g: 0.6, b: 1, i: 2.2, w: 0.3, life: 0.26 });
+    this.emit({ ...at, ...v, r: 0.8, g: 1, b: 1, i: 4, w: 0.1, life: 0.16 });
+    for (let k = 1; k < 9; k++) { const f = (k * 3) / len; if (f > 1) break; this.emit({ x: from.x + dx * f, y: from.y + dy * f, z: from.z + dz * f, vx: (Math.random() - 0.5) * 2, vy: Math.random() * 1.6, vz: (Math.random() - 0.5) * 2, r: 0.4, g: 0.9, b: 1, i: 2.4, w: 0.08, st: 0.05, life: 0.4, drag: 2, shrink: 1 }); }
+  }
+
   // 光の粒（ふわっと上がって消える）
   glow(pos, color, count = 6, spread = 0.4) {
     for (let k = 0; k < count; k++) {

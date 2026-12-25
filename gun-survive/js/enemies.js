@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4(), _s = new THREE.Vector3();
 const _col = new THREE.Color();
 
-function colored(geo, hex) {
+export function colored(geo, hex) {
   if (geo.attributes.uv) geo.deleteAttribute('uv');
   if (geo.index) geo = geo.toNonIndexed(); // 形の種類で index の有り無しがちがうので、そろえる
   const c = new THREE.Color(hex);
@@ -87,6 +87,8 @@ export class Enemies {
     this.debrisTarget = [new THREE.Color(0xe8e6de), new THREE.Color(0xd23a2a), new THREE.Color(0x3b434b)];
     this.time = 0;
     this.divers = 0;
+    this.robots = [];     // ミッションの敵（robots.js）
+    this.droneSpeed = 1;
   }
 
   get alive() { let n = 0; for (const e of this.list) if (e.alive) n++; return n; }
@@ -94,8 +96,7 @@ export class Enemies {
 
   // 最初から並べなおす
   reset() {
-    for (const t of this.targets) this.scene.remove(t.mesh);
-    this.targets = []; this.drones = []; this.list = [];
+    this.clearAll();
     for (const spot of this.world.targetSpots) {
       const mesh = new THREE.Mesh(this.targetGeo, this.targetMat.clone());
       mesh.castShadow = true;
@@ -129,6 +130,44 @@ export class Enemies {
     this.writeDrones();
   }
 
+  // ぜんぶ片づける（ミッションは からの島から始める）
+  clearAll() {
+    for (const t of this.targets) { this.scene.remove(t.mesh); t.mesh.material.dispose(); }
+    for (const r of this.robots) r.remove();
+    this.targets = []; this.drones = []; this.list = []; this.robots = [];
+    this.divers = 0; this.droneSpeed = 1;
+    this.groupAwake = this.world.swarmHomes.map(() => true);
+    this.writeDrones();
+  }
+  // ミッション用：ドローンを1体 出す（はじめから 気づいている）
+  addDrone(x, y, z) {
+    this.drones = this.drones.filter((d) => d.alive); this.sweep();
+    if (this.drones.length >= this.MAXD) return null;
+    const pos = new THREE.Vector3(x, y, z);
+    const d = {
+      kind: 'drone', alive: true, hp: 30, maxHp: 30, radius: 0.5, group: 0, pos, vel: new THREE.Vector3(0, 2, 0), home: pos.clone(), center: pos.clone(),
+      state: 'chase', timer: 2 + Math.random() * 3, phase: Math.random() * Math.PI * 2, orbitR: 6 + Math.random() * 4,
+      height: 1.8 + Math.random() * 2, flash: 0, yaw: 0, bank: 0, pitch: 0, diveDir: new THREE.Vector3(), hitDone: false,
+    };
+    this.drones.push(d); this.list.push(d);
+    return d;
+  }
+  addRobot(r) { this.robots.push(r); this.list.push(r); return r; }
+  // たおれた敵を 一覧から はずす（玉は くり返し使うので のこす）
+  sweep() {
+    this.robots = this.robots.filter((r) => { if (r.alive || r.small || r.kind === 'boss') return true; r.remove(); return false; });
+    this.list = this.list.filter((e) => e.alive || e.small);
+  }
+  // ミッションの敵が こわれたとき
+  blowUp(e, dir) {
+    const p = e.center;
+    this.fx.burst(p, e.debris, 22, 7, 0.2);
+    this.fx.flash(p, { r: 1, g: 0.7, b: 0.35 }, 3.4, 0.2); this.fx.flash(p, { r: 0.5, g: 0.9, b: 1 }, 2, 0.35);
+    this.fx.sparks(p, { x: -dir.x * 0.3, y: 0.6, z: -dir.z * 0.3 }, 22, true); this.fx.glow(p, { r: 0.6, g: 0.95, b: 1 }, 12, 1.1);
+    if (this.sfx) this.sfx.kill(false);
+    if (this.onKill) this.onKill(e);
+  }
+
   updateTargetCenter(t) {
     // 板は 1.45m の高さ、少し前（-z）
     _v.set(0, 1.45, -0.02).applyEuler(t.mesh.rotation);
@@ -136,10 +175,10 @@ export class Enemies {
   }
 
   // 光線と敵（球として）。返り値 {enemy, t} か null
-  raycast(o, d, maxT) {
+  raycast(o, d, maxT, skip) {
     let best = null, bestT = maxT;
     for (const e of this.list) {
-      if (!e.alive) continue;
+      if (!e.alive || (skip && skip.includes(e))) continue;
       const c = e.center;
       const ox = o.x - c.x, oy = o.y - c.y, oz = o.z - c.z;
       const b = ox * d.x + oy * d.y + oz * d.z;
@@ -152,8 +191,9 @@ export class Enemies {
     return best ? { enemy: best, t: bestT } : null;
   }
 
-  damage(e, amount, hitPos, dir) {
+  damage(e, amount, hitPos, dir, opt) {
     if (!e.alive) return false;
+    if (e.hit) return e.hit(amount, hitPos, dir, opt);
     e.hp -= amount;
     e.flash = 1;
     if (e.kind === 'drone') {
@@ -216,6 +256,7 @@ export class Enemies {
       const dist = h.distanceTo(eye);
       if (dist < 30) this.groupAwake[gi] = true;
     });
+    const DS = this.droneSpeed;
     for (const d of this.drones) {
       if (!d.alive) continue;
       d.flash = Math.max(0, d.flash - dt * 8);
@@ -260,8 +301,8 @@ export class Enemies {
         // ゆるく追いかけながら突っこむ
         _s.copy(toP).normalize();
         d.diveDir.lerp(_s, Math.min(1, dt * 1.6)).normalize();
-        ax = (d.diveDir.x * 15 - d.vel.x) * 6; ay = (d.diveDir.y * 15 - d.vel.y) * 6; az = (d.diveDir.z * 15 - d.vel.z) * 6;
-        maxSpeed = 15;
+        ax = (d.diveDir.x * 15 * DS - d.vel.x) * 6; ay = (d.diveDir.y * 15 * DS - d.vel.y) * 6; az = (d.diveDir.z * 15 * DS - d.vel.z) * 6;
+        maxSpeed = 15 * DS;
         d.timer -= dt;
         if (!d.hitDone && distP < 0.95) {
           d.hitDone = true;

@@ -54,17 +54,9 @@ button{font-family:inherit;cursor:pointer}
 #tb-camera{width:64px;height:64px;right:22px;bottom:256px;background:#556;font-size:14px}
 #tb-siren{width:64px;height:64px;right:98px;bottom:226px;background:#a02c7a;font-size:13px}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.4);overflow:auto}
-#title{background:linear-gradient(180deg,rgba(30,80,150,.55),rgba(20,40,80,.35))}
-#title h1{font-size:clamp(36px,7vw,76px);margin:0 0 4px;letter-spacing:.05em;color:#fff6c8;text-shadow:0 4px 0 #2b5ca8,0 8px 16px rgba(0,0,0,.35)}
-#title p{font-size:clamp(17px,2.6vw,26px);margin:6px 0 20px}
-#jobs{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;padding:0 10px}
-.job{width:clamp(130px,18vw,190px);height:clamp(150px,22vw,210px);border-radius:22px;border:4px solid #fff;background:rgba(255,255,255,.92);color:#234;font-size:clamp(17px,2.2vw,22px);font-weight:bold;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 6px 16px rgba(0,0,0,.3);text-shadow:none}
-.job .ic{font-size:clamp(44px,6vw,64px)}
-.job small{font-size:.7em;color:#888}
-.job[disabled]{opacity:.55;cursor:default}
 .focus{outline:6px solid #ffd84a;outline-offset:3px}
 #titleHint{margin-top:18px;font-size:15px;opacity:.95;text-align:center;line-height:1.6}
-#menu,#help{background:rgba(10,25,50,.78)}
+#menu,#help{background:rgba(10,25,50,.82);z-index:30}
 #menu h2,#help h2{font-size:30px;margin:0 0 14px}
 .mb{min-width:260px;margin:6px;padding:12px 20px;border-radius:16px;border:3px solid #fff;background:#3b6fb6;color:#fff;font-size:21px;font-weight:bold}
 #help table{border-collapse:collapse;background:rgba(255,255,255,.95);color:#223;text-shadow:none;border-radius:12px;overflow:hidden;font-size:clamp(13px,1.8vw,17px)}
@@ -74,11 +66,127 @@ body.touch #prompt{display:none}
 body.touch #talk{bottom:auto;top:42%}
 body.touch #toast{bottom:auto;top:28%}
 @media (max-width:900px){
-  #status{font-size:12px;max-width:calc(100vw - clamp(110px,18vw,190px) - 96px)}
-  #goal{left:10px;transform:none;max-width:calc(100vw - 40px);font-size:14px}
   .bubble{font-size:13px}
 }
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px;color:#fff;background:#3b6fb6;text-align:center;padding:20px}
+/* ===== はじめの がめん ===== */
+#title{justify-content:flex-start;gap:0;padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));box-sizing:border-box;
+  background:linear-gradient(180deg,rgba(40,130,220,.30) 0%,rgba(20,60,120,.04) 34%,rgba(12,32,70,.72) 100%)}
+.screen{touch-action:pan-y}
+.screen>:first-child{margin-top:auto!important}.screen>:last-child{margin-bottom:auto!important}
+#title h1{display:flex;flex-wrap:wrap;justify-content:center;column-gap:.32em;margin:auto 0 0;font-size:clamp(38px,min(8.6vw,12.5vh),92px);line-height:1.06;letter-spacing:0;text-shadow:none}
+#title h1 span{display:inline-flex}
+#title h1 i{font-style:normal;font-weight:900;color:var(--c);-webkit-text-stroke:.17em #fff;paint-order:stroke fill;filter:drop-shadow(0 .06em 0 #1d4f93);animation:hop 4.8s ease-in-out infinite;animation-delay:calc(var(--n)*.12s)}
+@keyframes hop{0%,12%,100%{transform:translateY(0) rotate(0)}5%{transform:translateY(-.14em) rotate(-4deg)}}
+#title p{margin:clamp(2px,1vh,10px) 0 clamp(6px,1.6vh,16px);font-weight:bold;font-size:clamp(15px,min(2.4vw,3.6vh),25px);text-shadow:0 2px 0 #1d3f74,0 0 8px #1d3f74}
+#jobs{display:flex;justify-content:center;gap:clamp(12px,2.4vw,28px);flex-wrap:nowrap;padding:0;width:100%}
+.job{position:relative;display:flex;flex-direction:column;align-items:center;font-weight:bold;flex:0 1 auto;width:min(41vw,calc(47vh*1.28),400px);height:auto;padding:0;overflow:visible;border:6px solid #fff;border-radius:28px;background:#fff;gap:0;justify-content:flex-start;font-size:clamp(18px,min(2.9vw,4.4vh),30px);box-shadow:0 8px 0 rgba(10,30,70,.5),0 16px 26px rgba(0,0,0,.35);touch-action:manipulation;transition:transform .12s}
+.job:active{transform:translateY(6px) scale(.98)}
+.job svg.scene{display:block;width:100%;height:auto;border-radius:21px 21px 0 0}
+.job .cap{display:flex;align-items:center;justify-content:center;gap:.45em;width:100%;box-sizing:border-box;padding:.3em .3em .38em;color:#fff;font-weight:900;border-radius:0 0 21px 21px;background:var(--jc);white-space:nowrap}
+.job .st{display:inline-flex;align-items:center;gap:.15em;font-size:.72em;background:rgba(0,0,0,.24);border-radius:99px;padding:.12em .55em}
+.job .st b{color:#ffe14d}
+.job .rib{position:absolute;left:-12px;top:12px;background:#ffb400;color:#5a2b00;font-weight:900;font-size:.68em;padding:.25em .8em;border-radius:8px;border:3px solid #fff;transform:rotate(-6deg);box-shadow:0 3px 6px rgba(0,0,0,.3)}
+.job.last{border-color:#ffd84a}
+#goBtn{position:relative;margin-top:clamp(12px,2.6vh,24px);min-width:min(74vw,430px);padding:clamp(8px,1.7vh,16px) 34px;border:5px solid #fff;border-radius:999px;background:linear-gradient(180deg,#ffb52e,#f0641e);color:#fff;font-weight:900;font-size:clamp(24px,min(4.4vw,6.4vh),42px);line-height:1.15;text-shadow:0 2px 0 #9a3200;box-shadow:0 8px 0 #a33c08,0 14px 24px rgba(0,0,0,.35);touch-action:manipulation}
+#goBtn::after{content:"";position:absolute;inset:-9px;border-radius:999px;border:6px solid #ffe14d;opacity:0;pointer-events:none;animation:breathe 1.6s ease-out infinite}
+#goBtn:active{transform:translateY(6px);box-shadow:0 2px 0 #a33c08}
+@keyframes breathe{0%{transform:scale(.97);opacity:.95}80%,100%{transform:scale(1.06,1.22);opacity:0}}
+#soon{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:clamp(10px,2.2vh,20px);font-size:clamp(12px,1.6vw,16px);font-weight:bold}
+#soon span{background:rgba(10,30,66,.55);border-radius:99px;padding:3px 13px;color:#e4eefc;white-space:nowrap}
+#titleHint{margin-top:8px;font-size:14px}
+#titleHint:empty{display:none}
+#backBtn,#sndBtn{position:fixed;z-index:20;box-sizing:border-box;height:52px;border-radius:16px;border:3px solid rgba(255,255,255,.9);background:rgba(12,30,60,.74);color:#fff;font-weight:bold;font-size:18px;pointer-events:auto;touch-action:manipulation}
+#backBtn{left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));padding:0 16px;display:flex;align-items:center;text-decoration:none}
+#sndBtn{right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:52px;font-size:25px;padding:0;line-height:1}
+body.play #backBtn{display:none}
+body.play #sndBtn{right:calc(clamp(110px,18vw,190px) + 26px);top:72px}
+.siren1{animation:sir 1.6s steps(1) infinite}.siren2{animation:sir 1.6s steps(1) infinite -.8s}
+@keyframes sir{0%{opacity:1}50%{opacity:.35}}
+.bob{animation:bob 1.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-2.5px)}}
+.flk{transform-box:fill-box;transform-origin:50% 100%;animation:flk .9s ease-in-out infinite}@keyframes flk{50%{transform:scale(.86,1.12)}}
+.arm{transform-box:fill-box;transform-origin:50% 100%;animation:arm 1.3s ease-in-out infinite}@keyframes arm{50%{transform:rotate(14deg)}}
+.wat{stroke-dasharray:9 7;animation:wat .7s linear infinite}@keyframes wat{to{stroke-dashoffset:-32}}
+/* ===== あそびちゅうの ひょうじ ===== */
+#status{max-width:230px;box-sizing:border-box;font-size:17px;border-radius:18px}
+#jobname{white-space:nowrap}
+#jobname b{color:#ffe066;margin-left:.35em}
+#stars{display:flex;align-items:center;gap:5px;margin-top:4px;font-size:16px;font-weight:bold}
+.sd{width:32px;height:32px;border-radius:50%;box-sizing:border-box;border:3px solid rgba(255,255,255,.65);background:rgba(0,0,0,.25);display:grid;place-items:center;font-size:19px;line-height:1;color:rgba(255,255,255,.22);text-shadow:none}
+.sd.on{background:radial-gradient(#fff6b8,#ffc21a);border-color:#fff;color:#e06a00}
+.sd.nx{border-style:dashed;color:#fff;font-size:17px;opacity:.85}
+#stars.pop .sd.on,#stars.pop .cnt{animation:sdpop .8s ease-out}
+@keyframes sdpop{0%{transform:scale(1)}30%{transform:scale(1.9);box-shadow:0 0 0 8px rgba(255,225,80,.6)}100%{transform:scale(1);box-shadow:none}}
+#goal{max-width:min(420px,calc(100vw - 540px));box-sizing:border-box;font-size:clamp(17px,2.15vw,23px);font-weight:bold;word-break:keep-all;overflow-wrap:normal;border-radius:18px;padding:9px 16px}
+#banner{width:92vw;z-index:3}
+#banner .big,#banner .sub,#toast,#talkText,#riding{word-break:keep-all;overflow-wrap:anywhere}
+#banner .big{-webkit-text-stroke:.16em #8a3b00;paint-order:stroke fill;font-weight:900}
+#banner .sub{font-weight:bold;text-shadow:0 0 6px #10305c,0 2px 4px #10305c,0 0 12px #10305c}
+#toast{width:max-content;box-sizing:border-box;pointer-events:none}
+#talk{pointer-events:auto;box-sizing:border-box}
+#stickBase{box-sizing:border-box}
+.tb{touch-action:none;box-sizing:border-box}
+.tb .e{display:block;font-size:27px;line-height:1.05}
+.tb.glow::before{content:"";position:absolute;inset:-7px;border-radius:50%;border:7px solid #ffe14d;pointer-events:none;animation:puku .9s ease-in-out infinite}
+@keyframes puku{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+#tb-ride{font-size:17px}#tb-siren{width:84px;height:84px;right:140px;bottom:124px;font-size:13px}#tb-tool{width:84px;height:84px}
+#tb-camera{font-size:12px}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:15}
+#lvup{position:fixed;inset:0;z-index:14;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;font-weight:900;text-align:center;background:radial-gradient(circle,rgba(255,190,40,.38),rgba(20,40,90,.5) 70%)}
+#lvup .t{font-size:clamp(34px,6vw,62px);color:#ffe14d;-webkit-text-stroke:.16em #8a3b00;paint-order:stroke fill;animation:lvin .45s ease-out}
+#lvup .d{position:relative;width:170px;height:170px;display:grid;place-items:center;animation:lvin .55s cubic-bezier(.2,1.6,.5,1)}
+#lvup .d::before{content:"";position:absolute;inset:-75px;border-radius:50%;background:repeating-conic-gradient(rgba(255,240,140,.75) 0 12deg,transparent 12deg 30deg);-webkit-mask:radial-gradient(circle,#000 35%,transparent 70%);mask:radial-gradient(circle,#000 35%,transparent 70%);animation:spin 9s linear infinite}
+#lvup .d span{position:relative;width:170px;height:170px;border-radius:50%;box-sizing:border-box;border:8px solid #fff;background:radial-gradient(#fffdf0,#ffd45c);display:grid;place-items:center;font-size:92px;line-height:1}
+#lvup .n{font-size:clamp(22px,3.6vw,36px);text-shadow:0 0 8px #10305c,0 3px 0 #10305c}
+@keyframes spin{to{transform:rotate(1turn)}}@keyframes lvin{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+#menuTools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:8px;max-width:min(660px,94vw)}
+#menuBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(660px,94vw)}
+#menuBtns .mb{min-width:0;margin:0;min-height:56px;padding:8px 10px;font-size:clamp(15px,2.2vw,20px);word-break:keep-all}
+#help .tw{max-width:96vw;overflow-x:auto}
+@media (max-width:700px){
+  #title{padding-top:calc(max(12px,env(safe-area-inset-top)) + 56px)}
+  #title h1{font-size:min(14.5vw,8.6vh,84px)}
+  #jobs{flex-direction:column;align-items:center}
+  .job{width:min(74vw,calc(24vh*1.38),400px);font-size:clamp(17px,3vh,26px)}
+  #status{max-width:calc(100vw - 206px);font-size:14px;padding:7px 9px}
+  .sd{width:28px;height:28px}
+  #goal{top:134px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 20px);width:max-content;font-size:18px}
+  #stickBase{width:120px;height:120px;margin:-60px 0 0 -60px}
+  #tb-cuff{right:136px;bottom:216px}
+  #banner{top:36%}
+}
+@media (max-width:950px) and (max-height:480px){
+  #goal{max-width:calc(100vw - 500px);font-size:16px;padding:7px 12px}
+  #title h1{flex-wrap:nowrap}
+  #banner{top:30%;width:calc(100vw - 480px)}#banner .big{font-size:32px}#banner .sub{font-size:17px;margin-top:2px}
+  #title p{display:none}#jobs{margin-top:8px}#soon{margin-top:12px}
+  .job{width:min(36vw,calc(37vh*1.55))}
+  #tb-action{width:100px;height:100px;right:20px;bottom:18px}#tb-ride{right:134px;bottom:14px}#tb-run{right:26px;bottom:130px;width:78px;height:78px}
+  #tb-tool,#tb-siren{right:126px;bottom:108px;width:78px;height:78px}#tb-cuff{right:230px;bottom:16px}#tb-camera{right:226px;bottom:124px}
+  body.touch #talk{top:36%}
+  #lvup .d,#lvup .d span{width:130px;height:130px;font-size:70px}
+}
+@media (prefers-reduced-motion:reduce){
+  #title h1 i,#goBtn::after,.bob,.flk,.arm,.wat,.siren1,.siren2,.tb.glow::before,#lvup .d::before{animation:none}
+}
+/* ===== てあて（びょういん） ===== */
+#care{position:fixed;inset:0;z-index:16;background:#a9defa;touch-action:none;color:#fff;font-weight:900;text-align:center}
+#careSvg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#careTop{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 190px);box-sizing:border-box;background:rgba(16,58,92,.86);border:4px solid #fff;border-radius:22px;padding:7px 18px;pointer-events:none;word-break:keep-all}
+#careText{font-size:clamp(18px,3vw,30px);line-height:1.25}
+#careDots{display:flex;gap:8px;justify-content:center;margin-top:3px}
+#careDots i{font-style:normal;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:rgba(255,255,255,.25);opacity:.75}
+#careDots i.now{background:#ffe14d;opacity:1;box-shadow:0 0 0 3px #fff}#careDots i.on{background:#2fbf5b;opacity:1}
+#careOk{position:absolute;left:50%;top:25%;transform:translate(-50%,-50%);font-size:clamp(44px,8vw,84px);white-space:nowrap;color:#ffe14d;-webkit-text-stroke:.16em #8a3b00;paint-order:stroke fill;pointer-events:none;animation:okin .35s cubic-bezier(.2,1.6,.5,1)}
+@keyframes okin{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}}
+#careQuit{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));height:52px;min-width:52px;border-radius:16px;border:3px solid #fff;background:rgba(16,58,92,.8);color:#fff;font-size:24px;font-weight:900;touch-action:manipulation}
+body.play.care #sndBtn{right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}
+.cring{transform-box:fill-box;transform-origin:center;animation:cring 1.1s ease-in-out infinite}@keyframes cring{50%{transform:scale(1.13);opacity:.6}}
+/* はじめの カード 3まい */
+.job{width:min(30vw,calc(47vh*1.28),370px);font-size:clamp(16px,2.5vw,27px)}
+@media (max-width:700px){#jobs{flex-direction:row;flex-wrap:wrap;gap:12px}.job{width:min(44vw,calc(25vh*1.38),320px);font-size:clamp(14px,4.2vw,24px);border-width:5px}.job .rib{left:-6px}#careTop{max-width:calc(100vw - 148px);padding:6px 10px}#careText{font-size:18px}}
+@media (max-width:950px) and (max-height:480px){.job{width:min(28vw,calc(40vh*1.5))}#careText{font-size:19px}#careDots i{width:26px;height:26px;font-size:15px}}
+@media (prefers-reduced-motion:reduce){.cring,#careOk{animation:none}}
 </style>
 <script type="importmap">
 {"imports":{
@@ -91,7 +199,7 @@ body.touch #toast{bottom:auto;top:28%}
 <div id="app"></div>
 
 <div id="hud" class="hidden">
-  <div id="status" class="panel"><div id="jobname"></div><div id="lvl"></div><div id="stars"></div><div id="tools"></div></div>
+  <div id="status" class="panel"><div id="jobname"></div><div id="stars"></div></div>
   <div id="goal" class="panel"></div>
   <canvas id="minimap" width="256" height="256"></canvas>
   <button id="menuBtn" aria-label="メニュー">≡</button>
@@ -110,30 +218,35 @@ body.touch #toast{bottom:auto;top:28%}
   <button class="tb" id="tb-run" data-b="run">はしる</button>
   <button class="tb hidden glow" id="tb-cuff" data-b="cuff">てじょう</button>
   <button class="tb hidden" id="tb-tool" data-b="tool">ハンド<br>ガン</button>
-  <button class="tb" id="tb-camera" data-b="camera">してん</button>
-  <button class="tb" id="tb-siren" data-b="siren">サイレン</button>
+  <button class="tb" id="tb-camera" data-b="camera"><span class="e">🎥</span>してん</button>
+  <button class="tb" id="tb-siren" data-b="siren"><span class="e">🚨</span>サイレン</button>
 </div>
 
 <div id="title" class="screen hidden">
-  <h1>おしごと たいけん</h1>
-  <p>やってみたい おしごとを えらんでね</p>
+  <h1 aria-label="おしごと たいけん"></h1>
+  <p>くるまに のって、まちの ひとを たすけよう！</p>
   <div id="jobs"></div>
+  <button id="goBtn" class="f">▶ はじめる</button>
+  <div id="soon"><span>🍳 レストラン　こんど できるよ</span></div>
   <div id="titleHint"></div>
 </div>
 
 <div id="menu" class="screen hidden">
   <h2>メニュー</h2>
+  <div id="menuTools"></div>
+  <div id="menuBtns">
   <button class="mb f" id="m-resume">ゲームに もどる</button>
   <button class="mb f" id="m-camera">してんを かえる</button>
   <button class="mb f" id="m-sound">おと：あり</button>
   <button class="mb f" id="m-help">あそびかた</button>
   <button class="mb f" id="m-jobs">おしごとを えらびなおす</button>
   <button class="mb f" id="m-reset">きろくを けす（レベル1に もどす）</button>
+  </div>
 </div>
 
 <div id="help" class="screen hidden">
   <h2>あそびかた</h2>
-  <table>
+  <div class="tw"><table>
     <tr><th>すること</th><th>キーボード</th><th>Switch</th><th>PlayStation</th><th>iPad</th></tr>
     <tr><td>うごく・うんてん</td><td>W A S D／やじるし</td><td>ひだりスティック</td><td>ひだりスティック</td><td>ひだりの スティック</td></tr>
     <tr><td>はなす・てじょう・はしご・はいる</td><td>E／スペース</td><td>A</td><td>○</td><td>はなす（てじょう）</td></tr>
@@ -144,9 +257,16 @@ body.touch #toast{bottom:auto;top:28%}
     <tr><td>してんを かえる</td><td>C</td><td>X</td><td>△</td><td>してん</td></tr>
     <tr><td>サイレン</td><td>H</td><td>L</td><td>L1</td><td>サイレン</td></tr>
     <tr><td>メニュー</td><td>Esc</td><td>＋</td><td>OPTIONS</td><td>≡</td></tr>
-  </table>
+  </table></div>
   <button class="mb f" id="h-close" style="margin-top:14px">とじる</button>
 </div>
+
+<a id="backBtn" href="../">← あそびば</a>
+<button id="sndBtn" aria-label="おと">🔊</button>
+<canvas id="fx"></canvas>
+<div id="lvup" class="hidden"></div>
+
+<div id="care" class="hidden"><svg id="careSvg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"></svg><div id="careTop"><div id="careText"></div><div id="careDots"></div></div><button id="careQuit" aria-label="もどる">✕</button><div id="careOk" class="hidden"></div></div>
 
 <div id="loading">よみこみちゅう…</div>
 <script>
@@ -726,6 +846,9 @@ function animPerson(m, speed, dt, pose) {
   const a = Math.min(1, speed / 3) * 0.75, s = Math.sin(m.phase);
   m.legL.rotation.x = s * a; m.legR.rotation.x = -s * a;
   if (pose === 'cry') { m.armL.rotation.x = -2.2 + Math.sin(m.phase * 2) * 0.1; m.armR.rotation.x = -2.2 - Math.sin(m.phase * 2) * 0.1; m.armL.rotation.z = 0.5; m.armR.rotation.z = -0.5; m.body.position.y = Math.abs(Math.sin(m.phase * 2)) * 0.03; return; }
+  if (pose === 'lie') { m.legL.rotation.x = m.legR.rotation.x = 0; m.armL.rotation.set(0, 0, 0.12); m.armR.rotation.set(0, 0, -0.12); m.body.rotation.x = -Math.PI / 2; m.body.position.set(0, 0.98, 0.85); return; }
+  if (pose === 'sit') { m.legL.rotation.x = m.legR.rotation.x = -1.45; m.armL.rotation.x = m.armR.rotation.x = -0.75 + Math.sin(m.phase * 2) * 0.05; m.armL.rotation.z = -0.2; m.armR.rotation.z = 0.2; m.body.position.y = -0.74 * m.body.scale.x; return; }
+  if (pose === 'tummy') { m.armL.rotation.x = m.armR.rotation.x = -0.75; m.armL.rotation.z = -0.75; m.armR.rotation.z = 0.75; m.body.position.y = Math.sin(m.phase * 2) * 0.015; return; }
   if (pose === 'cuffed') { m.armL.rotation.x = 0.45; m.armR.rotation.x = 0.45; m.armL.rotation.z = -0.25; m.armR.rotation.z = 0.25; }
   else if (pose === 'wave') { m.armL.rotation.x = -2.6; m.armL.rotation.z = 0.3 + Math.sin(m.phase * 3) * 0.4; m.armR.rotation.x = -s * a * 0.8; m.armR.rotation.z = 0; }
   else if (pose === 'hose') { m.armL.rotation.x = -1.35; m.armR.rotation.x = -1.25; m.armL.rotation.z = -0.25; m.armR.rotation.z = 0.2; }
@@ -754,11 +877,12 @@ function sideGeo(key, width, bevel) {
 const tireGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 20).rotateZ(Math.PI / 2);
 const hubGeo = new THREE.CylinderGeometry(0.21, 0.21, 0.25, 12).rotateZ(Math.PI / 2);
 const decalTex = textTex('けいさつ', null, '#16306b', 256, 64, 44);
+const doctorDecalTex = textTex('ドクター', null, '#ffffff', 256, 64, 44);
 const CIVIL_COLS = [0xb8bcc2, 0x1f1f22, 0xf2f2f2, 0x8a1c1c, 0x23467a, 0x2f6b3c, 0xc9a227, 0x7a7f86, 0xd9d4c7];
 function makeCarModel(type, color) {
-  const g = new THREE.Group(), police = type === 'patrol', unm = type === 'unmarked';
+  const g = new THREE.Group(), doc = type === 'doctor', police = type === 'patrol' || doc, unm = type === 'unmarked';
   const paint = c => new THREE.MeshPhysicalMaterial({ color: c, metalness: 0.45, roughness: 0.34, clearcoat: 0.8, clearcoatRoughness: 0.12 });
-  const lowerM = paint(police ? 0x15181d : unm ? 0x30343a : color), upperM = police ? paint(0xf3f3f0) : lowerM;
+  const lowerM = paint(doc ? 0x2e9e78 : police ? 0x15181d : unm ? 0x30343a : color), upperM = police ? paint(0xf3f3f0) : lowerM;
   const part = (geo, m, x, y, z, cast = true) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = cast; me.receiveShadow = true; g.add(me); return me; };
   part(sideGeo('lower', 1.78, 0.05), lowerM, 0, 0, 0);
   part(sideGeo('upper', 1.78, 0.05), upperM, 0, 0, 0);
@@ -787,7 +911,7 @@ function makeCarModel(type, color) {
     res.lensL = new THREE.MeshStandardMaterial({ color: 0x550000, emissive: 0xff1010, emissiveIntensity: 0.2, transparent: true, opacity: 0.9 });
     res.lensR = res.lensL.clone();
     part(new THREE.BoxGeometry(0.55, 0.12, 0.3), res.lensL, 0.33, 1.6, -0.35, false); part(new THREE.BoxGeometry(0.55, 0.12, 0.3), res.lensR, -0.33, 1.6, -0.35, false);
-    const dm = new THREE.MeshStandardMaterial({ map: decalTex, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 });
+    const dm = new THREE.MeshStandardMaterial({ map: doc ? doctorDecalTex : decalTex, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 });
     const p1 = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.32), dm); p1.rotation.y = Math.PI / 2; p1.position.set(0.9, 0.8, -0.1); g.add(p1);
     const p2 = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.32), dm); p2.rotation.y = -Math.PI / 2; p2.position.set(-0.9, 0.8, -0.1); g.add(p2);
   }
@@ -807,9 +931,9 @@ function makeCarModel(type, color) {
    おと（ブラウザの なかで つくる）
    ========================================================= */
 const Snd = {
-  ctx: null, on: true, t: 0,
+  ctx: null, on: true, t: 0, nb: null,
   init() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running' && !document.hidden) this.ctx.resume().catch(() => { }); return; }
     try {
       const C = window.AudioContext || window.webkitAudioContext; this.ctx = new C();
       this.master = this.ctx.createGain(); this.master.gain.value = this.on ? 0.8 : 0; this.master.connect(this.ctx.destination);
@@ -819,7 +943,18 @@ const Snd = {
       this.eGain = this.ctx.createGain(); this.eGain.gain.value = 0; this.eOsc.connect(this.eFil).connect(this.eGain).connect(this.master); this.eOsc.start();
     } catch (e) { this.ctx = null; }
   },
-  setOn(v) { this.on = v; if (this.master) this.master.gain.value = v ? 0.8 : 0; },
+  setOn(v) { this.on = v; if (this.master) this.master.gain.value = v ? 0.8 : 0; try { localStorage.setItem('oshigoto-taiken.v1.sound', v ? '1' : '0'); } catch (e) { } this.show(); },
+  load() { try { this.on = localStorage.getItem('oshigoto-taiken.v1.sound') !== '0'; } catch (e) { } this.show(); },
+  show() { const t = this.on ? '🔊' : '🔇'; document.getElementById('sndBtn').textContent = t; document.getElementById('m-sound').textContent = 'おと：' + (this.on ? 'あり' : 'なし'); },
+  noise(dur, vol, f, delay = 0) {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime + delay;
+    if (!this.nb) { this.nb = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = this.nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const n = c.createBufferSource(), q = c.createBiquadFilter(), g = c.createGain(); n.buffer = this.nb; q.type = 'bandpass'; q.frequency.value = f; q.Q.value = 0.8;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); n.connect(q).connect(g).connect(this.master); n.start(t, Math.random() * 0.4); n.stop(t + dur + 0.02);
+  },
+  clap() { for (let i = 0; i < 12; i++) this.noise(0.07, 0.05, rand(1100, 2000), i * 0.13 + rand(0, 0.06)); },
+  sparkle() { [1568, 2093, 2637].forEach((f, i) => this.tone(f, 0.3, 'sine', 0.08, null, i * 0.07)); },
+  juu() { this.noise(0.6, 0.12, 3800); this.noise(0.9, 0.05, 1600); },
   tone(f, dur, type = 'sine', vol = 0.15, to = null, delay = 0) {
     if (!this.ctx) return; const t = this.ctx.currentTime + delay;
     const o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
@@ -827,7 +962,7 @@ const Snd = {
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     o.connect(g).connect(this.master); o.start(t); o.stop(t + dur + 0.05);
   },
-  jingle() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.16, null, i * 0.11)); },
+  jingle() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.14, null, i * 0.11)); [262, 330, 392, 523].forEach(f => this.tone(f, 0.95, 'triangle', 0.055, null, 0.46)); this.tone(131, 0.9, 'sine', 0.09, null, 0.46); },
   levelup() { [392, 523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.3, 'square', 0.07, null, i * 0.09)); },
   pew() { this.tone(1400, 0.28, 'square', 0.06, 300); this.tone(900, 0.3, 'sine', 0.08, 200); },
   cuff() { this.tone(1900, 0.05, 'square', 0.08); this.tone(1500, 0.07, 'square', 0.08, null, 0.08); },
@@ -903,14 +1038,19 @@ addEventListener('keydown', e => {
   if (!e.repeat && KEY_MAP[e.code]) Input.press(KEY_MAP[e.code]);
 });
 addEventListener('keyup', e => Input.keys.delete(e.code));
-addEventListener('blur', () => Input.keys.clear());
-addEventListener('pointerdown', () => Snd.init());
+function releaseAll() {
+  Input.keys.clear(); Input.touch.run = Input.touch.tool = false; document.querySelectorAll('.tb.on').forEach(b => b.classList.remove('on'));
+  if (stick.id !== null) { stick.id = null; Input.touch.active = false; Input.touch.x = Input.touch.y = 0; stickHome(); }
+}
+addEventListener('blur', releaseAll);
+for (const n of ['pointerdown', 'pointerup', 'click']) addEventListener(n, () => Snd.init());
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); if (Snd.ctx) { if (document.hidden) Snd.ctx.suspend().catch(() => { }); else Snd.ctx.resume().catch(() => { }); } });
 addEventListener('gamepadconnected', e => { Input.device = 'pad'; Input.padType = detectPad(e.gamepad.id); showToast('コントローラーが つながったよ！'); });
 
 // タッチの スティック
 const zone = document.getElementById('stickZone'), base = document.getElementById('stickBase'), knob = document.getElementById('stickKnob');
 const stick = { id: null, cx: 0, cy: 0 };
-function stickHome() { base.style.left = '110px'; base.style.top = (innerHeight - 130) + 'px'; knob.style.transform = ''; }
+function stickHome() { base.style.left = innerWidth <= 700 ? '78px' : '110px'; base.style.top = (innerHeight - 130) + 'px'; knob.style.transform = ''; }
 stickHome(); addEventListener('resize', () => { if (stick.id === null) stickHome(); });
 zone.addEventListener('pointerdown', e => {
   e.preventDefault(); if (stick.id !== null) return;
@@ -920,7 +1060,7 @@ zone.addEventListener('pointerdown', e => {
 });
 zone.addEventListener('pointermove', e => {
   if (e.pointerId !== stick.id) return;
-  let dx = e.clientX - stick.cx, dy = e.clientY - stick.cy; const R = 62, m = Math.hypot(dx, dy);
+  let dx = e.clientX - stick.cx, dy = e.clientY - stick.cy; const R = innerWidth <= 700 ? 50 : 62, m = Math.hypot(dx, dy);
   if (m > R) { dx *= R / m; dy *= R / m; }
   knob.style.transform = `translate(${dx}px,${dy}px)`;
   Input.touch.x = dx / R; Input.touch.y = -dy / R;
@@ -939,6 +1079,8 @@ document.querySelectorAll('.tb').forEach(btn => {
 });
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('contextmenu', e => e.preventDefault());
+
+document.getElementById('talk').addEventListener('pointerdown', e => { e.stopPropagation(); if (Talk.active) Input.press('action'); });
 
 const LABELS = {
   key: { action: 'E', ride: 'F', tool: 'Q', camera: 'C', siren: 'H', run: 'Shift', menu: 'Esc' },
@@ -966,13 +1108,14 @@ function removePerson(e) { if (!e) return; scene.remove(e.model.g); const i = pe
 function say(e, text, t = 3, color = '#fff') { e.bubble = text; e.bubbleT = t; e.bubbleColor = color; }
 function addCar(type, x, z, heading, usable) {
   const truck = type === 'fire' || type === 'ladder';
-  const color = pick(CIVIL_COLS), model = truck ? makeFireTruckModel(type === 'ladder') : makeCarModel(type, color); scene.add(model.g);
-  const c = { type, x, z, y: 0, heading, speed: 0, steer: 0, model, usable: !!usable, isPolice: type === 'patrol' || type === 'unmarked' || truck,
-    maxSpeed: type === 'unmarked' ? 20 : truck ? 15 : 16.5, driver: false, driverModel: null, ai: null, flash: 0 };
+  const amb = type === 'ambulance', color = pick(CIVIL_COLS), model = amb ? makeAmbulanceModel() : truck ? makeFireTruckModel(type === 'ladder') : makeCarModel(type, color); scene.add(model.g);
+  const c = { type, x, z, y: 0, heading, speed: 0, steer: 0, model, usable: !!usable, isPolice: type === 'patrol' || type === 'unmarked' || type === 'doctor' || amb || truck,
+    maxSpeed: type === 'unmarked' || type === 'doctor' ? 20 : truck ? 15 : 16.5, driver: false, driverModel: null, ai: null, flash: 0 };
   if (truck) { c.offs = [2.2, 0, -2.2]; c.fpOff = new THREE.Vector3(-0.5, 2.3, 2.7); c.camBack = 11; c.camH = 4.8; }
-  const dm = makePerson(type === 'civil' ? LOOKS.walker() : truck ? fireLook(0) : LOOKS.police());
+  if (amb) { c.offs = [1.6, 0, -1.6]; c.fpOff = new THREE.Vector3(-0.45, 1.75, 2.1); c.camBack = 9.5; c.camH = 4.4; }
+  const dm = makePerson(type === 'civil' ? LOOKS.walker() : truck ? fireLook(0) : amb || type === 'doctor' ? { shirt: 0xf2f5f8, pants: 0x2a5fa8, skin: pick(SKINS), hair: 0x2b211c } : LOOKS.police());
   dm.legL.visible = dm.legR.visible = false; dm.armL.rotation.x = dm.armR.rotation.x = -1.0;
-  if (truck) dm.g.position.set(-0.5, 0.55, 2.45); else dm.g.position.set(-0.38, -0.47, -0.1);
+  if (truck) dm.g.position.set(-0.5, 0.55, 2.45); else if (amb) dm.g.position.set(-0.45, 0.05, 1.7); else dm.g.position.set(-0.38, -0.47, -0.1);
   model.g.add(dm.g); c.driverModel = dm; dm.g.visible = type === 'civil';
   cars.push(c); return c;
 }
@@ -988,7 +1131,7 @@ function pushFromCars(e) {
   }
 }
 function collideCar(c) {
-  let hit = false;
+  let hit = false; const x0 = c.x, z0 = c.z;
   for (let it = 0; it < 2; it++) {
     const fx = Math.sin(c.heading), fz = Math.cos(c.heading);
     for (const s of (c.offs || CAR_OFFS)) {
@@ -999,7 +1142,12 @@ function collideCar(c) {
       if (h) { c.x += p.x - ox; c.z += p.z - oz; hit = true; }
     }
   }
-  if (hit) { if (Math.abs(c.speed) > 4) Snd.bump(); c.speed *= -0.15; }
+  if (hit) {
+    // ななめに こすった ときは とまらずに、かべから はなれる むきへ すこし まがる
+    const px = c.x - x0, pz = c.z - z0, L = Math.hypot(px, pz), fx = Math.sin(c.heading), fz = Math.cos(c.heading), on = L > 1e-5 ? (px * fx + pz * fz) / L : -1, side = px * fz - pz * fx;
+    if (Math.abs(on) < 0.93 && Math.abs(c.speed) > 0.3) { c.heading += Math.sign(side) * Math.sign(c.speed) * 0.035; c.speed = Math.sign(c.speed) * Math.max(Math.abs(c.speed) * 0.93, Math.min(Math.abs(c.speed), 2.2)); if (Math.abs(c.speed) > 6 && Math.random() < 0.15) Snd.bump(); }
+    else { if (Math.abs(c.speed) > 4) Snd.bump(); c.speed *= -0.15; }
+  }
 }
 function randomSidewalkPoint(from, minD, maxD) {
   for (let n = 0; n < 80; n++) {
@@ -1008,6 +1156,12 @@ function randomSidewalkPoint(from, minD, maxD) {
     if (d >= minD && d <= maxD) return p;
   }
   return loopPoint(blkC(0), blkC(0), SIDE, rand(0, 8 * SIDE));
+}
+
+// さいしょの ひとりは、くるまの まえの ほうに
+function aheadPoint(from, a, b) {
+  let best = null, bs = 9; for (let i = 0; i < 14; i++) { const p = randomSidewalkPoint(from, a, b), d = dist(p, from), s = Math.abs(angDiff(from.heading || 0, Math.atan2(p.x - from.x, p.z - from.z))) + (d < a || d > b ? 5 : 0); if (s < bs) { bs = s; best = p; } }
+  return best;
 }
 
 /* ---------- まちの ひと（あるく ひと）---------- */
@@ -1114,8 +1268,14 @@ function walkPlayer(p, dt) {
     const f = inp.y > 0 ? inp.y * base : inp.y * 1.8;
     vx = Math.sin(p.heading) * f; vz = Math.cos(p.heading) * f;
   }
-  p.x += vx * dt; p.z += vz * dt; p.speed = Math.hypot(vx, vz);
+  const x0 = p.x, z0 = p.z; p.x += vx * dt; p.z += vz * dt; p.speed = Math.hypot(vx, vz);
   pushOut(p, p.r); pushFromCars(p);
+  // きや くるまに まっすぐ ぶつかったら、よこへ すこしずつ よける（かべでは しない）
+  const go = p.speed * dt; p.side = (p.sideT = (p.sideT || 0) - dt) > 0 ? p.side : 0;
+  if (!G.inside && go > 0.01 && ((p.x - x0) * vx + (p.z - z0) * vz) / (p.speed * go) < 0.45 && !pointInBuilding(x0 + vx / p.speed * 0.9, z0 + vz / p.speed * 0.9)) {
+    if (!p.side) { const c = (p.x - x0) * vz - (p.z - z0) * vx; p.side = c < 0 ? -1 : 1; } p.sideT = 1;
+    p.x += vz / p.speed * p.side * go * 0.8; p.z -= vx / p.speed * p.side * go * 0.8; pushOut(p, p.r); pushFromCars(p);
+  }
 }
 function driveCar(c, dt) {
   const inp = Input.move;
@@ -1134,7 +1294,7 @@ function driveCar(c, dt) {
 function updateFollower(e, dt) {
   if (e.inCar) { e.x = e.inCar.x; e.z = e.inCar.z; e.speed = 0; return; }
   const p = G.player, d = dist(e, p);
-  if (d > 1.7) {
+  if (d > (e.gap || 1.7)) {
     const sp = Math.min(e.followSpeed, d > 4 ? 6.5 : 3.2), dx = (p.x - e.x) / d, dz = (p.z - e.z) / d;
     e.x += dx * sp * dt; e.z += dz * sp * dt; e.speed = sp; e.heading = lerpAngle(e.heading, Math.atan2(dx, dz), dt * 10);
     pushOut(e, e.r); pushFromCars(e);
@@ -1153,7 +1313,7 @@ const POLICE_TOOLS = [
 function createPoliceJob() {
   const skin = pick(SKINS);
   const J = { look: () => Object.assign(policeLook(G.outfit), { skin }), tools: POLICE_TOOLS };
-  let child = null, parent = null, thief = null, childT = 3, thiefT = 8, hint = null, patrol = null, unmarked = null, gunCool = 0, toldOut = null;
+  let child = null, parent = null, thief = null, childT = 0.3, thiefT = 6, hint = null, firstDone = G.level > 1, focus = null, patrol = null, unmarked = null, gunCool = 0, toldOut = null;
   let chief = null, recep = null, trophies = null;
   const shots = [], owned = [], jailed = [];
   const ringMat = new THREE.MeshStandardMaterial({ color: 0x7fe7ff, emissive: 0x40d8ff, emissiveIntensity: 2.2, transparent: true, opacity: 0.9 });
@@ -1184,7 +1344,7 @@ function createPoliceJob() {
     chief = addPerson({ shirt: 0x1e2a44, pants: 0x1e2a44, skin: pick(SKINS), hair: 0x8a8a8a, hat: 'police' }, IN.x, IN.z - 6.8, 'staff'); chief.heading = 0;
     updateTrophies();
     enterCar(patrol);
-    talk('しょちょう', ['きょうも まちの パトロールを たのむよ！', 'まいごの こや どろぼうを みつけたら、たすけてあげてね。', 'けいさつしょの いりぐちで ボタンを おすと、なかに はいれるよ。']);
+    talk('しょちょう', G.stars ? ['きょうも まちの パトロールを たのむよ！', 'やじるしの ほうへ しゅっぱつ！'] : ['まいごの こが ないているよ。たすけて あげて！', 'やじるしの ほうへ しゅっぱつ！']);
   };
   J.onLevel = lv => { if (lv >= 3) addUnmarked(); updateTrophies(); };
   J.dispose = () => {
@@ -1227,14 +1387,14 @@ function createPoliceJob() {
   }
 
   function spawnChild() {
-    const p = randomSidewalkPoint(basePos(), G.level <= 1 ? 35 : 45, G.level <= 1 ? 110 : 170);
+    const p = (firstDone ? randomSidewalkPoint : aheadPoint)(basePos(), G.level <= 1 ? 22 : 45, G.level <= 1 ? 55 : 170);
     child = addPerson(LOOKS.child(), p.x, p.z, 'child'); child.state = 'lost'; child.label = 'えーん'; child.labelColor = '#ffe066';
     child.followSpeed = 6.5;
-    const q = randomSidewalkPoint(child, 50, 150);
+    const q = randomSidewalkPoint(child, G.level <= 1 ? 30 : 50, G.level <= 1 ? 75 : 150);
     parent = addPerson(LOOKS.walker(), q.x, q.z, 'parent'); parent.state = 'wait';
   }
   function spawnThief() {
-    const p = randomSidewalkPoint(basePos(), G.level <= 1 ? 40 : 55, G.level <= 1 ? 110 : 170);
+    const p = randomSidewalkPoint(basePos(), G.level <= 1 ? 28 : 55, G.level <= 1 ? 60 : 170);
     thief = addPerson(LOOKS.thief(), p.x, p.z, 'thief');
     const bi = Math.floor((p.x - ORIGIN) / PITCH), bj = Math.floor((p.z - ORIGIN) / PITCH);
     Object.assign(thief, { state: 'sneak', label: 'どろぼう', labelColor: '#ff8a80', cx: blkC(bi), cz: blkC(bj), s: 0, dir: 1, fleeT: 0, tiredT: 0, frozenT: 0, followSpeed: 5 });
@@ -1285,7 +1445,7 @@ function createPoliceJob() {
           jailed.push(t); if (jailed.length > 3) removePerson(jailed.shift());
           thief = null; thiefT = 7;
           say(t, 'もう わるいことは しません…', 3, '#ffd0cc'); say(chief, 'おてがら だね！', 3, '#dbeafe');
-          banner('どろぼうを つかまえた！', 'ろうやに いれたよ ★'); addStar(); updateTrophies();
+          banner('どろぼうを つかまえた！', 'ろうやに いれたよ'); addStar(t); updateTrophies();
           return;
         }
       } else { const sp = Math.min(2.4, L / dt); t.x += dx / L * sp * dt; t.z += dz / L * sp * dt; t.speed = 2.4; t.heading = Math.atan2(dx, dz); }
@@ -1301,7 +1461,7 @@ function createPoliceJob() {
       const dx = parent.x - c.x, dz = parent.z - c.z, L = Math.hypot(dx, dz);
       c.pose = null;
       if (L < 1.0) { c.state = 'happy'; c.t = 3.5; parent.state = 'happy'; say(c, 'ママ〜！', 3, '#ffe066'); say(parent, 'ありがとう、おまわりさん！', 3.5, '#fff');
-        banner('まいごの こを たすけた！', 'おうちの ひとに あえたよ ★'); addStar(); updateTrophies(); }
+        banner('まいごの こを たすけた！', 'おうちの ひとに あえたよ'); addStar(c); updateTrophies(); }
       else { c.x += dx / L * 4 * dt; c.z += dz / L * 4 * dt; c.speed = 4; c.heading = Math.atan2(dx, dz); }
     } else if (c.state === 'happy') {
       c.t -= dt; c.speed = 0; c.pose = 'wave'; parent.pose = 'wave'; c.heading = lerpAngle(c.heading, Math.atan2(pp.x - c.x, pp.z - c.z), dt * 4); parent.heading = lerpAngle(parent.heading, Math.atan2(pp.x - parent.x, pp.z - parent.z), dt * 4);
@@ -1309,7 +1469,7 @@ function createPoliceJob() {
     } else if (c.state === 'leave') {
       c.t -= dt; c.pose = parent.pose = null;
       for (const e of [c, parent]) { e.x += Math.sin(e.heading) * 1.3 * dt; e.z += Math.cos(e.heading) * 1.3 * dt; e.speed = 1.3; pushOut(e, e.r); }
-      if (c.t <= 0) { removePerson(child); removePerson(parent); child = parent = null; childT = 6; return; }
+      if (c.t <= 0) { removePerson(child); removePerson(parent); child = parent = null; childT = 6; firstDone = true; return; }
     } else c.pose = null;
     if (parent && parent.state === 'wait') {
       parent.speed = 0; parent.heading += dt * 0.6 * Math.sin(G.time * 0.5);
@@ -1325,7 +1485,7 @@ function createPoliceJob() {
     for (const s of [chief, recep]) { s.speed = 0; const d = dist(s, G.player); s.heading = lerpAngle(s.heading, d < 6 ? Math.atan2(G.player.x - s.x, G.player.z - s.z) : 0, dt * 4); }
     for (const j of jailed) { j.speed = 0; j.pose = null; }
     if (!child) { childT -= dt; if (childT <= 0) spawnChild(); } else updateChild(dt);
-    if (!thief) { thiefT -= dt; if (thiefT <= 0) spawnThief(); } else updateThief(dt);
+    if (!thief) { if (firstDone) thiefT -= dt; if (thiefT <= 0) spawnThief(); } else updateThief(dt);
     if (hint) { hint.t -= dt; if (hint.t <= 0 || !hint.e || !people.includes(hint.e)) hint = null; }
     gunCool -= dt;
     for (let i = shots.length - 1; i >= 0; i--) {
@@ -1362,8 +1522,8 @@ function createPoliceJob() {
       talk('まいごの こ', ['えーん… おうちの ひとと はぐれちゃったの…', 'おまわりさん、いっしょに さがして！']);
       showToast('まいごの こが ついてくるよ。やじるしの ほうへ いこう');
     } };
-    if (child && child.following && dist(child, p) < 2.2) return { label: 'はなす', fn: () => talk('まいごの こ', [pick(G.inside ? ['けいさつしょって ひろいね！', 'しょちょうさん かっこいいね！'] : ['おまわりさん、みつかるかな？', 'パトカー かっこいいね！', 'あっちに いると おもう！'])]) };
-    if (thief && thief.state === 'cuffed' && dist(thief, p) < 2.4) return { label: 'はなす', fn: () => talk('どろぼう', ['ごめんなさい… もう わるいことは しません…']) };
+    if (child && child.following && dist(child, p) < 2.2) return { idle: true, label: 'はなす', fn: () => talk('まいごの こ', [pick(G.inside ? ['けいさつしょって ひろいね！', 'しょちょうさん かっこいいね！'] : ['おまわりさん、みつかるかな？', 'パトカー かっこいいね！', 'あっちに いると おもう！'])]) };
+    if (thief && thief.state === 'cuffed' && dist(thief, p) < 2.4) return { idle: true, label: 'はなす', fn: () => talk('どろぼう', ['ごめんなさい… もう わるいことは しません…']) };
     if (parent && parent.state === 'wait' && dist(parent, p) < 2.4) return { label: 'はなす', fn: () => {
       if (child && child.state === 'lost') { talk('おうちの ひと', ['こどもが まいごに なってしまって…', 'きいろい ぼうしを かぶっています。さがしてください！']); hint = { e: child, t: 10, label: 'まいごの こ', color: '#ffe066' }; }
       else talk('おうちの ひと', ['おまわりさん、ありがとう！']);
@@ -1394,16 +1554,21 @@ function createPoliceJob() {
     if ((z > 400) === !!G.inside) return { x, z, label, color };
     return G.inside ? { x: IN_DOOR.x, z: IN_DOOR.z, label: 'でぐち', color } : { x: ST.door.x, z: ST.door.z, label: 'けいさつしょの いりぐち', color };
   };
+  function pickFocus() {
+    const pp = basePos(), c = []; if (child && child.state === 'lost') c.push(child); if (catchable()) c.push(thief);
+    c.sort((a, b) => dist(a, pp) - dist(b, pp));
+    if (!c.includes(focus) || (c[0] !== focus && dist(c[0], pp) < dist(focus, pp) * 0.5)) focus = c[0] || null;
+    return focus;
+  }
   J.targets = () => {
     const list = []; let arrow = null;
     if (child && withPlayer(child) && parent) arrow = toTarget(parent.x, parent.z, 'おうちの ひと', '#ffe066');
     else if (thief && withPlayer(thief)) arrow = toTarget(CELL.x, CELL.z, 'ろうや', '#4aa3ff');
     else if (hint) arrow = toTarget(hint.e.x, hint.e.z, hint.label, hint.color);
-    else if (G.level >= 2 && !G.inside) {
-      const pp = G.player.inCar || G.player, c = [];
-      if (child && child.state === 'lost') c.push({ x: child.x, z: child.z, label: 'まいごの こ', color: '#ffe066' });
-      if (catchable()) c.push({ x: thief.x, z: thief.z, label: 'どろぼう', color: '#ff6b6b' });
-      c.sort((a, b) => dist(a, pp) - dist(b, pp)); arrow = c[0] || null;
+    else {
+      // ちかい ほう ひとりを ずっと さす（とちゅうで ゆきさきが ころころ かわらないように）
+      const e = pickFocus();
+      if (e) { arrow = e === child ? toTarget(e.x, e.z, 'まいごの こ', '#ffe066') : toTarget(e.x, e.z, 'どろぼう', '#ff6b6b'); arrow.noRoute = G.level < 2; }
     }
     if (G.level >= 2) {
       if (child && child.state === 'lost') list.push({ x: child.x, z: child.z, color: '#ffe066' });
@@ -1414,13 +1579,23 @@ function createPoliceJob() {
     return { arrow, list };
   };
   J.goalText = () => {
-    if (child && withPlayer(child)) return 'まいごの こを おうちの ひとの ところへ つれて いこう';
-    if (thief && withPlayer(thief)) return G.inside ? 'どろぼうを ろうやの まえへ つれていって、ボタンを おそう' : 'どろぼうを けいさつしょの なかの ろうやへ つれていこう';
-    if (thief && thief.state === 'frozen') return 'いまだ！ てじょうを かけよう';
-    if (thief && (thief.state === 'flee' || thief.state === 'tired')) return 'どろぼうが にげた！ おりて はしって おいかけよう';
-    if (G.inside) return 'けいさつしょの なかだよ。しょちょうに はなしかけて みよう';
-    return 'まちを パトロールして、まいごの こ と どろぼうを さがそう';
+    const p = G.player, stop = p.inCar && Math.abs(p.inCar.speed) > 3;
+    const off = stop ? '✋ くるまを とめよう' : '🚪 くるまを おりよう';
+    if (child && child.state === 'happy') return '🎉 おうちに かえれたね！';
+    if (child && withPlayer(child)) return '👩 おうちの ひとを さがそう';
+    if (thief && withPlayer(thief)) return G.inside ? '🔒 ろうやへ つれていこう' : '🏢 けいさつしょへ いこう';
+    if (thief && thief.state === 'frozen') return '⛓️ いまだ！ てじょう！';
+    if (thief && thief.state === 'tired') return p.inCar ? off : '⛓️ いまだ！ ちかづこう';
+    if (thief && thief.state === 'flee') return p.inCar ? off : '🏃 はしって おいかけよう';
+    if (G.inside) return '⭐ しょちょうと はなそう';
+    const e = pickFocus(), d = e ? dist(e, basePos()) : 0;
+    if (!e) return '🚓 まちを パトロール しよう';
+    if (d < 14 && p.inCar) return off;
+    if (e === child) return d < 2.4 ? '💬 「はなす」を おそう' : '🧒 まいごの こを たすけよう';
+    return '🕵️ どろぼうを みつけよう';
   };
+  J.wantOff = () => { const c = G.player.inCar; if (Math.abs(c.speed) > 3 || (child && withPlayer(child)) || (thief && withPlayer(thief))) return thief && withPlayer(thief) && dist(c, ST.door) < 9; const e = pickFocus(); return !!e && dist(e, c) < 14; };
+  J.stay = () => { const e = pickFocus(); return !!e && dist(e, G.player) < 16 && !(child && withPlayer(child)); };
   J.riding = () => {
     const r = []; if (child && child.inCar) r.push('まいごの こ'); if (thief && thief.inCar) r.push('どろぼう');
     return r.length ? 'のっている ひと：' + r.join('、') : null;
@@ -1517,6 +1692,7 @@ function makeFireTruckModel(isLadder) {
 
 
 /* ---------- びょういん（そと）---------- */
+const ambDecalTex = textTex('きゅうきゅう', null, '#b3141b', 256, 64, 40), HospDeco = { g: null, box: null };
 function makeAmbulanceModel() {
   const g = new THREE.Group();
   const white = new THREE.MeshPhysicalMaterial({ color: 0xf6f6f2, metalness: 0.3, roughness: 0.35, clearcoat: 0.8 });
@@ -1528,10 +1704,21 @@ function makeAmbulanceModel() {
   part(new THREE.BoxGeometry(2.09, 0.22, 4.9), mat(0xd0201a), 0, 1.05, 0);
   const red = mat(0xd0201a, { emissive: 0x550000 });
   for (const sx of [-1.04, 1.04]) { part(new THREE.BoxGeometry(0.02, 0.6, 0.18), red, sx, 2.0, -0.6, false); part(new THREE.BoxGeometry(0.02, 0.18, 0.6), red, sx, 2.0, -0.6, false); }
-  part(new THREE.BoxGeometry(1.4, 0.14, 0.3), mat(0xff2020, { emissive: 0xff1010, emissiveIntensity: 0.6 }), 0, 2.77, 0.9, false);
-  const tireM = mat(0x1a1a1a, { roughness: 0.9 });
-  for (const [sx, sz] of [[0.9, 1.7], [-0.9, 1.7], [0.9, -1.6], [-0.9, -1.6]]) part(tireGeo, tireM, sx, 0.34, sz);
-  return g;
+  const res = { g, wheels: [], fronts: [] };
+  res.lensL = new THREE.MeshStandardMaterial({ color: 0x770000, emissive: 0xff1010, emissiveIntensity: 0.4 }); res.lensR = res.lensL.clone();
+  part(new THREE.BoxGeometry(0.72, 0.17, 0.32), res.lensL, 0.4, 2.78, 0.9, false); part(new THREE.BoxGeometry(0.72, 0.17, 0.32), res.lensR, -0.4, 2.78, 0.9, false);
+  const headM = mat(0xffffff, { emissive: 0xfff6dd, emissiveIntensity: 0.7 }), tailM = mat(0x770000, { emissive: 0xff2020, emissiveIntensity: 0.5 });
+  for (const sx of [-0.72, 0.72]) { part(new THREE.BoxGeometry(0.34, 0.2, 0.05), headM, sx, 0.85, 2.51, false); part(new THREE.BoxGeometry(0.26, 0.3, 0.05), tailM, sx, 1.5, -2.41, false); }
+  for (const sx of [-0.47, 0.47]) part(new THREE.BoxGeometry(0.8, 0.62, 0.03), M.glass, sx, 2.05, -2.41, false);
+  part(new THREE.BoxGeometry(0.03, 1.7, 0.03), mat(0x9aa5ae), 0, 1.75, -2.42, false);
+  const dm = new THREE.MeshStandardMaterial({ map: ambDecalTex, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 });
+  for (const s of [1, -1]) { const d = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.48), dm); d.rotation.y = s * Math.PI / 2; d.position.set(s * 1.05, 1.45, -0.6); g.add(d); }
+  const tireM = mat(0x1a1a1a, { roughness: 0.9 }), hubM = mat(0xb5b8bc, { metalness: 0.85, roughness: 0.3 });
+  for (const [sx, sz] of [[0.9, 1.7], [-0.9, 1.7], [0.9, -1.6], [-0.9, -1.6]]) {
+    const piv = new THREE.Group(); piv.position.set(sx, 0.34, sz); g.add(piv); const spin = new THREE.Group(); piv.add(spin);
+    const t = new THREE.Mesh(tireGeo, tireM); t.castShadow = true; spin.add(t); spin.add(new THREE.Mesh(hubGeo, hubM)); res.wheels.push(spin); if (sz > 0) res.fronts.push(piv);
+  }
+  return res;
 }
 function buildHospital(cx, cz) {
   addMesh(new THREE.PlaneGeometry(34, 34).rotateX(-Math.PI / 2), M.asphalt, cx, 0.16, cz, { cast: false });
@@ -1555,8 +1742,8 @@ function buildHospital(cx, cz) {
   addMesh(new THREE.PlaneGeometry(4.4, 3.4), mat(0x2a2f36), cx + 9, 1.85, front + 0.02, { cast: false });
   const ER = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.6), new THREE.MeshStandardMaterial({ map: textTex('きゅうきゅう', '#d0201a', '#fff', 256, 40, 30) }));
   ER.position.set(cx + 9, 3.85, front + 0.03); scene.add(ER);
-  const amb = makeAmbulanceModel(); amb.position.set(cx + 9, 0.15, cz + 3); scene.add(amb);
-  staticBoxes.push({ x0: cx + 8, x1: cx + 10, z0: cz + 0.5, z1: cz + 5.5 });
+  const amb = makeAmbulanceModel().g; HospDeco.g = amb; amb.position.set(cx + 9, 0.15, cz + 3); scene.add(amb);
+  staticBoxes.push(HospDeco.box = { x0: cx + 8, x1: cx + 10, z0: cz + 0.5, z1: cz + 5.5 });
   // おくじょうの ヘリポート
   addMesh(new THREE.CylinderGeometry(4, 4, 0.08, 32), mat(0x55595f), cx - 6, h + 0.7, bz);
   const H = new THREE.Mesh(new THREE.PlaneGeometry(5, 5).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: textTex('H', null, '#ffffff', 128, 128, 110), transparent: true }));
@@ -1733,7 +1920,7 @@ function createFireJob() {
   const skin = pick(SKINS);
   const J = { look: () => Object.assign(fireLook(G.outfit), { skin }), tools: FIRE_TOOLS, boss: 'たいちょう' };
   let truck = null, ladderTruck = null, chief = null, disp = null, trophies = null;
-  let inc = null, incT = 6, hoseMesh = null, sprayAcc = 0, slide = null, noHoseT = 0, smokeAcc = 0;
+  let inc = null, incT = 1.5, hoseMesh = null, sprayAcc = 0, slide = null, noHoseT = 0, smokeAcc = 0;
   const owned = [], gone = [];
   const gold = mat(0xd4af37, { metalness: 0.9, roughness: 0.25 });
   const cupGeo = [new THREE.CylinderGeometry(0.15, 0.06, 0.22, 14).translate(0, 0.25, 0), new THREE.CylinderGeometry(0.025, 0.025, 0.12, 8).translate(0, 0.09, 0), new THREE.BoxGeometry(0.2, 0.05, 0.2).translate(0, 0.025, 0)];
@@ -1808,9 +1995,10 @@ function createFireJob() {
     return { ax, s, n, span, at, heading: Math.atan2(n.x, n.z) };
   }
   function pickBuilding(filter, from) {
-    let c = buildings.filter(b => filter(b) && dist(b, from) > 40 && dist(b, from) < 160);
+    let c = buildings.filter(b => filter(b) && dist(b, from) > (G.stars ? 40 : 28) && dist(b, from) < (G.stars ? 160 : 85));
     if (!c.length) c = buildings.filter(filter);
     if (!c.length) c = buildings;
+    if (!G.stars) { const h = from.heading || 0, off = b => Math.abs(angDiff(h, Math.atan2(b.x - from.x, b.z - from.z))); c = c.slice().sort((a, b) => off(a) - off(b)).slice(0, 3); }
     return pick(c);
   }
 
@@ -1933,7 +2121,7 @@ function createFireJob() {
       r.t += dt / 3.0; const k = Math.min(1, r.t);
       v.x = lerp(r.top.x, r.base.x, k); v.z = lerp(r.top.z, r.base.z, k); v.fixedY = lerp(r.floorY, 0.15, k); v.y = v.fixedY;
       v.heading = r.fc.heading + Math.PI; v.pose = 'hands'; v.speed = 1.2;
-      if (k >= 1) { r.state = 'saved'; v.heading = r.fc.heading; banner('ひとを たすけた！', 'はしごで ぶじに おりたよ ★'); addStar(); updateTrophies(); saveDone(v, 'ありがとう、しょうぼうしさん！'); }
+      if (k >= 1) { r.state = 'saved'; v.heading = r.fc.heading; banner('ひとを たすけた！', 'はしごで ぶじに おりたよ'); addStar(v); updateTrophies(); saveDone(v, 'ありがとう、しょうぼうしさん！'); }
     } else if (r.state === 'up') {
       r.t += dt / 3.0; setLadderMix(r, Math.min(1, r.t)); v.pose = 'wave';
       if (r.t >= 1) { r.state = 'board'; r.t = 0; }
@@ -1947,7 +2135,7 @@ function createFireJob() {
         r.state = 'saved'; ladderTruck.locked = false;
         const c = ladderTruck, rx = -Math.cos(c.heading), rz = Math.sin(c.heading);
         v.x = c.x - rx * 2.2 - Math.sin(c.heading) * 1.5; v.z = c.z - rz * 2.2 - Math.cos(c.heading) * 1.5; v.y = heightAt(v.x, v.z);
-        banner('ひとを たすけた！', 'はしごしゃで ぶじに おりたよ ★'); addStar(); updateTrophies(); saveDone(v, 'たかくて こわかった… ありがとう！');
+        banner('ひとを たすけた！', 'はしごしゃで ぶじに おりたよ'); addStar(v); updateTrophies(); saveDone(v, 'たかくて こわかった… ありがとう！');
       }
     }
   }
@@ -1962,13 +2150,20 @@ function createFireJob() {
       const p = G.player; p.x = inc.door.x + inc.fc.n.x * 0.8; p.z = inc.door.z + inc.fc.n.z * 0.8;
     });
   }
+  // 火が きえたら にじが かかる
+  let bow = null, bowT = 0;
+  function rainbow() {
+    if (!bow) { bow = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(256, 136, (g) => { g.lineWidth = 9; ['#ff5a5f', '#ff9f3f', '#ffe14d', '#5fd36b', '#4aa8ff', '#8f7bff'].forEach((c, i) => { g.strokeStyle = c; g.beginPath(); g.arc(128, 134, 122 - i * 9, Math.PI, 0); g.stroke(); }); }), transparent: true, opacity: 0, depthWrite: false, fog: false })); }
+    const p = G.player.inCar || G.player, n = inc.fc ? inc.fc.n : { x: 0, z: 0 }; bow.position.set(inc.center.x + n.x * 4 + (p.x - inc.center.x) * 0.15, 6, inc.center.z + n.z * 4 + (p.z - inc.center.z) * 0.15); bow.scale.set(15, 8, 1); bowT = 3.6; scene.add(bow);
+  }
+  function updateBow(dt) { if (bowT <= 0) return; bowT -= dt; bow.material.opacity = 0.85 * Math.min(1, bowT, (3.6 - bowT) * 2); if (bowT <= 0) scene.remove(bow); }
   function updateIncident(dt) {
     const p = G.player, pp = p.inCar || p;
     // ほのお
     let lx = 0, ly = 0, lz = 0, ln = 0;
     for (const f of inc.flames) {
       if (f.out) continue;
-      if (f.hp <= 0) { f.out = true; scene.remove(f.g); for (let k = 0; k < 14; k++) emit(steam, f.x + rand(-0.6, 0.6), f.y + rand(0, 1.2), f.z + rand(-0.6, 0.6), rand(-0.3, 0.3), rand(1, 2.4), rand(-0.3, 0.3), rand(1.2, 2.2)); Snd.tone(420, 0.25, 'sine', 0.06, 200); continue; }
+      if (f.hp <= 0) { f.out = true; scene.remove(f.g); for (let k = 0; k < 14; k++) emit(steam, f.x + rand(-0.6, 0.6), f.y + rand(0, 1.2), f.z + rand(-0.6, 0.6), rand(-0.3, 0.3), rand(1, 2.4), rand(-0.3, 0.3), rand(1.2, 2.2)); Snd.juu(); Snd.tone(420, 0.25, 'sine', 0.06, 200); continue; }
       const k = 0.35 + 0.65 * f.hp / f.max;
       f.parts.forEach((m, i) => { const w = 1 + 0.25 * Math.sin(G.time * 9 + f.ph + i * 1.7); m.scale.set(k * (1.1 - 0.1 * w), k * w, k * (1.1 - 0.1 * w)); });
       if (Math.random() < dt * 7) emit(smoke, f.x + rand(-0.4, 0.4), f.y + 1.6 * f.s * k, f.z + rand(-0.4, 0.4), rand(-0.2, 0.2), rand(1.4, 2.2), rand(-0.2, 0.2), rand(3, 4.5));
@@ -1976,8 +2171,8 @@ function createFireJob() {
     }
     if (ln) { fireLight.position.set(lx / ln, ly / ln + 1.5, lz / ln); fireLight.intensity = 55 * (0.85 + 0.15 * Math.sin(G.time * 13) * Math.sin(G.time * 7.3)); } else fireLight.intensity = 0;
     if (!inc.fireStar && inc.flames.length && inc.flames.every(f => f.out)) {
-      inc.fireStar = true; banner(inc.type === 'small' ? 'ちいさな 火を けした！' : 'かじを けした！', 'まちを まもったよ ★'); addStar(); updateTrophies();
-      if (inc.rescue && inc.rescue.state === 'wait') setTimeout(() => showToast(inc && inc.rescue && inc.rescue.high ? 'まどの ひとを はしごしゃで たすけよう' : 'まどの ひとを はしごで たすけよう', 3.5), 3200);
+      inc.fireStar = true; banner(inc.type === 'small' ? 'ちいさな 火を けした！' : 'かじを けした！', 'まちを まもったよ'); addStar(); rainbow(); updateTrophies();
+      if (inc.rescue && inc.rescue.state === 'wait') Later.add(3.2, () => showToast(inc && inc.rescue && inc.rescue.high ? 'まどの ひとを はしごしゃで たすけよう' : 'まどの ひとを はしごで たすけよう', 3.5));
     }
     // けむりの なかの ひと
     if (inc.type === 'smoke') {
@@ -1986,7 +2181,7 @@ function createFireJob() {
         const v = inc.victim, tr = nearestTruck(v);
         if (v.inCar || (tr && dist(v, tr) < 7)) {
           if (v.inCar) { const c = v.inCar; v.inCar = null; v.x = c.x - Math.sin(c.heading) * 4.6; v.z = c.z - Math.cos(c.heading) * 4.6; }
-          inc.state = 'saved'; banner('けむりの なかから たすけた！', 'ロープと さんそボンベで ぶじだったよ ★'); addStar(); updateTrophies(); saveDone(v, 'ほんとうに ありがとう！');
+          inc.state = 'saved'; banner('けむりの なかから たすけた！', 'ロープと さんそボンベで ぶじだったよ'); addStar(v); updateTrophies(); saveDone(v, 'ほんとうに ありがとう！');
         }
       }
     }
@@ -1995,7 +2190,7 @@ function createFireJob() {
     if (!inc.near && dist(pp, inc.center) < 26) {
       inc.near = true;
       if (inc.type === 'smoke') showToast('いりぐちで ボタンを おして、たすけに はいろう', 3.5);
-      else showToast(p.inCar ? 'くるまを おりて、どうぐボタンを おしつづけると みずが でるよ' : 'どうぐボタンを おしつづけると みずが でるよ', 3.5);
+      else showToast(p.inCar ? (isTouch ? 'くるまを おりて 「ホース」を おしつづけよう' : 'くるまを おりて、どうぐボタンを おしつづけると みずが でるよ') : (isTouch ? '「ホース」を おしつづけると みずが でるよ' : 'どうぐボタンを おしつづけると みずが でるよ'), 3.5);
     }
     const resc = !inc.rescue || inc.rescue.state === 'saved', sm = inc.type !== 'smoke' || inc.state === 'saved';
     if (inc.flames.every(f => f.out) && resc && sm) { inc.done = true; incT = 9; fireLight.intensity = 0; }
@@ -2073,14 +2268,14 @@ function createFireJob() {
     chief = addPerson(Object.assign(fireLook(0), { skin: pick(SKINS), hair: 0x8a8a8a, helmet: 0xf4f4f4 }), FIN.x, FIN.z - 6.8, 'staff'); chief.heading = 0;
     updateTrophies();
     enterCar(truck);
-    talk('たいちょう', ['しょうぼうしょへ ようこそ！', 'かじの れんらくが きたら、しょうぼうしゃで いそいで いこう。', 'しょうぼうしゃの ちかくで どうぐボタンを おしつづけると、ホースから みずが でるよ。', 'しょうぼうしょの いりぐちで ボタンを おすと、なかに はいれるよ。']);
+    talk('たいちょう', ['かじの れんらくだ！ やじるしの ほうへ しゅつどう！', 'ついたら くるまを おりて、「ホース」を おしつづけてね。']);
   };
   J.onLevel = lv => { if (lv >= 3) addLadderTruck(); updateTrophies(); updateStatusHUD(); };
   J.dispose = () => {
     cleanupIncident();
     [chief, disp, ...gone.map(g => g.e)].forEach(removePerson); owned.forEach(removeCar);
     pools.forEach(P => scene.remove(P.pts)); scene.remove(fireLight); if (trophies) scene.remove(trophies);
-    if (hoseMesh) scene.remove(hoseMesh);
+    if (hoseMesh) scene.remove(hoseMesh); if (bow) scene.remove(bow);
     if (G.player) G.player.fixedY = null;
   };
   J.update = dt => {
@@ -2098,7 +2293,7 @@ function createFireJob() {
       if (g.t > 0) { e.speed = 0; e.heading = lerpAngle(e.heading, Math.atan2(p.x - e.x, p.z - e.z), dt * 4); }
       else { if (!g.dir) { g.dir = Math.atan2(e.x - p.x, e.z - p.z); e.pose = null; } e.heading = g.dir; e.x += Math.sin(g.dir) * 1.4 * dt; e.z += Math.cos(g.dir) * 1.4 * dt; e.speed = 1.4; pushOut(e, e.r); if (g.t < -5) { removePerson(e); gone.splice(i, 1); } }
     }
-    updateHose(dt);
+    updateHose(dt); updateBow(dt);
     updateSpray(water, dt, 1); updateSpray(powder, dt, 1.6); updateFloat(smoke, dt, 1); updateFloat(steam, dt, 0.5);
   };
   J.interaction = () => {
@@ -2129,7 +2324,7 @@ function createFireJob() {
       }
       if (r && r.state === 'wait' && dist(p, r.top) < 5) return { label: 'はなす', fn: () => talk('まどの ひと', [r.high ? 'たかくて おりられないの… たすけて！' : 'ここから おりられないの… はしごを かけて！']) };
       if (inc.type === 'smoke' && inc.state === 'wait' && dist(p, inc.door) < 2.8) return { label: 'さんそボンベで たすけに はいる', short: 'たすける', fn: enterSmoke };
-      if (inc.victim && inc.victim.following && dist(inc.victim, p) < 2.2) return { label: 'はなす', fn: () => talk('たすけた ひと', [pick(['けむりで まえが みえなかったの…', 'しょうぼうしさん、ありがとう！'])]) };
+      if (inc.victim && inc.victim.following && dist(inc.victim, p) < 2.2) return { idle: true, label: 'はなす', fn: () => talk('たすけた ひと', [pick(['けむりで まえが みえなかったの…', 'しょうぼうしさん、ありがとう！'])]) };
     }
     return null;
   };
@@ -2142,7 +2337,7 @@ function createFireJob() {
     if (G.inside) showToast('しょうぼうしょの なかでは つかわないよ');
     else if (p.inCar) showToast('くるまを おりてから つかおうね');
   };
-  J.toolTouch = () => 'ホース';
+  J.toolTouch = () => '<span class="e">💧</span>ホース';
   const toTarget = (x, z, label, color) => {
     if ((z > 400) === !!G.inside) return { x, z, label, color };
     return G.inside ? { x: FIN_DOOR.x, z: FIN_DOOR.z, label: 'でぐち', color } : { x: FS.door.x, z: FS.door.z, label: 'しょうぼうしょの いりぐち', color };
@@ -2161,23 +2356,29 @@ function createFireJob() {
   };
   J.goalText = () => {
     const p = G.player;
-    if (slide) return 'シューッ！';
-    if (!inc || inc.done) return G.inside ? 'しょうぼうしょの なかだよ。たいちょうに はなしかけて みよう' : 'かじの れんらくを まとう。しょうぼうしょの なかにも はいれるよ';
-    const r = inc.rescue, pp = p.inCar || p, far = dist(pp, inc.center) > 30;
-    if (G.inside) return 'しゅつどう！ そとに でて しょうぼうしゃに のろう';
+    if (slide) return '💨 シューッ！';
+    if (!inc || inc.done) return G.inside ? '⭐ たいちょうと はなそう' : '📞 れんらくを まとう';
+    const r = inc.rescue, pp = p.inCar || p, d = dist(pp, inc.center), far = d > 26;
+    const off = Math.abs(p.inCar ? p.inCar.speed : 0) > 3 ? '✋ くるまを とめよう' : '🚪 くるまを おりよう';
+    if (G.inside) return '🚒 そとへ しゅつどう！';
     if (inc.type === 'smoke') {
-      if (inc.state === 'follow') return 'たすけた ひとを しょうぼうしゃの ところへ つれていこう';
-      return far ? 'とりのこされた ひとが いるよ！ いそいで いこう' : 'いりぐちで ボタンを おして、さんそボンベで たすけに はいろう';
+      if (inc.state === 'follow') return '🚒 しょうぼうしゃへ もどろう';
+      return far ? '🚨 ひとを たすけに いこう' : p.inCar ? off : '🚪 いりぐちへ いこう';
     }
-    if (far) return p.inCar ? 'かじの げんばへ いそごう！ サイレンも ならそう' : 'しょうぼうしゃに のって、かじの げんばへ いこう';
-    if (inc.flames.some(f => !f.out)) return p.inCar ? 'くるまを おりて、ホースで 火を けそう' : 'どうぐボタンを おしつづけて、火に みずを かけよう';
+    if (inc.flames.some(f => !f.out)) {
+      if (far) return p.inCar ? '🔥 かじの ばしょへ いそごう' : '🚒 しょうぼうしゃに のろう';
+      return p.inCar ? off : d > 16 ? '🔥 火の ちかくへ いこう' : isTouch ? '💧 「ホース」を おしつづけよう' : '💧 どうぐボタンを おしつづけよう';
+    }
     if (r && r.state === 'wait') {
-      if (!r.high) return 'まどの したで ボタンを おして、はしごを かけよう';
-      if (ladderTruck && p.inCar === ladderTruck) return 'たてものの ちかくに とめて、ボタンで はしごを のばそう';
-      return 'たかい ところの ひとは、はしごしゃで たすけよう（しょうぼうしょに あるよ）';
+      if (!r.high) return p.inCar ? off : dist(p, r.ground) < 3.4 ? '🪜 「はしご」を おそう' : '🪜 まどの したへ いこう';
+      if (ladderTruck && p.inCar === ladderTruck) return ladderReach(r) < 24 ? '🪜 「はしご」を おそう' : '🚒 たてものの ちかくへ';
+      return '🚒 はしごしゃで たすけよう';
     }
-    return 'もうすこしで おわりだよ';
+    return '🪜 もうすこしだよ';
   };
+  J.wantOff = () => { const c = G.player.inCar; return !!inc && !inc.done && c !== ladderTruck && Math.abs(c.speed) <= 3 && dist(c, inc.center) < 26; };
+  J.stay = () => !!inc && !inc.done && dist(G.player, inc.center) < 26 && inc.state !== 'follow' && !(inc.rescue && inc.rescue.high && inc.flames.every(f => f.out));
+  J.wantTool = () => !!inc && !inc.done && !Input.toolHeld && inc.flames.some(f => !f.out && dist(f, G.player) < 19);
   J.riding = () => (inc && inc.victim && inc.victim.inCar) ? 'のっている ひと：たすけた ひと' : null;
   J.drawInside = (targets) => drawRoomMap(FIN, [
     ['#9b7a55', -8.5, 2.5, 5, 1], ['#6b4a2f', -1.5, -6.15, 3, 1.3], ['#a8423a', -12, -7.2, 0.7, 3.6], ['#b8860b', -8, -8, 5, 0.8], ['#d4af37', 7.6, -3.9, 0.8, 0.8], ['#2e7d32', -1.6, 7.6, 3.2, 0.5],
@@ -2186,10 +2387,302 @@ function createFireJob() {
   return J;
 }
 
+/* =========================================================
+   びょういん の おしごと
+   ========================================================= */
+const HOSP_TOOLS = [
+  { lv: 1, id: 'bag', name: 'きゅうきゅうバッグ', icon: '🧰', desc: 'ばんそうこうや おんどけいが はいっているよ' },
+  { lv: 2, id: 'bed', name: 'ストレッチャー', icon: '🛏️', desc: 'ねたまま きゅうきゅうしゃに のせて、びょういんへ はこべるよ' },
+  { lv: 3, id: 'xray', name: 'レントゲン', icon: '🦴', desc: 'からだの なかの ほねが みえる きかいだよ' },
+  { lv: 4, id: 'doctorcar', name: 'ドクターカー', icon: '🚙', desc: 'びょういんに とまっているよ。きゅうきゅうしゃより はやいよ' },
+];
+const HOSP_OUTFITS = [
+  { name: 'きゅうきゅうたいの ふく', shirt: 0xf2f5f8, pants: 0x2a5fa8, hat: 'fire', helmet: 0xffffff, band: 0x2e6fd0 },
+  { name: 'おいしゃさんの はくい', shirt: 0xffffff, pants: 0x35506e, hat: null, band: 0xdfe8f0 },
+  { name: 'ピンクの ふく', shirt: 0xf79ab8, pants: 0xf2b6ca, hat: 'white' },
+  { name: 'みどりの ふく', shirt: 0x37a98c, pants: 0x2c8a72, hat: null },
+];
+/* ---------- てあての がめん（おおきな え を ゆびで さわる）---------- */
+const Care = {
+  on: false, el: document.getElementById('care'), sv: document.getElementById('careSvg'), steps: [], i: 0, st: null, t: 0, idle: 0, wait: 0, bits: [], down: false, vb: [0, 0, 600, 600], tool0: { x: 0, y: 0 }, hint: null,
+  q(id) { return this.sv.querySelector('#' + id); },
+  put(id, h) { this.q(id).innerHTML = h; },
+  at(id, x, y, extra = '') { this.q(id).setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})${extra}`); },
+  size() {
+    const a = innerWidth / Math.max(1, innerHeight), top = 70 / innerHeight; // うえの もじの ぶんを あける
+    this.vb = a > 1 ? [300 - 300 * a, -600 * top * 1.15, 600 * a, 600] : [0, 300 - 300 / a, 600, 600 / a];
+    if (a > 1) { const s = 1 + top * 1.15; this.vb = [300 - 300 * a * s, -600 * top * 1.15, 600 * a * s, 600 * s]; }
+    this.sv.setAttribute('viewBox', this.vb.map(v => v.toFixed(1)).join(' '));
+    this.tool0 = a > 1 ? { x: Math.max(this.vb[0] + 95, -150), y: 400 } : { x: 300, y: Math.min(this.vb[1] + this.vb[3] - 110, 720) };
+    this.wide = a > 1;
+  },
+  open(look, steps, inRoom, done, quit) {
+    this.on = true; this.look = look; this.steps = steps; this.i = 0; this.done = done; this.quit = quit; this.wait = 0; this.bits = []; this.limb = 'legR'; this.size();
+    releaseAll(); G.mode = 'care'; document.body.classList.add('care'); this.el.classList.remove('hidden');
+    this.sv.innerHTML = `<g id="c-bg">${careBg(inRoom)}</g><g id="c-pt">${carePatient(look)}</g><g id="c-step"></g><g id="c-tool"></g><g id="c-fx"></g><g id="c-hand" style="pointer-events:none"><circle r="34" fill="#ffe14d" opacity=".55"/><text y="44" x="8" font-size="74" text-anchor="middle">👆</text></g>`;
+    this.mood('sad'); this.begin();
+  },
+  close() { if (!this.on) return; this.on = false; this.st = null; this.steps = []; this.down = false; this.el.classList.add('hidden'); this.sv.innerHTML = ''; document.body.classList.remove('care'); if (G.mode === 'care') G.mode = 'play'; Input.edges.clear(); },
+  begin() {
+    const mk = CARE_STEPS[this.steps[this.i]]; this.put('c-step', ''); this.put('c-tool', ''); this.hint = null; this.idle = 9; this.t = 0; this.moved = false;
+    this.q('c-tool').style.display = ''; this.st = mk(this);
+    $('careText').innerHTML = this.st.text; $('careDots').innerHTML = this.steps.map((s, k) => `<i class="${k < this.i ? 'on' : k === this.i ? 'now' : ''}">${k < this.i ? '✓' : CARE_ICON[s]}</i>`).join('');
+    $('careOk').classList.add('hidden'); Snd.talk();
+  },
+  win(mood) {
+    if (this.wait > 0) return; this.wait = 1.15; if (mood) this.mood(mood); if (mood === 'happy') this.q('p-red').setAttribute('opacity', '0'); this.hint = null;
+    $('careOk').textContent = pick(['できた！', 'じょうず！', 'いいね！']); $('careOk').classList.remove('hidden'); [784, 988, 1319].forEach((f, i) => Snd.tone(f, 0.22, 'triangle', 0.11, null, i * 0.08));
+    $('careDots').children[this.i].className = 'on'; $('careDots').children[this.i].textContent = '✓';
+    for (let k = 0; k < 7; k++) this.pop(300 + rand(-170, 170), 200 + rand(-120, 200), pick(['⭐', '💛', '✨']));
+  },
+  next() { if (++this.i < this.steps.length) this.begin(); else { const f = this.done; this.close(); f && f(); } },
+  pop(x, y, ch, size = 46) {
+    if (this.bits.length > 22) return; const e = document.createElementNS('http://www.w3.org/2000/svg', 'text'); e.textContent = ch; e.setAttribute('font-size', size); e.setAttribute('text-anchor', 'middle');
+    this.q('c-fx').appendChild(e); this.bits.push({ e, x, y, t: 0, vx: rand(-40, 40) });
+  },
+  mood(m) { this.md = m; this.put('c-face', careFace(m)); },
+  input(x, y, first) { if (!this.on || this.wait > 0 || !this.st) return; this.idle = 0; this.moved = true; this.st.move && this.st.move(x, y, first); },
+  update(dt) {
+    if (Input.take('menu')) { const f = this.quit; this.close(); f && f(); return; }
+    this.t += dt; this.idle += dt;
+    for (const b of this.bits.slice()) { b.t += dt; b.x += b.vx * dt; b.y -= 90 * dt; b.e.setAttribute('x', b.x.toFixed(1)); b.e.setAttribute('y', b.y.toFixed(1)); b.e.setAttribute('opacity', clamp(2.4 - b.t * 2.4, 0, 1).toFixed(2)); if (b.t > 1) { b.e.remove(); this.bits.splice(this.bits.indexOf(b), 1); } }
+    if (this.wait > 0) { this.wait -= dt; Input.take('action'); this.q('c-hand').style.display = 'none'; if (this.wait <= 0) this.next(); return; }
+    if (Input.take('action') && this.st.poke) { this.idle = 0; this.st.poke(); }
+    if (this.st && this.st.update) this.st.update(dt);
+    if (!this.on) return;
+    const h = this.hint, show = h && this.idle > 2.6; this.q('c-hand').style.display = show ? '' : 'none';
+    if (show) { const k = h.b ? (Math.min(1, (this.t % 1.9) / 1.3)) : 0, e = k * k * (3 - 2 * k), b = h.b || h.a; this.at('c-hand', lerp(h.a.x, b.x, e), lerp(h.a.y, b.y, e) + (h.b ? 0 : Math.sin(this.t * 7) * 10)); }
+  },
+};
+{ const S = Care.sv, xy = e => { const r = S.getBoundingClientRect(), v = Care.vb; return [v[0] + (e.clientX - r.left) / r.width * v[2], v[1] + (e.clientY - r.top) / r.height * v[3]]; };
+  let id = null; const end = e => { if (e.pointerId === id) { id = null; Care.down = false; } };
+  S.addEventListener('pointerdown', e => { e.preventDefault(); Snd.init(); if (id !== null) return; id = e.pointerId; Care.down = true; try { S.setPointerCapture(id); } catch (x) { } Care.input(...xy(e), true); });
+  S.addEventListener('pointermove', e => { if (e.pointerId === id) Care.input(...xy(e), false); });
+  S.addEventListener('pointerup', end); S.addEventListener('pointercancel', end); addEventListener('blur', () => { id = null; Care.down = false; }); document.addEventListener('visibilitychange', () => { id = null; Care.down = false; });
+  document.getElementById('careQuit').onclick = () => { const f = Care.quit; Care.close(); f && f(); };
+  addEventListener('resize', () => { if (Care.on) { Care.size(); if (Care.wait <= 0) Care.begin(); } }); }
+const cssCol = c => typeof c === 'number' ? '#' + c.toString(16).padStart(6, '0') : '#8899aa';
+function careBg(room) {
+  if (room) return `<path d="M-1200-900h3000v2400h-3000z" fill="#dff3f1"/><path d="M-1200 420h3000v1100h-3000z" fill="#b9d9d3"/><path d="M-1200 408h3000v16h-3000z" fill="#8fc2b8"/><g><rect x="-215" y="60" width="210" height="170" rx="12" fill="#fff"/><rect x="-203" y="72" width="186" height="146" fill="#9ed8fb"/><path d="M-203 190q50-34 96-10t90-6v44h-186z" fill="#8fcf77"/><path d="M-112 72h6v146h-6z" fill="#fff"/></g><g><rect x="600" y="70" width="190" height="160" rx="12" fill="#fff"/><path d="M682 95h26v110h-26z M640 137h110v26h-110z" fill="#e2504d"/></g>
+<rect x="95" y="330" width="410" height="190" rx="34" fill="#fff"/><rect x="95" y="400" width="410" height="120" rx="20" fill="#7cc6d8"/><path d="M125 515h24v60h-24zM451 515h24v60h-24z" fill="#8a99a6"/>`;
+  return `<path d="M-1200-900h3000v2400h-3000z" fill="#a9defa"/><g fill="#fff"><ellipse cx="60" cy="70" rx="70" ry="24"/><ellipse cx="560" cy="40" rx="80" ry="26"/></g><g><path d="M-280 170h190v260h-190z" fill="#e9b872"/><path d="M-80 230h150v200h-150z" fill="#f5d3bf"/><path d="M-95 235l90-62 90 62z" fill="#d86a55"/><path d="M520 190h170v240h-170z" fill="#8fb4dc"/><path d="M700 240h190v190h-190z" fill="#b6d8a8"/><g fill="#fff" opacity=".85"><path d="M-255 200h44v44h-44zM-165 200h44v44h-44zM-255 280h44v44h-44zM-165 280h44v44h-44zM545 215h40v40h-40zM620 215h40v40h-40zM545 290h40v40h-40zM620 290h40v40h-40z"/></g></g><path d="M-1200 420h3000v1100h-3000z" fill="#8fce72"/><path d="M-1200 540h3000v900h-3000z" fill="#e6dccb"/>
+<path d="M90 392h420v36H90z" fill="#b57a45"/><path d="M90 392h420v10H90z" fill="#d39a5f"/><path d="M118 428h26v130h-26zM456 428h26v130h-26z" fill="#7d5230"/>`;
+}
+function carePatient(l) {
+  const sk = cssCol(l.skin), sh = cssCol(l.shirt), pa = cssCol(l.pants), ha = cssCol(l.hair), kid = l.hat === 'kid';
+  const leg = (x, id) => `<g id="${id}"><path d="M${x} 388V545" stroke="${sk}" stroke-width="60" stroke-linecap="round"/><path d="M${x} 372V414" stroke="${pa}" stroke-width="78" stroke-linecap="round"/><circle cx="${x}" cy="470" r="37" fill="${sk}"/><path d="M${x - 40} 582q-2-38 40-38t40 38z" fill="${kid ? '#e8503f' : '#3b4048'}"/></g>`;
+  const arm = (s, id) => `<g id="${id}"><path d="M${300 + s * 84} 292Q${300 + s * 132} 330 ${300 + s * 118} 388" stroke="${sk}" stroke-width="36" fill="none" stroke-linecap="round"/><path d="M${300 + s * 80} 288L${300 + s * 108} 318" stroke="${sh}" stroke-width="46" stroke-linecap="round"/></g>`;
+  return `<ellipse cx="300" cy="588" rx="170" ry="16" opacity=".18"/>${leg(243, 'p-legL')}${leg(357, 'p-legR')}${arm(-1, 'p-armL')}${arm(1, 'p-armR')}<path d="M214 400V312q0-56 56-56h60q56 0 56 56v88q-86 18-172 0z" fill="${sh}"/><path d="M272 256h56l-28 28z" fill="#fff" opacity=".7"/>
+<circle cx="205" cy="172" r="19" fill="${sk}"/><circle cx="395" cy="172" r="19" fill="${sk}"/><circle cx="300" cy="162" r="98" fill="${sk}"/><path d="M200 168Q190 56 300 56T400 168Q384 108 300 106T200 168z" fill="${ha}"/><g id="p-red" opacity="0"><circle cx="300" cy="162" r="97" fill="#ff5340" opacity=".34"/><ellipse cx="238" cy="196" rx="26" ry="18" fill="#ff3b2e" opacity=".6"/><ellipse cx="362" cy="196" rx="26" ry="18" fill="#ff3b2e" opacity=".6"/></g>${kid ? '<path d="M206 104Q222 34 300 34t94 70q-94-26-188 0z" fill="#ffd21f"/><path d="M196 108q104-34 208 0l-8 14q-96-26-192 0z" fill="#efb800"/>' : ''}
+<g id="c-face"></g>`;
+}
+function careFace(m) {
+  const eye = (x) => m === 'happy' ? `<path d="M${x - 15} 176q15-20 30 0" stroke="#26201c" stroke-width="8" fill="none" stroke-linecap="round"/>` : `<ellipse cx="${x}" cy="174" rx="10" ry="${m === 'sad' ? 12 : 14}" fill="#26201c"/><circle cx="${x + 4}" cy="168" r="4" fill="#fff"/>`;
+  return `${eye(262)}${eye(338)}<g fill="#ff9d8a" opacity=".7"><ellipse cx="235" cy="200" rx="15" ry="9"/><ellipse cx="365" cy="200" rx="15" ry="9"/></g>` + (m === 'sad' ? '<g stroke="#5a4030" stroke-width="7" stroke-linecap="round"><path d="M244 152l28-12M356 152l-28-12"/></g><path d="M276 224q24-20 48 0" stroke="#a5333a" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M364 186q14 20 0 28-14-8 0-28z" fill="#6cc4ff"/>'
+    : m === 'ok' ? '<path d="M280 214q20 14 40 0" stroke="#a5333a" stroke-width="8" fill="none" stroke-linecap="round"/>' : '<path d="M266 204q34 50 68 0z" fill="#b8333a"/><path d="M282 224q18 12 36 0-18-14-36 0z" fill="#ff8a8a"/>');
+}
+const CARE_ICON = { wash: '🚿', aid: '🩹', thermo: '🌡️', cool: '🧊', heart: '🩺', med: '🥄', xray: '🦴', cast: '🤍' };
+const ring = (x, y, r) => `<circle class="cring" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#ffe14d" stroke-width="10"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#e07a00" stroke-width="3" stroke-dasharray="14 12"/>`;
+// どうぐを ゆびで うごかして、ひかる わに もっていく
+function dragStep(C, text, art, T, r, onPut) {
+  const o = C.tool0; let x = o.x, y = o.y, put = false, bump = 0; C.put('c-tool', art); C.at('c-tool', x, y); C.put('c-step', ring(T.x, T.y, r * 0.82)); C.hint = { a: o, b: T };
+  const S = { text, move(px, py) { if (put) { S.after && S.after(px, py); return; } x = px; y = py; C.at('c-tool', x, y); if (Math.hypot(x - T.x, y - T.y) < r) go(); }, poke() { if (put) S.after && S.after(T.x, T.y); else { x = T.x; y = T.y; go(); } },
+    update(dt) { if (put) { S.tick && S.tick(dt); return; } if (!C.down && Math.hypot(x - o.x, y - o.y) > 1) { x = lerp(x, o.x, Math.min(1, dt * 6)); y = lerp(y, o.y, Math.min(1, dt * 6)); } bump += dt; C.at('c-tool', x, y, C.down ? '' : ` scale(${(1 + Math.sin(bump * 5) * 0.05).toFixed(3)})`); } };
+  const go = () => { put = true; C.hint = null; C.put('c-step', ''); C.at('c-tool', T.x, T.y); onPut(S); };
+  return S;
+}
+const CARE_STEPS = {
+  // ひざを ごしごし：どろを ぜんぶ おとす
+  wash(C) {
+    const K = { x: 357, y: 470 }, spots = [[-24, -20], [14, -28], [30, 4], [-6, 6], [-30, 20], [14, 30], [-2, -44], [2, 50]].map(([a, b], i) => ({ x: K.x + a, y: K.y + b, r: 15 + (i * 7) % 9, hp: 0.3 }));
+    let lx = 0, ly = 0, x = C.tool0.x, y = C.tool0.y, snd = 0;
+    C.put('c-step', ring(K.x, K.y, 82) + spots.map((s, i) => `<circle id="s${i}" cx="${s.x}" cy="${s.y}" r="${s.r}" fill="#7a5230"/>`).join('')); C.put('c-tool', '<ellipse rx="52" ry="34" cy="6" fill="#ffd34d"/><g fill="#e9ae1e"><circle cx="-22" cy="6" r="7"/><circle cx="8" cy="16" r="6"/><circle cx="26" cy="-2" r="7"/></g><g fill="#fff"><circle cx="-34" cy="-18" r="17"/><circle cx="-10" cy="-26" r="21"/><circle cx="18" cy="-24" r="18"/><circle cx="38" cy="-12" r="13"/></g>'); C.at('c-tool', x, y); C.hint = { a: C.tool0, b: K };
+    const S = { text: 'ひざを ごしごし あらおう', left: () => spots.filter(s => s.hp > 0).length,
+      move(px, py, first) { const mv = first ? 26 : Math.hypot(px - lx, py - ly); lx = x = px; ly = y = py; C.at('c-tool', x, y); C.hint = { a: { x: K.x - 45, y: K.y - 20 }, b: { x: K.x + 45, y: K.y + 25 } };
+        spots.forEach((s, i) => { if (s.hp > 0 && Math.hypot(px - s.x, py - s.y) < 54) { s.hp -= mv / 320; const e = C.q('s' + i); e.setAttribute('opacity', clamp(s.hp / 0.3, 0.12, 1).toFixed(2)); if (s.hp <= 0) { e.remove(); C.pop(s.x, s.y, '🫧', 40); Snd.tone(rand(900, 1500), 0.12, 'sine', 0.09, 2200); } } });
+        snd += mv; if (snd > 90 && Math.hypot(px - K.x, py - K.y) < 95) { snd = 0; Snd.noise(0.1, 0.06, 3000); if (Math.random() < 0.4) C.pop(px + rand(-30, 30), py, '🫧', 30); }
+        if (!S.left()) C.win('ok'); },
+      poke() { const s = spots.find(s => s.hp > 0); if (s) { s.hp = 0.0001; S.move(s.x, s.y, true); } } };
+    return S;
+  },
+  aid(C) {
+    const T = { x: 357, y: 470 }, art = '<g transform="rotate(-20)"><rect x="-62" y="-22" width="124" height="44" rx="22" fill="#f2b98a" stroke="#d08d5a" stroke-width="4"/><rect x="-22" y="-22" width="44" height="44" fill="#ffe3c8"/><path d="M0-12l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#ff7a8a"/></g>';
+    return dragStep(C, 'ばんそうこうを ペタッ！', art, T, 74, S => { Snd.tone(420, 0.1, 'square', 0.07, 260); C.pop(T.x, T.y - 30, '💕'); C.keep = art; C.q('p-legR').insertAdjacentHTML('beforeend', `<g transform="translate(${T.x} ${T.y})">${art}</g>`); C.put('c-tool', ''); C.win('happy'); });
+  },
+  thermo(C) {
+    C.q('p-red').setAttribute('opacity', '1'); let v = 0, n = 0, on = false;
+    const T = { x: 408, y: 318 }, gx = C.wide ? 545 : 520, art = '<g transform="rotate(-150)"><rect x="-74" y="-15" width="112" height="30" rx="15" fill="#fff" stroke="#5aa7c4" stroke-width="5"/><path d="M36-8h34q8 0 8 8t-8 8h-34z" fill="#c9d3da"/><rect x="-60" y="-8" width="40" height="16" rx="4" fill="#bff0c9"/></g>';
+    const S = dragStep(C, 'おんどけいを わきへ', art, T, 82, () => {
+      on = true; $('careText').textContent = 'ゆびで ずーっと おしてね'; C.hint = { a: { x: 300, y: 330 } }; C.idle = 9; Snd.tone(1200, 0.08, 'sine', 0.09);
+      C.put('c-step', `<g transform="translate(${gx} 0)"><rect x="-34" y="60" width="68" height="330" rx="34" fill="#fff" stroke="#49809b" stroke-width="8"/><rect id="tm" x="-15" y="370" width="30" height="0" fill="#ff4d3d"/><circle cy="395" r="44" fill="#ff4d3d" stroke="#49809b" stroke-width="8"/><g stroke="#49809b" stroke-width="5"><path d="M-34 120h16M-34 170h16M-34 220h16M-34 270h16M-34 320h16"/></g></g>`); });
+    S.after = () => { }; S.poke2 = () => { };
+    S.tick = dt => { if (!on) return; const push = C.down || S.kick > 0; S.kick = Math.max(0, (S.kick || 0) - dt); if (push) { C.idle = 0; v = Math.min(1, v + dt / 2.2); if (v * 9 > n) { n++; Snd.tone(420 + n * 70, 0.09, 'sine', 0.08); } const h = v * 270; const r = C.q('tm'); r.setAttribute('height', h.toFixed(0)); r.setAttribute('y', (370 - h).toFixed(0)); }
+      if (v >= 1) { on = false; [0, 0.16, 0.32].forEach(d => Snd.tone(1760, 0.1, 'sine', 0.1, null, d)); C.put('c-tool', ''); C.pop(gx, 60, '🌡️'); C.win(); $('careOk').textContent = 'ピピッ！'; } };
+    const pk = S.poke; S.poke = () => { if (on) S.kick = 0.6; else pk(); };
+    return S;
+  },
+  cool(C) {
+    C.q('p-red').setAttribute('opacity', '1'); const T = { x: 300, y: 128 }, art = '<rect x="-68" y="-30" width="136" height="60" rx="16" fill="#8fdcff" stroke="#3ea6de" stroke-width="5"/><path d="M0-20v40M-17-10l34 20M17-10l-34 20" stroke="#fff" stroke-width="6" stroke-linecap="round"/>';
+    let t = 0, n = 0;
+    const S = dragStep(C, 'つめたい シートを おでこへ', art, T, 84, () => { Snd.freeze(); C.mood('ok'); });
+    S.after = () => { }; S.tick = dt => { t += dt; C.q('p-red').setAttribute('opacity', Math.max(0, 1 - t / 1.3).toFixed(2)); if (t * 5 > n) { n++; C.pop(300 + rand(-90, 90), 150, '❄️', 34); } if (t > 1.4) { t = -99; C.q('c-pt').insertAdjacentHTML('beforeend', `<g transform="translate(${T.x} ${T.y})">${art}</g>`); C.put('c-tool', ''); C.win('happy'); } };
+    return S;
+  },
+  // しんぞうの おと：わが ハートに かさなったら トン
+  heart(C) {
+    const T = { x: 300, y: 335 }, per = G.level >= 3 ? 1.15 : 1.5, need = G.level >= 3 ? 4 : 3, art = '<path d="M0 0C-10 60-90 50-96 130" fill="none" stroke="#3c4f66" stroke-width="12" stroke-linecap="round"/><circle r="34" fill="#c4ced8" stroke="#3c4f66" stroke-width="7"/><circle r="16" fill="#fff"/>';
+    let ph = 0, hit = 0, miss = 0, on = false, beat = 0;
+    const heart = 'M0 34C-60-4-44-52-14-48-4-46 0-36 0-30 0-36 4-46 14-48 44-52 60-4 0 34z';
+    const tap = () => { const d = Math.min(ph, per - ph); if (d < per * 0.24 || miss >= 2) { hit++; miss = 0; const s = d < per * 0.12; C.pop(T.x + rand(-80, 80), T.y - 60, s ? '💖' : '💗', s ? 66 : 48); Snd.tone(660 + hit * 110, 0.2, 'triangle', 0.12); C.q('hs').innerHTML = dots(); if (hit >= need) { on = false; C.win(C.i === C.steps.length - 1 ? 'happy' : null); } } else { miss++; Snd.tone(300, 0.12, 'sine', 0.07); $('careText').textContent = 'わが かさなったら トン！'; } };
+    const dots = () => Array.from({ length: need }, (_, i) => `<path d="${heart}" transform="translate(${(i - (need - 1) / 2) * 58} 0) scale(.48)" fill="${i < hit ? '#ff4f72' : '#fff'}" stroke="#b82f50" stroke-width="7"/>`).join('');
+    const S = dragStep(C, 'むねの おとを きこう', art, T, 84, () => { on = true; C.put('c-tool', ''); $('careText').textContent = 'ドキッに あわせて トン！'; C.idle = 9; C.hint = { a: { x: T.x + 20, y: T.y + 30 } };
+      C.put('c-step', `<circle cx="${T.x}" cy="${T.y}" r="92" fill="#fff" opacity=".88"/><g id="hb"><path d="${heart}" transform="scale(1.35)" fill="#ff4f72" stroke="#fff" stroke-width="5"/></g><circle id="hr" cx="${T.x}" cy="${T.y}" r="90" fill="none" stroke="#ffb400" stroke-width="12"/><circle cx="${T.x}" cy="${T.y}" r="70" fill="none" stroke="#b82f50" stroke-width="4" stroke-dasharray="9 9"/><g id="hs" transform="translate(${T.x} ${T.y + 128})"></g>`); C.q('hs').innerHTML = dots(); C.at('hb', T.x, T.y); });
+    const mv = S.move; S.move = (x, y, first) => { if (on) { if (first) tap(); } else mv(x, y, first); }; const pk = S.poke; S.poke = () => on ? tap() : pk();
+    S.tick = dt => { if (!on) return; ph += dt; if (ph >= per) { ph -= per; beat = 1; Snd.tone(95, 0.16, 'sine', 0.2, 55); Snd.tone(80, 0.14, 'sine', 0.14, 50, 0.17); } beat = Math.max(0, beat - dt * 4); C.at('hb', T.x, T.y, ` scale(${(1 + beat * 0.25).toFixed(2)})`); C.q('hr').setAttribute('r', (70 + (1 - ph / per) * 130).toFixed(0)); C.q('hr').setAttribute('stroke', Math.min(ph, per - ph) < per * 0.2 ? '#2fbf5b' : '#ffb400'); };
+    return S;
+  },
+  // おなじ くすりを えらぶ（レベルが あがると じゅんばん）
+  med(C) {
+    const F = [['🍓', '#ff5f6d'], ['🍇', '#9259d6'], ['🍊', '#ff9a2e'], ['🍈', '#59c267']], cnt = G.level >= 3 ? 4 : 3, len = G.level >= 4 ? 3 : G.level >= 2 ? 2 : 1;
+    const box = F.slice(0, cnt).sort(() => Math.random() - 0.5), seq = Array.from({ length: len }, () => pick(box)); let k = 0, fly = null, shake = -1, sT = 0, drank = 0;
+    const by = C.wide ? 500 : Math.min(C.tool0.y, 700), pos = box.map((_, i) => ({ x: 300 + (i - (cnt - 1) / 2) * (cnt > 3 ? 138 : 165), y: by })), bub = C.wide ? { x: 552, y: 98 } : { x: 300, y: -45 }, bw = 60 + len * 66;
+    C.put('c-step', `<g transform="translate(${bub.x} ${bub.y})"><path d="M${C.wide ? '-60 40l-76 34 110-14' : '-20 50l10 44 40-44'}z" fill="#fff"/><rect x="${-bw / 2}" y="-56" width="${bw}" height="112" rx="44" fill="#fff" stroke="#8ab" stroke-width="5"/><g id="sq"></g></g>` + box.map((b, i) => `<g id="b${i}"><rect x="-34" y="-74" width="68" height="26" rx="8" fill="#fff" stroke="#667" stroke-width="5"/><path d="M-50-30q0-20 20-20h60q20 0 20 20v66q0 18-18 18h-64q-18 0-18-18z" fill="${b[1]}" stroke="#fff" stroke-width="7"/><circle r="33" cy="4" fill="#fff"/><text y="20" font-size="46" text-anchor="middle">${b[0]}</text></g>`).join('')); C.put('c-tool', '');
+    const show = () => C.q('sq').innerHTML = seq.map((s, i) => `<g opacity="${i < k ? 0.25 : 1}"><text x="${(i - (len - 1) / 2) * 66}" y="20" font-size="${i === k ? 58 : 42}" text-anchor="middle">${s[0]}</text></g>`).join(''); show(); pos.forEach((p, i) => C.at('b' + i, p.x, p.y));
+    const idx = () => box.indexOf(seq[k]), setH = () => { C.hint = { a: { x: pos[idx()].x + 10, y: pos[idx()].y + 20 } }; }; setH(); C.idle = 0;
+    const choose = i => { if (fly) return; if (i === idx()) { fly = { i, t: 0 }; Snd.tone(700, 0.18, 'sine', 0.1, 1100); C.q('c-step').appendChild(C.q('b' + i)); } else { shake = i; sT = 0.45; Snd.tone(260, 0.15, 'sine', 0.08); $('careText').textContent = 'ふきだしと おなじ のは どれ？'; C.idle = 1.4; } };
+    return { text: len > 1 ? 'ひだりから じゅんばんに のもう' : 'おなじ くすりを えらぼう', move(x, y, first) { if (!first) return; let b = -1, bd = 92; pos.forEach((p, i) => { const d = Math.hypot(x - p.x, y - p.y); if (d < bd) { bd = d; b = i; } }); if (b >= 0) choose(b); }, poke() { choose(idx()); },
+      update(dt) {
+        if (sT > 0) { sT -= dt; const p = pos[shake]; C.at('b' + shake, p.x + Math.sin(sT * 45) * 12 * (sT > 0 ? 1 : 0), p.y); if (sT <= 0) C.at('b' + shake, p.x, p.y); }
+        if (fly) { fly.t += dt; const p = pos[fly.i], a = Math.min(1, fly.t / 0.45), e = a * a * (3 - 2 * a), back = clamp((fly.t - 1.0) / 0.3, 0, 1), q = e * (1 - back); C.at('b' + fly.i, lerp(p.x, 362, q), lerp(p.y, 262, q), ` rotate(${(-70 * q).toFixed(0)}) scale(${(1 - 0.2 * q).toFixed(2)})`);
+          if (fly.t > 0.5 && drank < (fly.t - 0.5) / 0.16 && drank < 3) { drank++; Snd.tone(300 + drank * 60, 0.1, 'sine', 0.12, 200); C.pop(300 + rand(-40, 40), 230, '💧', 30); }
+          if (fly.t > 1.3) { fly = null; drank = 0; k++; if (k >= len) C.win('happy'); else { C.mood('ok'); show(); setH(); } } }
+      } };
+  },
+  // レントゲン：いたを うごかして、いたい ほねを さがす
+  xray(C) {
+    const L = { armL: [170, 350], armR: [430, 350], legL: [243, 480], legR: [357, 480] }; C.limb = pick(Object.keys(L)); const T = { x: L[C.limb][0], y: L[C.limb][1] }, W = 170, H = 190; let x = 300, y = 170, hold = 0, found = 0, ping = 0;
+    const b = '#eaf6ff', bone = (x1, y1, x2, y2, w = 15) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${b}" stroke-width="${w}" stroke-linecap="round"/><g fill="${b}"><circle cx="${x1 - 6}" cy="${y1}" r="${w * 0.62}"/><circle cx="${x1 + 6}" cy="${y1}" r="${w * 0.62}"/><circle cx="${x2 - 6}" cy="${y2}" r="${w * 0.62}"/><circle cx="${x2 + 6}" cy="${y2}" r="${w * 0.62}"/></g>`;
+    C.put('c-step', `<defs><clipPath id="xc"><rect id="xk" width="${W}" height="${H}" rx="18"/></clipPath></defs><g clip-path="url(#xc)"><path d="M-900-900h2400v2400h-2400z" fill="#14335e"/><circle cx="300" cy="150" r="84" fill="${b}"/><path d="M258 210h84v28q-42 24-84 0z" fill="${b}"/><g fill="#14335e"><circle cx="268" cy="160" r="21"/><circle cx="332" cy="160" r="21"/><path d="M300 186l9 15h-18z"/></g><path d="M268 222q32 14 64 0" stroke="#14335e" stroke-width="6" fill="none"/>${bone(300, 258, 300, 390, 17)}<g fill="none" stroke="${b}" stroke-width="11" stroke-linecap="round"><path d="M238 292q62-22 124 0M232 320q68-22 136 0M240 348q60-20 120 0"/></g><path d="M244 392q56 34 112 0l-14 30h-84z" fill="${b}"/>${bone(216, 292, 176, 336)}${bone(172, 352, 182, 396)}${bone(384, 292, 424, 336)}${bone(428, 352, 418, 396)}${bone(243, 424, 243, 466)}${bone(243, 484, 243, 545)}${bone(357, 424, 357, 466)}${bone(357, 484, 357, 545)}<g id="xz"><circle r="32" fill="#ffcf33" opacity=".85"/><path d="M4-24L-14 4h12l-6 22L14-6H2z" fill="#e5522e"/></g></g>`); C.at('xz', T.x, T.y);
+    C.put('c-tool', `<rect x="${-W / 2}" y="${-H / 2}" width="${W}" height="${H}" rx="18" fill="none" stroke="#fff" stroke-width="13"/><rect x="${-W / 2}" y="${-H / 2}" width="${W}" height="${H}" rx="18" fill="none" stroke="#2f7fc4" stroke-width="5"/>`);
+    C.hint = { a: { x: 300, y: 200 }, b: { x: 300, y: 430 } };
+    const place = () => { C.at('c-tool', x, y); const r = C.q('xk'); r.setAttribute('x', (x - W / 2).toFixed(0)); r.setAttribute('y', (y - H / 2).toFixed(0)); }; place();
+    return { text: 'いたい ほねは どこかな？', move(px, py) { if (found) return; x = px; y = py; place(); }, poke() { x = lerp(x, T.x, 0.6); y = lerp(y, T.y, 0.6); place(); },
+      update(dt) { C.at('xz', T.x, T.y, ` scale(${(1 + Math.sin(C.t * 8) * 0.14).toFixed(2)})`); const ez = clamp((C.t - 12) * 14, 0, 900), near = Math.abs(x - T.x) < 58 + ez && Math.abs(y - T.y) < 68 + ez; if (C.t > 12 && C.hint) C.hint.b = T; ping -= dt; if (ping <= 0 && C.moved && !found) { const d = Math.hypot(x - T.x, y - T.y); ping = clamp(d / 260, 0.16, 0.9); Snd.tone(near ? 1300 : 760, 0.05, 'sine', 0.07); }
+        hold = near ? hold + dt : Math.max(0, hold - dt * 0.5); if (hold > 0.45 && !found) { found = 1; C.pop(T.x, T.y - 40, '❗', 70); C.win(); $('careOk').textContent = 'みつけた！'; } } };
+  },
+  // ほうたいを くるくる：てあしを こすると まける
+  cast(C) {
+    const P = { armL: [196, 300, 180, 390], armR: [404, 300, 420, 390], legL: [243, 440, 243, 540], legR: [357, 440, 357, 540] }[C.limb] || [357, 440, 357, 540], N = 6, M0 = { x: (P[0] + P[2]) / 2, y: (P[1] + P[3]) / 2 }; let n = 0, acc = 0, lx = 0, ly = 0, x = C.tool0.x, y = C.tool0.y;
+    C.put('c-step', ring(M0.x, M0.y, 84) + '<g id="wr"></g>'); C.put('c-tool', '<ellipse cx="10" rx="30" ry="42" fill="#d9e4ec"/><ellipse cx="-8" rx="30" ry="42" fill="#fff" stroke="#9fb4c4" stroke-width="5"/><ellipse cx="-8" rx="13" ry="19" fill="#cfdbe4"/>'); C.at('c-tool', x, y); C.hint = { a: C.tool0, b: M0 };
+    const add = () => { const k = n / (N - 1), cx = lerp(P[0], P[2], k), cy = lerp(P[1], P[3], k); n++; C.q('wr').insertAdjacentHTML('beforeend', `<path d="M${cx - 38} ${cy - 5}Q${cx} ${cy + 10} ${cx + 38} ${cy - 1}" stroke="#b9cad6" stroke-width="29" stroke-linecap="round" fill="none"/><path d="M${cx - 38} ${cy - 7}Q${cx} ${cy + 8} ${cx + 38} ${cy - 3}" stroke="#fff" stroke-width="24" stroke-linecap="round" fill="none"/>`); Snd.tone(440 + n * 80, 0.12, 'triangle', 0.1); Snd.noise(0.12, 0.05, 2400); if (n >= N) { C.q('wr').insertAdjacentHTML('beforeend', `<g transform="translate(${M0.x} ${M0.y})"><circle r="24" fill="#ffd93b"/><circle cx="-8" cy="-5" r="3.500" fill="#333"/><circle cx="8" cy="-5" r="3.500" fill="#333"/><path d="M-10 5q10 11 20 0" stroke="#333" stroke-width="4" fill="none" stroke-linecap="round"/></g>`); C.put('c-tool', ''); C.win('happy'); } };
+    return { text: 'ほうたいを くるくる まこう', move(px, py, first) { const mv = first ? 20 : Math.hypot(px - lx, py - ly); lx = x = px; ly = y = py; C.at('c-tool', x, y); C.hint = { a: { x: M0.x - 60, y: M0.y }, b: { x: M0.x + 60, y: M0.y } }; if (Math.hypot(px - M0.x, py - M0.y) < 125) { acc += mv; if (acc > 85 && n < N) { acc = 0; add(); } } }, poke() { if (n < N) add(); } };
+  },
+};
+const CASES = {
+  knee: { who: 'child', call: 'こうえんの ちかくで ころんじゃった！', cry: 'いたいよ〜', say: ['ころんじゃったの… おひざが いたいよ。'], pose: 'sit', site: ['wash', 'aid'], end: 'おひざが なおった！' },
+  fever: { who: 'walker', call: 'おねつが でた ひとが いるよ！', cry: 'あつい〜', say: ['なんだか からだが あつくて…'], pose: 'tummy', site: ['thermo', 'cool'], go: ['thermo'], room: ['cool', 'med'], end: 'おねつが さがった！' },
+  tummy: { who: 'walker', call: 'おなかが いたい ひとが いるよ！', cry: 'おなかが…', say: ['おなかが いたいんです… みてください。'], pose: 'tummy', site: ['heart', 'med'], go: ['heart'], room: ['thermo', 'med'], end: 'おなかが なおった！' },
+  bone: { who: 'child', call: 'てつぼうから おちちゃった こが いるよ！', cry: 'うごけないよ〜', say: ['いたくて うごけないの…'], pose: 'sit', go: ['heart'], room: ['xray', 'cast'], end: 'ほねを まもったよ！' },
+};
+function createHospitalJob() {
+  const skin = pick(SKINS), J = { tools: HOSP_TOOLS, boss: 'いんちょう', rideIcon: '🚑', toolTouch: () => null, look: () => { const o = HOSP_OUTFITS[(G.outfit | 0) % HOSP_OUTFITS.length]; return { shirt: o.shirt, pants: o.pants, skin, hair: 0x2b211c, hat: o.hat, helmet: o.helmet, band: o.band }; } };
+  const BAY = { x: HOSP.cx + 9, z: HOSP.cz + 3, heading: 0 }, DOC = { x: HOSP.cx + 6, z: HOSP.cz - 2.8 }, LOCK = { x: HOSP.cx + 13, z: HOSP.cz - 3.9 };
+  let amb = null, dcar = null, boss = null, pt = null, kase = null, state = 'none', nextT = 0.4, lastKind = '', first = true, bed = null, told = false; const owned = [], gone = [], objs = [];
+  const box = { x0: LOCK.x - 0.9, x1: LOCK.x + 0.9, z0: LOCK.z - 0.4, z1: LOCK.z + 0.4 };
+  function addDoctorCar() { if (dcar) return; dcar = addCar('doctor', HOSP.cx + 4.2, HOSP.cz + 4, 0, true); owned.push(dcar); }
+  function makeBed() {
+    const g = new THREE.Group(), add = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); m.castShadow = true; g.add(m); };
+    add(0.8, 0.14, 2.1, 0xffffff, 0, 0.78, 0); add(0.86, 0.07, 2.16, 0x2e8b57, 0, 0.68, 0); add(0.6, 0.12, 0.36, 0xbfe3ff, 0, 0.9, -0.82); for (const x of [-0.35, 0.35]) for (const z of [-0.85, 0.85]) add(0.06, 0.6, 0.06, 0x9aa5ae, x, 0.35, z);
+    g.visible = false; scene.add(g); return g;
+  }
+  J.start = () => {
+    HospDeco.g.visible = false; const k = staticBoxes.indexOf(HospDeco.box); if (k >= 0) staticBoxes.splice(k, 1);
+    amb = addCar('ambulance', BAY.x, BAY.z, 0, true); owned.push(amb); if (G.level >= 4) addDoctorCar();
+    boss = addPerson({ shirt: 0xffffff, pants: 0x4a5a6a, skin: pick(SKINS), hair: 0x8a8a8a, band: 0xdfe8f0 }, DOC.x, DOC.z, 'staff'); boss.heading = 0;
+    objs.push(addMesh(new THREE.BoxGeometry(1.8, 2.1, 0.8), mat(0x5fb8a6), LOCK.x, 1.2, LOCK.z), addMesh(new THREE.PlaneGeometry(1.5, 0.42), new THREE.MeshStandardMaterial({ map: textTex('👕 きがえ', '#ffffff', '#2b7a68', 256, 72, 44) }), LOCK.x, 1.7, LOCK.z + 0.42, { cast: false })); staticBoxes.push(box);
+    bed = makeBed(); enterCar(amb); spawn();
+    talk('いんちょう', G.stars ? [kase.call, 'きゅうきゅうしゃ、しゅつどう！'] : ['でんわだよ！ ' + kase.call, 'やじるしの ほうへ しゅつどう！']);
+  };
+  J.onLevel = lv => { if (lv >= 4) addDoctorCar(); };
+  J.dispose = () => {
+    Care.close(); [pt, boss, ...gone.map(g => g.e)].forEach(removePerson); owned.forEach(removeCar); objs.forEach(o => { scene.remove(o); }); if (bed) scene.remove(bed);
+    const k = staticBoxes.indexOf(box); if (k >= 0) staticBoxes.splice(k, 1); HospDeco.g.visible = true; if (!staticBoxes.includes(HospDeco.box)) staticBoxes.push(HospDeco.box);
+  };
+  const lie = (e, on) => { const b = e.model.body; b.rotation.x = 0; b.position.z = 0; e.pose = on ? 'lie' : null; };
+  function phone() { for (let i = 0; i < 6; i++) Snd.tone(i % 2 ? 1046 : 1318, 0.09, 'square', 0.05, null, i * 0.1); }
+  function spawn() {
+    let kinds = G.level >= 3 ? ['bone', 'fever', 'tummy', 'knee'] : G.level >= 2 ? ['fever', 'tummy', 'knee'] : ['knee', 'fever', 'tummy']; if (lastKind) kinds = kinds.filter(k => k !== lastKind);
+    let kind = G.stars === 0 ? 'knee' : G.stars === 2 ? pick(['fever', 'tummy']) : G.stars === 4 ? 'bone' : pick(kinds); lastKind = kind; kase = CASES[kind];
+    const from = G.player.inCar || G.player, p = (first ? aheadPoint : randomSidewalkPoint)(from, 24, G.level < 2 ? 60 : 110); first = false;
+    const l = LOOKS[kase.who](); if (kase.who === 'walker' && Math.random() < 0.4) l.hair = 0xd8d8d8;
+    pt = addPerson(l, p.x, p.z, 'patient'); pt.look = l; pt.trip = kase.room && (!kase.site || (G.level >= 2 && (G.stars === 2 || Math.random() < 0.65)));
+    pt.pose = kase.pose; pt.label = kase.cry; pt.labelColor = '#ffd3dc'; pt.followSpeed = 6.5; state = 'wait'; told = false; phone();
+  }
+  function treat() {
+    const p = G.player; pt.heading = Math.atan2(p.x - pt.x, p.z - pt.z);
+    talk('ぐあいの わるい ひと', [kase.say[0]], () => { if (!pt || state !== 'wait') return; Care.open(pt.look, pt.trip ? kase.go : kase.site, false, () => {
+      if (!pt.trip) return cured();
+      state = 'carry'; pt.following = true; pt.gap = 2.5; pt.label = null; lie(pt, true); { const q = G.player, a = Math.atan2(pt.x - q.x, pt.z - q.z); pt.x = q.x + Math.sin(a) * 2.5; pt.z = q.z + Math.cos(a) * 2.5; pushOut(pt, pt.r); pushFromCars(pt); } talk('きみ', ['びょういんで みてもらおう！', 'きゅうきゅうしゃに のせるよ。']);
+    }); });
+  }
+  function arrive() {
+    if (G.player.inCar) { G.player.inCar.speed = 0; exitCar(); } if (G.player.inCar) return;
+    state = 'room'; pt.inCar = null; pt.following = false; lie(pt, false); const p = G.player; pt.x = BAY.x - 3; pt.z = HOSP.cz - 1.4; p.x = BAY.x - 5; p.z = HOSP.cz + 0.6; p.heading = Math.atan2(pt.x - p.x, pt.z - p.z); G.camYaw = p.heading; G.snapCam = true; pushFromCars(p); pushFromCars(pt); G.siren = false;
+    room();
+  }
+  function room() { Care.open(pt.look, kase.room, true, cured, () => { state = 'room'; }); }
+  function cured() {
+    const e = pt; state = 'none'; pt = null; e.following = false; lie(e, false); e.label = null; e.pose = 'wave'; e.speed = 0; e.heading = Math.atan2(G.player.x - e.x, G.player.z - e.z);
+    say(e, 'ありがとう！', 3.6, '#fff'); banner(kase.end); addStar(e); gone.push({ e, t: 4 }); nextT = 7;
+  }
+  J.update = dt => {
+    const p = G.player; p.pose = null; boss.speed = 0; { const d = dist(boss, p); boss.heading = lerpAngle(boss.heading, d < 7 ? Math.atan2(p.x - boss.x, p.z - boss.z) : 0, dt * 4); boss.pose = state === 'carry' && p.inCar && d < 34 ? 'wave' : null; }
+    if (!pt) { nextT -= dt; if (nextT <= 0 && !Talk.active && !Later.q.length) { spawn(); talk('いんちょう', ['でんわだよ！ ' + kase.call]); } }
+    else if (state === 'wait') { pt.speed = 0; if (dist(pt, p) < 14) pt.heading = lerpAngle(pt.heading, Math.atan2(p.x - pt.x, p.z - pt.z), dt * 3); }
+    else if (state === 'carry' && !pt.inCar) { if (p.inCar && dist(pt, p) < 14) { pt.inCar = p.inCar; Snd.tone(300, 0.15, 'square', 0.05); } }
+    bed.visible = !!pt && state === 'carry' && !pt.inCar; if (bed.visible) { bed.position.set(pt.x, pt.y, pt.z); bed.rotation.y = pt.heading; }
+    for (let i = gone.length - 1; i >= 0; i--) { const g = gone[i], e = g.e; g.t -= dt; if (g.t > 0) { e.speed = 0; e.heading = lerpAngle(e.heading, Math.atan2(p.x - e.x, p.z - e.z), dt * 4); } else { if (g.dir == null) { g.dir = Math.atan2(e.x - p.x, e.z - p.z); e.pose = null; } e.heading = g.dir; e.x += Math.sin(g.dir) * 1.4 * dt; e.z += Math.cos(g.dir) * 1.4 * dt; e.speed = 1.4; pushOut(e, e.r); if (g.t < -5) { removePerson(e); gone.splice(i, 1); } } }
+  };
+  const atBay = () => dist(G.player.inCar || G.player, BAY) < 13;
+  J.interaction = () => {
+    const p = G.player;
+    if (state === 'carry' && atBay() && (!p.inCar || pt.inCar) && (!p.inCar || Math.abs(p.inCar.speed) < 3)) return { label: 'びょういんへ はこぶ', short: 'はこぶ', fn: arrive };
+    if (p.inCar) return null;
+    if (pt && state === 'wait' && dist(pt, p) < 2.8) return { label: 'みてあげる', short: 'みる', fn: treat };
+    if (pt && state === 'room' && dist(pt, p) < 9) return { label: 'てあての つづき', short: 'みる', fn: room };
+    if (dist(p, LOCK) < 2.4) return { idle: true, label: 'きがえる', short: 'きがえ', fn: () => { G.outfit = (G.outfit + 1) % HOSP_OUTFITS.length; save(); scene.remove(p.model.g); p.model = makePerson(J.look()); scene.add(p.model.g); showToast(HOSP_OUTFITS[G.outfit].name + 'に きがえたよ'); Snd.tone(784, 0.1, 'triangle', 0.1); Snd.tone(1047, 0.15, 'triangle', 0.1, null, 0.1); } };
+    if (dist(p, boss) < 2.6) return { idle: true, label: 'いんちょうと はなす', short: 'はなす', fn: () => { const n = HOSP_TOOLS.find(t => t.lv === G.level + 1); talk('いんちょう', [`★が ${G.stars}こ あつまったね。すごい！`, n ? `あと ★${G.level * 2 - G.stars}こで 「${n.name}」が つかえるよ。` : 'きみは もう りっぱな おいしゃさんだ！']); } };
+    return null;
+  };
+  J.tool = () => { };
+  J.walkerLine = () => pt && state === 'wait' && Math.random() < 0.6 ? 'あっちに ぐあいの わるい ひとが いるよ！' : pick(['こんにちは、きゅうきゅうたいさん！', 'きゅうきゅうしゃ かっこいいね！', 'てを あらうと びょうきに なりにくいよ。', 'いつも ありがとう！']);
+  const car = () => { let b = amb, d = dist(amb, G.player); if (dcar && dist(dcar, G.player) < d) b = dcar; return b; };
+  J.targets = () => {
+    const p = G.player, list = []; let arrow = null; const ride = () => { const c = car(); return { x: c.x, z: c.z, label: 'きゅうきゅうしゃ', color: '#4aa3ff' }; };
+    if (pt && state === 'wait') { arrow = !p.inCar && dist(pt, p) > 32 ? ride() : { x: pt.x, z: pt.z, label: 'ぐあいの わるい ひと', color: '#ff7a9a' }; list.push({ x: pt.x, z: pt.z, color: '#ff7a9a' }); }
+    else if (pt && state === 'room') arrow = { x: pt.x, z: pt.z, label: 'ぐあいの わるい ひと', color: '#ff7a9a' };
+    else if (pt && state === 'carry') { arrow = p.inCar || atBay() ? { x: BAY.x, z: BAY.z, label: 'びょういん', color: '#3fe08a' } : ride(); list.push({ x: BAY.x, z: BAY.z, color: '#3fe08a', ring: true }); }
+    return { arrow, list };
+  };
+  J.goalText = () => {
+    const p = G.player, c = p.inCar, off = c && Math.abs(c.speed) > 3 ? '✋ くるまを とめよう' : '🚪 くるまを おりよう';
+    if (!pt) return Cheer.t > 0 ? '🎉 げんきに なったね！' : '📞 でんわを まとう';
+    if (state === 'carry') return atBay() ? (c && Math.abs(c.speed) >= 3 ? '✋ くるまを とめよう' : '🏥 「はこぶ」を おそう') : c ? '🏥 びょういんへ いそごう' : '🚑 きゅうきゅうしゃに のろう';
+    if (state === 'room') return '💬 「みる」を おそう';
+    const d = dist(pt, c || p); if (c) return d < 14 ? off : '🚑 ぐあいの わるい ひとの ところへ';
+    return d < 2.8 ? '💬 「みる」を おそう' : d > 32 ? '🚑 きゅうきゅうしゃに のろう' : '🏃 ちかくに いこう';
+  };
+  J.wantOff = () => { const c = G.player.inCar; return !!pt && state === 'wait' && Math.abs(c.speed) <= 3 && dist(c, pt) < 14; };
+  J.stay = () => !pt || (state === 'room' || state === 'wait' && dist(G.player, pt) < 32);
+  J.riding = () => pt && pt.inCar ? '🛏️ のっているよ' : null;
+  J.debug = { get s() { return { state, kind: lastKind, pt, trip: pt && pt.trip }; }, set(k) { nextT = 0; lastKind = k; }, BAY };
+  return J;
+}
+
 const JOBS = [
   { id: 'police', name: 'けいさつかん', icon: '🚓', ready: true, create: createPoliceJob },
   { id: 'fire', name: 'しょうぼうし', icon: '🚒', ready: true, create: createFireJob },
-  { id: 'hospital', name: 'びょういん', icon: '🏥', ready: false },
+  { id: 'hospital', name: 'びょういん', icon: '🏥', ready: true, create: createHospitalJob },
   { id: 'restaurant', name: 'レストラン', icon: '🍳', ready: false },
 ];
 
@@ -2314,7 +2807,7 @@ function drawMinimap(targets) {
   mctx.save(); mctx.translate(CX, CY); mctx.rotate(th); mctx.scale(Z, Z); mctx.translate(-mx(pp.x), -mx(pp.z));
   mctx.drawImage(mmBg, 0, 0);
   const a = targets.arrow;
-  if (a && Route.pts) {
+  if (a && Route.pts && !a.noRoute) {
     mctx.strokeStyle = '#123'; mctx.lineWidth = 8 / Z; mctx.lineJoin = mctx.lineCap = 'round';
     const path = () => { mctx.beginPath(); mctx.moveTo(mx(pp.x), mx(pp.z)); for (const q of Route.pts) mctx.lineTo(mx(q.x), mx(q.z)); };
     path(); mctx.stroke(); mctx.strokeStyle = a.color; mctx.lineWidth = 5 / Z; path(); mctx.stroke();
@@ -2336,7 +2829,7 @@ function drawMinimap(targets) {
 // やじるし と ひかりの はしら
 const arrow = new THREE.Group();
 {
-  const am = new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: 0xffc400, emissiveIntensity: 0.8 });
+  const am = new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: 0xffc400, emissiveIntensity: 0.3, roughness: 0.6 });
   const cone = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.9, 16).rotateX(Math.PI / 2), am); cone.position.z = 0.6; arrow.add(cone);
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.9, 12).rotateX(Math.PI / 2), am); shaft.position.z = -0.2; arrow.add(shaft);
   arrow.userData.mat = am; arrow.visible = false; scene.add(arrow);
@@ -2349,17 +2842,15 @@ beamRing.visible = false; scene.add(beamRing);
 
 function updateStatusHUD() {
   const J = G.job, def = G.jobDef;
-  setText($('jobname'), def.icon + ' ' + def.name);
-  setText($('lvl'), 'レベル ' + G.level);
-  const need = G.level >= 4 ? null : (G.level * 2) - G.stars;
-  setText($('stars'), '★ ' + G.stars + '　' + (need === null ? 'さいこう レベル！' : 'つぎの レベルまで ★' + need));
-  setText($('tools'), J.tools.map(t => `<span class="tool ${G.level >= t.lv ? '' : 'lock'}">${G.level >= t.lv ? t.icon : '🔒'} ${t.name}${G.level >= t.lv ? '' : '（Lv' + t.lv + '）'}</span>`).join(''));
-  const tbl = J.toolTouch ? J.toolTouch() : (G.level >= 4 ? 'ハンド<br>ガン' : null);
-  $('tb-tool').classList.toggle('hidden', !tbl); if (tbl) setText($('tb-tool'), tbl);
-  layoutGoal();
+  const n = G.stars - Cheer.hold, lv = G.showLv || G.level, nx = J.tools.find(t => t.lv === lv + 1);
+  setText($('jobname'), `${def.icon} ${def.name}<b>Lv${lv}</b>`);
+  let h = '';
+  if (nx) { const got = clamp(n - (lv - 1) * 2, 0, 2); for (let i = 0; i < 2; i++) h += `<span class="sd ${i < got ? 'on' : ''}">★</span>`; h += `→<span class="sd nx">${nx.icon}</span>`; }
+  else h = `<span class="sd on">★</span><span class="cnt" style="font-size:24px">${n}</span>`;
+  setText($('stars'), h);
+  const tbl = J.toolTouch ? J.toolTouch() : (G.level >= 4 ? '<span class="e">🔫</span>ハンドガン' : null);
+  G.hasTool = !!tbl; if (tbl) setText($('tb-tool'), tbl);
 }
-function layoutGoal() { const st = $('status'); $('goal').style.top = innerWidth <= 900 ? (st.offsetTop + st.offsetHeight + 8) + 'px' : ''; }
-addEventListener('resize', () => { if (G.mode === 'play') layoutGoal(); });
 function updatePromptHUD(inter, ride) {
   const parts = [];
   const chip = (n, label) => { const k = keyLabel(n); return `<span class="p">${k ? `<span class="key">${k}</span>` : ''}${label}</span>`; };
@@ -2367,8 +2858,14 @@ function updatePromptHUD(inter, ride) {
   else if (inter) parts.push(chip('action', inter.label));
   if (ride) parts.push(chip('ride', ride));
   setText($('prompt'), parts.join(''));
-  $('tb-action').classList.toggle('glow', !!inter || Talk.active);
-  $('tb-ride').classList.toggle('glow', !!ride && ride === 'のる');
+  $('tb-action').classList.toggle('glow', !!(inter && !inter.idle) || Talk.active);
+  const p = G.player, near = p.inCar && G.job.wantOff && G.job.wantOff();
+  $('tb-ride').classList.toggle('glow', ride === 'のる' ? !(inter && !inter.idle) && !(G.job.stay && G.job.stay()) : !!near);
+  setText($('tb-ride'), p.inCar ? '<span class="e">🚶</span>おりる' : `<span class="e">${G.job.rideIcon || G.jobDef.icon}</span>のる`); $('tb-ride').style.opacity = ride ? 1 : 0.5;
+  $('tb-siren').classList.toggle('hidden', !p.inCar);
+  const tool = G.hasTool && !p.inCar && !G.inside; $('tb-tool').classList.toggle('hidden', !tool); if (!tool) { Input.touch.tool = false; $('tb-tool').classList.remove('on'); }
+  $('tb-tool').classList.toggle('glow', !!(tool && G.job.wantTool && G.job.wantTool()));
+  $('tb-action').style.opacity = inter || Talk.active ? 1 : 0.5;
   setText($('tb-action'), Talk.active ? 'つぎへ' : inter ? (inter.short || inter.label) : 'はなす');
 }
 
@@ -2379,15 +2876,99 @@ const saveKey = id => 'oshigoto-taiken.v1.' + id;
 function loadSave(id) { try { const s = JSON.parse(localStorage.getItem(saveKey(id)) || '{}'); return { stars: s.stars | 0, outfit: s.outfit | 0 }; } catch (e) { return { stars: 0, outfit: 0 }; } }
 function save() { try { localStorage.setItem(saveKey(G.jobDef.id), JSON.stringify({ stars: G.stars, outfit: G.outfit })); } catch (e) { } }
 const levelFor = s => Math.min(4, 1 + Math.floor(s / 2));
-function addStar() {
-  G.stars++; save(); Snd.jingle();
+function addStar(target) {
+  G.showLv = G.level; G.stars++; save(); celebrate(target);
   const lv = levelFor(G.stars);
   if (lv > G.level) {
     G.level = lv; const job = G.job, t = job.tools.find(t => t.lv === lv);
-    setTimeout(() => { if (G.job !== job) return; banner('レベルアップ！', `レベル${lv}　あたらしい どうぐ：${t.icon} ${t.name}`); Snd.levelup(); talk(job.boss || 'しょちょう', [`よく がんばったね！ 「${t.name}」が つかえるように なったよ。`, t.desc]); }, 2600);
+    Later.add(3.0, () => { G.showLv = 0; updateStatusHUD(); levelUpShow(lv, t); Later.add(2.2, lvupEnd = () => { lvupEnd = null; $('lvup').classList.add('hidden'); talk(job.boss || 'しょちょう', [`よく がんばったね！ 「${t.name}」が つかえるように なったよ。`, t.desc]); }); });
     G.job.onLevel(lv);
-  }
+  } else G.showLv = 0;
   updateStatusHUD();
+}
+let lvupEnd = null;
+// タップで えんしゅつを とばす
+addEventListener('pointerdown', () => {
+  if (G.mode !== 'play') return;
+  if (lvupEnd) { const o = Later.q.find(o => o.fn === lvupEnd); if (o && o.t < 1.7) { Later.q.splice(Later.q.indexOf(o), 1); o.fn(); } }
+  else if (Cheer.t > 0 && Cheer.age > 0.8) { Cheer.cam = null; bannerT = Math.min(bannerT, 0.15); }
+});
+
+/* =========================================================
+   「やった！」の みせば（かみふぶき・とぶ ★・よる カメラ）
+   ========================================================= */
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const Fx = {
+  cv: $('fx'), g: $('fx').getContext('2d'), k: 1, bits: Array.from({ length: 70 }, () => ({ on: false })), star: null, live: false,
+  size() { this.k = Math.min(1.5, devicePixelRatio || 1); this.cv.width = innerWidth * this.k; this.cv.height = innerHeight * this.k; },
+  confetti(n) {
+    const cols = ['#ff5a5f', '#ffd23f', '#3ec46d', '#3fa9f5', '#ff8ad4', '#ffffff'], W = innerWidth, H = innerHeight; if (calm) n = 14;
+    for (const b of this.bits) { if (n <= 0) break; if (b.on) continue; n--; const l = n % 2;
+      Object.assign(b, { on: true, x: l ? -10 : W + 10, y: H * rand(0.45, 0.7), vx: (l ? 1 : -1) * rand(0.15, 0.75) * Math.max(W, 700), vy: -rand(0.7, 1.35) * H, t: 0, life: rand(2, 2.6), c: pick(cols), r: rand(0, 6), w: rand(4, 9), s: rand(9, 17), round: Math.random() < 0.3 }); }
+    this.live = true;
+  },
+  flyStar(done) { this.star = { t: 0, done }; this.live = true; },
+  clear() { for (const b of this.bits) b.on = false; this.star = null; this.live = false; this.g.setTransform(1, 0, 0, 1, 0, 0); this.g.clearRect(0, 0, this.cv.width, this.cv.height); },
+  drawStar(x, y, r, rot) {
+    const g = this.g; g.save(); g.translate(x, y); g.rotate(rot); g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.48 : r; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
+    g.closePath(); g.lineJoin = 'round'; g.lineWidth = r * 0.34; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = r * 0.16; g.strokeStyle = '#f08a00'; g.stroke(); g.fillStyle = '#ffd21f'; g.fill();
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(-r * 0.22, -r * 0.3, r * 0.2, r * 0.1, -0.7, 0, 7); g.fill(); g.restore();
+  },
+  update(dt) {
+    if (!this.live) return; const g = this.g, H = innerHeight; let n = 0;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.cv.width, this.cv.height); g.setTransform(this.k, 0, 0, this.k, 0, 0);
+    for (const b of this.bits) {
+      if (!b.on) continue; b.t += dt; if (b.t > b.life) { b.on = false; continue; } n++;
+      b.vx *= 1 - 1.5 * dt; b.vy = Math.min(H * 0.32, b.vy + H * 1.5 * dt); b.x += b.vx * dt; b.y += b.vy * dt; b.r += 5 * dt;
+      g.save(); g.globalAlpha = Math.min(1, (b.life - b.t) * 3); g.translate(b.x, b.y); g.rotate(b.r * 0.6); g.scale(1, Math.cos(b.r * 1.7)); g.fillStyle = b.c;
+      if (b.round) { g.beginPath(); g.arc(0, 0, b.w * 0.8, 0, 7); g.fill(); } else g.fillRect(-b.w / 2, -b.s / 2, b.w, b.s); g.restore();
+    }
+    const s = this.star;
+    if (s) {
+      n++; s.t += dt; const S = $('stars').getBoundingClientRect(), W = innerWidth, x0 = W / 2, y0 = H * 0.56, R = Math.min(W, H) * 0.13;
+      const a = Math.min(1, s.t / 0.35), k = clamp((s.t - 0.75) / 0.7, 0, 1), e = k * k * (3 - 2 * k), sc = a < 1 ? a * (1 + 0.5 * Math.sin(a * Math.PI)) : 1 + 0.06 * Math.sin(s.t * 12) * (1 - k);
+      this.drawStar(lerp(x0, S.left + 24, e), lerp(y0, S.top + 16, e) - Math.sin(e * Math.PI) * H * 0.1, lerp(R, 15, e) * sc, k ? e * Math.PI * 4 : Math.sin(s.t * 5) * 0.12);
+      if (k >= 1) { this.star = null; s.done(); }
+    }
+    if (!n) this.clear();
+  },
+};
+Fx.size(); addEventListener('resize', () => Fx.size());
+// あとで する こと（あそんでいる あいだだけ すすむ。やめると ぜんぶ きえる）
+const Later = { q: [], add(t, fn) { this.q.push({ t, fn }); }, update(dt) { for (const o of this.q.slice()) { o.t -= dt; if (o.t <= 0) { this.q.splice(this.q.indexOf(o), 1); o.fn(); } } } };
+const Cheer = { t: 0, age: 0, target: null, cam: null, crowd: [], hold: 0 };
+function celebrate(target) {
+  clearCheer(); Cheer.t = 2.8; Cheer.age = 0; Cheer.target = target || null; Cheer.hold = 1; Cheer.cam = target && !calm && G.camMode === 1 ? findCheerCam(target) : null;
+  Fx.confetti(60); Snd.jingle(); toastT = 0; $('toast').classList.add('hidden');
+  Later.add(0.25, () => Fx.flyStar(() => { Cheer.hold = 0; updateStatusHUD(); const s = $('stars'); s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); Snd.sparkle(); }));
+  const pp = G.player.inCar || G.player;
+  for (const e of people) if (e.kind === 'walker' && dist(e, pp) < 15 && Cheer.crowd.length < 6) { e.pause = Math.max(e.pause, 2.8); e.pose = 'wave'; Cheer.crowd.push(e); }
+  if (Cheer.crowd.length) Later.add(0.7, () => Snd.clap());
+}
+function clearCheer() { for (const e of Cheer.crowd) e.pose = null; Cheer.crowd = []; Cheer.t = 0; Cheer.cam = null; Cheer.target = null; }
+function stopShow() { clearCheer(); Later.q = []; Fx.clear(); Cheer.hold = 0; $('lvup').classList.add('hidden'); bannerT = 0; $('banner').style.display = 'none'; }
+function updateCheer(dt) {
+  Later.update(dt); Fx.update(dt); if (Cheer.t <= 0) return;
+  Cheer.t -= dt; Cheer.age += dt; const p = G.player;
+  if (Cheer.cam && (Math.hypot(Input.move.x, Input.move.y) > 0.25 || Cheer.age > 2.3 || G.camMode !== 1)) Cheer.cam = null;
+  if (!p.inCar && p.speed < 0.1 && !p.pose) p.pose = 'wave';
+  if (Cheer.t <= 0) clearCheer();
+}
+// たすけた ひとと じぶんが ならんで みえる ばしょを さがす（みつからなければ いつもの カメラ）
+function findCheerCam(target) {
+  const p = G.player.inCar || G.player, dx = target.x - p.x, dz = target.z - p.z, L = Math.hypot(dx, dz); if (L > 14) return null;
+  const mx0 = p.x + dx * 0.6, mz0 = p.z + dz * 0.6, R = 4 + L * 0.75, a0 = Math.atan2(dx, dz); let best = null, bs = -1;
+  for (const o of [1.2, -1.2, 1.7, -1.7, 0.7, -0.7]) {
+    const a = a0 + o, to = { x: mx0 + Math.sin(a) * R, z: mz0 + Math.cos(a) * R }, k = clearTo(mx0, mz0, to.x, to.z, null, true), s = k + 0.12 * Math.cos(a - p.heading);
+    if (k > 0.75 && s > bs) { bs = s; best = { x: mx0 + (to.x - mx0) * k, y: p.y + 1.9 + L * 0.12, z: mz0 + (to.z - mz0) * k, lx: mx0, ly: p.y + 1.15, lz: mz0 }; }
+  }
+  return best;
+}
+function levelUpShow(lv, t) {
+  bannerT = 0; $('banner').style.display = 'none';
+  $('lvup').innerHTML = `<div class="t">レベル ${lv}！</div><div class="d"><span>${t.icon}</span></div><div class="n">${t.name}</div>`;
+  $('lvup').classList.remove('hidden'); Snd.levelup(); Fx.confetti(40);
 }
 
 /* =========================================================
@@ -2403,37 +2984,67 @@ function navMenus() {
   if (Input.take('action')) focusList[focusIdx].click();
 }
 function showScreen(id) { for (const s of ['title', 'menu', 'help']) $(s).classList.toggle('hidden', s !== id); if (id) setFocus($(id)); else focusList = []; }
+/* はじめの がめんの え（SVG） */
+const ART = {
+  police: `<svg class="scene" viewBox="0 0 320 196" aria-hidden="true"><defs><linearGradient id="ps" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb4f5"/><stop offset="1" stop-color="#d8f1ff"/></linearGradient></defs>
+<rect width="320" height="196" fill="url(#ps)"/><circle cx="36" cy="34" r="17" fill="#ffe26a"/><g fill="#fff"><ellipse cx="96" cy="32" rx="24" ry="9"/><ellipse cx="110" cy="25" rx="14" ry="10"/><ellipse cx="292" cy="44" rx="24" ry="8"/></g>
+<g><path d="M0 72h44v78H0z" fill="#e9b872"/><path d="M48 50h48v100H48z" fill="#8fb4dc"/><path d="M100 82h50v68h-50z" fill="#f2d6c0"/><path d="M96 84l29-20 29 20z" fill="#d86a55"/><path d="M262 66h58v84h-58z" fill="#a9cfa0"/><g fill="#fff" opacity=".85"><path d="M8 82h11v12H8zM26 82h11v12H26zM8 102h11v12H8zM26 102h11v12H26zM56 60h12v12H56zM76 60h12v12H76zM56 80h12v12H56zM76 80h12v12H76zM272 78h13v13h-13zM296 78h13v13h-13zM272 100h13v13h-13zM296 100h13v13h-13z"/></g></g>
+<path d="M0 142h320v54H0z" fill="#59606d"/><path d="M0 142h320v7H0z" fill="#d9d4c8"/><path d="M8 174h34M66 174h34M124 174h34M182 174h34M240 174h34M298 174h22" stroke="#fff" stroke-width="5"/>
+<g class="bob"><ellipse cx="103" cy="173" rx="88" ry="7" fill="#000" opacity=".25"/><path d="M52 122l17-29q4-6 11-6h47q7 0 12 6l19 29z" fill="#1c2531"/><path d="M72 97q3-4 8-4h20v26H58zM107 93h20q5 0 8 4l14 22h-42z" fill="#aee3ff"/><path d="M20 128q0-9 11-10l128-1q26 2 30 17l1 24q0 7-8 7H26q-7 0-7-8z" fill="#fff"/><path d="M19 142h171v16q0 7-8 7H26q-7 0-7-8z" fill="#1c2531"/><path d="M181 130h9q2 4 0 10h-9z" fill="#ffe98a"/><path d="M19 130h8v9h-8z" fill="#ff5a4a"/><g><path d="M82 87v-8q0-4 5-4h17v12z" fill="#e8202a" class="siren1"/><path d="M104 75h17q5 0 5 4v8h-22z" fill="#ff5b4f" class="siren2"/></g><path d="M105 124l3.6 7.4 8 1-6 5.6 1.6 8-7.200-4-7.200 4 1.600-8-6-5.600 8-1z" fill="#ffc928"/><g><circle cx="56" cy="165" r="16" fill="#20242c"/><circle cx="56" cy="165" r="7" fill="#d4dae2"/><circle cx="152" cy="165" r="16" fill="#20242c"/><circle cx="152" cy="165" r="7" fill="#d4dae2"/></g></g>
+<g><ellipse cx="243" cy="188" rx="34" ry="5" fill="#000" opacity=".25"/><path d="M227 158h14v27h-14zM246 158h14v27h-14z" fill="#1e2c50"/><path d="M223 181h18v7h-18zM246 181h18v7h-18z" fill="#15181f"/><path d="M216 126q0-14 14-14h26q14 0 14 14v36h-54z" fill="#2c57a8"/><path d="M216 151h54v7h-54z" fill="#17203a"/><path d="M238 151h11v7h-11z" fill="#ffc928"/><path d="M236 112h15l-7.500 14z" fill="#fff"/><path d="M241 116h5l2 16-4.500 5-4.500-5z" fill="#17203a"/><path d="M225 126l2 4 4 .5-3 3 1 4-4-2-4 2 1-4-3-3 4-.500z" fill="#ffc928"/><g class="arm"><path d="M266 122q18-8 13-34" fill="none" stroke="#2c57a8" stroke-width="13" stroke-linecap="round"/><circle cx="278" cy="82" r="9" fill="#fff"/></g><path d="M219 122q-12 14-9 30" fill="none" stroke="#2c57a8" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="154" r="7.500" fill="#fff"/><circle cx="243" cy="82" r="32" fill="#ffd9b3"/><path d="M211 78q2-26 32-26t32 26l-4 6q-28-11-56 0z" fill="#33241a"/><path d="M206 62q2-26 37-26t37 26l-7 10q-30-9-60 0z" fill="#23407e"/><path d="M212 66q31-9 62 0l3 9q-34-11-68 0z" fill="#111a30"/><path d="M243 42l4 8 8 1-6 6 1.500 8-7.500-4-7.500 4 1.500-8-6-6 8-1z" fill="#ffc928"/><g fill="#26201c"><ellipse cx="231" cy="86" rx="4.200" ry="6"/><ellipse cx="255" cy="86" rx="4.200" ry="6"/></g><g fill="#fff"><circle cx="232.500" cy="83.500" r="1.600"/><circle cx="256.500" cy="83.500" r="1.600"/></g><g fill="#ff9d8a" opacity=".75"><ellipse cx="222" cy="95" rx="6" ry="4"/><ellipse cx="264" cy="95" rx="6" ry="4"/></g><path d="M234 96q9 11 18 0z" fill="#b8333a"/></g></svg>`,
+  fire: `<svg class="scene" viewBox="0 0 320 196" aria-hidden="true"><defs><linearGradient id="fs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a56"/><stop offset="1" stop-color="#ffe9b8"/></linearGradient><linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffd22e"/><stop offset="1" stop-color="#ff4a1c"/></linearGradient></defs>
+<rect width="320" height="196" fill="url(#fs)"/><path d="M96 90h40v60H96zM140 72h34v78h-34z" fill="#f3b07c"/>
+<g><path d="M250 34h70v116h-70z" fill="#d9c9b6"/><path d="M244 28h76v11h-76z" fill="#a3563d"/><g fill="#4a5a70"><path d="M260 50h19v21h-19zM290 50h19v21h-19zM260 88h19v21h-19zM290 88h19v21h-19z"/></g><g class="flk"><path d="M250 92q-9-19 6-32 0 9 6 11 1-19 13-26-2 13 7 20 9 10 3 27z" fill="url(#fl)"/><path d="M260 92q-4-11 5-19 3 6 7 7 5 6 2 12z" fill="#fff0a0"/></g><g class="flk" style="animation-delay:-.4s"><path d="M286 72q-6-14 5-24 0 7 5 8 1-13 10-19-1 9 5 15 6 8 2 20z" fill="url(#fl)"/></g></g>
+<path d="M0 142h320v54H0z" fill="#59606d"/><path d="M0 142h320v7H0z" fill="#d9d4c8"/><path d="M8 178h34M66 178h34M124 178h34M182 178h34M240 178h34M298 178h22" stroke="#fff" stroke-width="5"/>
+<g class="bob"><ellipse cx="86" cy="176" rx="86" ry="7" fill="#000" opacity=".25"/><g transform="rotate(-9 20 84)"><path d="M2 78h132M2 92h132" stroke="#eef2f6" stroke-width="5"/><path d="M12 78v14M30 78v14M48 78v14M66 78v14M84 78v14M102 78v14M120 78v14" stroke="#eef2f6" stroke-width="4"/></g><path d="M4 100h108v62H4z" fill="#e0262c"/><path d="M112 88h34q8 0 12 7l12 27v40h-58z" fill="#f03a38"/><path d="M121 96h21q6 0 9 5l9 21h-39z" fill="#aee3ff"/><path d="M4 128h166v8H4z" fill="#fff"/><path d="M12 106h26v17H12zM44 106h26v17H44zM76 106h26v17H76z" fill="#f7f9fb"/><path d="M14 111h22M14 117h22M46 111h22M46 117h22M78 111h22M78 117h22" stroke="#aab4c0" stroke-width="2"/><path d="M4 156h168q3 0 3 8H4z" fill="#8f1a1f"/><path d="M164 138h10v10h-10z" fill="#ffe98a"/><path d="M122 88v-8q0-4 5-4h13q5 0 5 4v8z" fill="#ff2e2e" class="siren1"/><g><circle cx="34" cy="166" r="16" fill="#20242c"/><circle cx="34" cy="166" r="7" fill="#d4dae2"/><circle cx="138" cy="166" r="16" fill="#20242c"/><circle cx="138" cy="166" r="7" fill="#d4dae2"/></g></g>
+<path d="M231 133Q246 88 272 76" fill="none" stroke="#4db4ff" stroke-width="13" stroke-linecap="round"/><path class="wat" d="M231 133Q246 88 272 76" fill="none" stroke="#d6f1ff" stroke-width="6" stroke-linecap="round"/><g fill="#bfe8ff"><circle cx="262" cy="96" r="4"/><circle cx="284" cy="70" r="5"/><circle cx="276" cy="90" r="3.500"/><circle cx="254" cy="74" r="4"/></g>
+<g><ellipse cx="202" cy="189" rx="34" ry="5" fill="#000" opacity=".25"/><path d="M186 160h14v26h-14zM205 160h14v26h-14z" fill="#26304a"/><path d="M181 181h19v8h-19zM205 181h19v8h-19z" fill="#15181f"/><path d="M175 130q0-14 14-14h26q14 0 14 14v34h-54z" fill="#f08a1d"/><path d="M175 147h54v7h-54z" fill="#fff47a"/><path d="M198 116h7v48h-7z" fill="#fff47a"/><path d="M179 128q-10 12 6 18l30-3" fill="none" stroke="#f08a1d" stroke-width="12" stroke-linecap="round"/><path d="M212 144l20-12" stroke="#39414f" stroke-width="9" stroke-linecap="round"/><circle cx="214" cy="143" r="7.500" fill="#fff"/><circle cx="202" cy="88" r="31" fill="#ffd9b3"/><path d="M167 80q0-39 35-39t35 39l5 7q-40-12-80 0z" fill="#e0262c"/><path d="M196 41h12v36h-12z" fill="#ffc928"/><path d="M162 80q40-14 80 0v8q-40-12-80 0z" fill="#a8161c"/><path d="M202 54l10 4v9q-2 7-10 10-8-3-10-10v-9z" fill="#fff"/><g fill="#26201c"><ellipse cx="193" cy="95" rx="4.200" ry="6"/><ellipse cx="216" cy="95" rx="4.200" ry="6"/></g><g fill="#fff"><circle cx="194.500" cy="92.500" r="1.600"/><circle cx="217.500" cy="92.500" r="1.600"/></g><g fill="#ff9d8a" opacity=".75"><ellipse cx="184" cy="104" rx="6" ry="4"/><ellipse cx="224" cy="104" rx="5" ry="4"/></g><path d="M196 104q8 10 17 0z" fill="#b8333a"/></g></svg>`,
+  hospital: `<svg class="scene" viewBox="0 0 320 196" aria-hidden="true"><defs><linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd0c0"/><stop offset="1" stop-color="#e2fbef"/></linearGradient></defs>
+<rect width="320" height="196" fill="url(#hs)"/><g fill="#fff"><ellipse cx="40" cy="30" rx="24" ry="9"/><ellipse cx="292" cy="26" rx="22" ry="8"/></g>
+<path d="M66 48h128v102H66z" fill="#fff"/><path d="M60 40h140v12H60z" fill="#3aa68a"/><g fill="#8ecdf0"><path d="M78 62h18v18H78zM164 62h18v18h-18zM78 90h18v18H78zM164 90h18v18h-18z"/></g><path d="M121 58h18v14h14v18h-14v14h-18V90h-14V72h14z" fill="#e5342e"/>
+<path d="M0 142h320v54H0z" fill="#59606d"/><path d="M0 142h320v7H0z" fill="#d9d4c8"/><path d="M8 178h34M66 178h34M124 178h34M182 178h34M240 178h34M298 178h22" stroke="#fff" stroke-width="5"/>
+<g class="bob"><ellipse cx="92" cy="176" rx="90" ry="7" fill="#000" opacity=".25"/><path d="M8 92q0-6 6-6h102v76H8z" fill="#fff"/><path d="M116 98h30q8 0 12 7l14 24v33h-56z" fill="#f4f7f9"/><path d="M124 104h21q6 0 9 5l9 19h-39z" fill="#aee3ff"/><path d="M8 134h166v11H8z" fill="#e5342e"/><path d="M52 96h13v11h11v13H65v11H52v-11H41v-13h11z" fill="#e5342e"/><path d="M8 156h168q2 0 2 8H8z" fill="#8a949e"/><path d="M168 142h9v9h-9z" fill="#ffe98a"/><path d="M96 86v-7q0-5 5-5h15v12z" fill="#ff2e2e" class="siren1"/><path d="M116 74h14q5 0 5 5v7h-19z" fill="#ff6a5a" class="siren2"/><g><circle cx="42" cy="166" r="15" fill="#20242c"/><circle cx="42" cy="166" r="6.500" fill="#d4dae2"/><circle cx="144" cy="166" r="15" fill="#20242c"/><circle cx="144" cy="166" r="6.500" fill="#d4dae2"/></g></g>
+<g><ellipse cx="246" cy="189" rx="36" ry="5" fill="#000" opacity=".25"/><path d="M230 164h14v22h-14zM249 164h14v22h-14z" fill="#35506e"/><path d="M225 182h19v7h-19zM249 182h19v7h-19z" fill="#fff"/><path d="M217 130q0-14 14-14h30q14 0 14 14v42h-58z" fill="#fff"/><path d="M236 116h20l-10 18z" fill="#5fc3e6"/><path d="M246 134v38" stroke="#c4d2dc" stroke-width="3"/><path d="M233 117q-4 28 13 30 17-2 13-30" fill="none" stroke="#3c4f66" stroke-width="4"/><circle cx="246" cy="149" r="6.500" fill="#cfd8e0" stroke="#3c4f66" stroke-width="3"/><path d="M220 128q-13 12-8 28" fill="none" stroke="#eef3f6" stroke-width="13" stroke-linecap="round"/><circle cx="213" cy="159" r="7.500" fill="#ffd9b3"/><g class="arm"><path d="M271 128q18-8 14-32" fill="none" stroke="#eef3f6" stroke-width="13" stroke-linecap="round"/><g transform="rotate(20 285 84)"><rect x="262" y="76" width="46" height="18" rx="9" fill="#f2b98a" stroke="#d08d5a" stroke-width="2"/><rect x="277" y="76" width="16" height="18" fill="#ffe3c8"/></g></g><circle cx="246" cy="86" r="32" fill="#ffd9b3"/><path d="M213 88q-4-38 33-38t33 38q-6-20-33-20t-33 20z" fill="#4a2f20"/><circle cx="246" cy="56" r="10" fill="#dfe7ee" stroke="#8ea2b2" stroke-width="3"/><g fill="#26201c"><ellipse cx="234" cy="90" rx="4.200" ry="6"/><ellipse cx="258" cy="90" rx="4.200" ry="6"/></g><g fill="#fff"><circle cx="235.500" cy="87.500" r="1.600"/><circle cx="259.500" cy="87.500" r="1.600"/></g><g fill="#ff9d8a" opacity=".75"><ellipse cx="225" cy="99" rx="6" ry="4"/><ellipse cx="267" cy="99" rx="6" ry="4"/></g><path d="M237 100q9 11 18 0z" fill="#b8333a"/></g></svg>`,
+};
+document.querySelector('#title h1').innerHTML = ['おしごと', 'たいけん'].map((w, k) => '<span>' + [...w].map((c, i) => `<i style="--n:${k * 4 + i};--c:${['#e8333a', '#f08a1d', '#1f9e55', '#2673d9'][i]}">${c}</i>`).join('') + '</span>').join('');
+const JOB_COL = { police: '#2466bd', fire: '#d2352c', hospital: '#1c9473' }, LAST_KEY = 'oshigoto-taiken.v1.last';
+let lastId = null; try { lastId = localStorage.getItem(LAST_KEY); } catch (e) { }
 function buildTitle() {
-  $('jobs').innerHTML = '';
-  for (const j of JOBS) {
-    const b = document.createElement('button'); b.className = 'job f'; if (!j.ready) b.disabled = true;
-    b.innerHTML = `<span class="ic">${j.icon}</span>${j.name}${j.ready ? `<small>レベル ${levelFor(loadSave(j.id).stars)}</small>` : '<small>じゅんびちゅう</small>'}`;
-    b.onclick = () => { if (j.ready) startJob(j); };
+  $('jobs').innerHTML = ''; const ready = JOBS.filter(j => j.ready), last = ready.find(j => j.id === lastId);
+  for (const j of ready) {
+    const b = document.createElement('button'), sv = loadSave(j.id); b.className = 'job f' + (j === last ? ' last' : ''); b.style.setProperty('--jc', JOB_COL[j.id]);
+    b.innerHTML = `${ART[j.id]}<span class="cap">${j.name}<span class="st"><b>★</b>${sv.stars}</span></span>${j === last ? '<span class="rib">つづき</span>' : ''}`;
+    b.onclick = () => startJob(j);
     $('jobs').appendChild(b);
   }
-  $('titleHint').innerHTML = isTouch ? 'えを タッチして はじめよう' : 'キーボード：やじるしで えらんで Enter／コントローラー：スティックで えらんで A（○）';
+  const go = last || ready[0]; $('goBtn').textContent = last ? '▶ つづきから' : '▶ はじめる'; $('goBtn').onclick = () => startJob(go);
+  $('titleHint').innerHTML = isTouch ? '' : 'キーボード：やじるしで えらんで Enter／コントローラー：スティックで えらんで A（○）';
 }
-function openTitle() { G.mode = 'title'; buildTitle(); showScreen('title'); $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); }
+function openTitle() { G.mode = 'title'; buildTitle(); showScreen('title'); $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); document.body.classList.remove('play'); }
 function startJob(def) {
   if (G.job) endJob();
-  G.jobDef = def; const sv = loadSave(def.id); G.stars = sv.stars; G.outfit = sv.outfit; G.inside = false; G.snapCam = true; G.level = levelFor(G.stars); G.siren = false; G.camMode = 1;
+  lastId = def.id; try { localStorage.setItem(LAST_KEY, lastId); } catch (e) { }
+  G.jobDef = def; const sv = loadSave(def.id); G.stars = sv.stars; G.outfit = sv.outfit; G.inside = false; G.snapCam = true; G.level = levelFor(G.stars); G.siren = false; G.camMode = 1; G.showLv = 0;
   G.job = def.create();
   G.player = createPlayer(G.job.look());
   G.job.start();
   updateStatusHUD();
-  G.mode = 'play'; showScreen(null); $('hud').classList.remove('hidden'); $('touch').classList.toggle('hidden', !isTouch); layoutGoal();
+  G.mode = 'play'; showScreen(null); $('hud').classList.remove('hidden'); $('touch').classList.toggle('hidden', !isTouch); document.body.classList.add('play');
   Input.edges.clear(); Snd.init();
 }
 function endJob() {
+  stopShow(); releaseAll(); toastT = 0; $('toast').classList.add('hidden'); lvupEnd = null;
   G.job.dispose(); removePerson(G.player); G.player = null; G.job = null; G.siren = false; G.inside = false;
   Talk.queue = []; Talk.active = false; $('talk').classList.add('hidden');
 }
-function openMenu() { G.mode = 'menu'; showScreen('menu'); delete $('m-reset').dataset.sure; $('m-reset').textContent = 'きろくを けす（レベル1に もどす）'; $('m-sound').textContent = 'おと：' + (Snd.on ? 'あり' : 'なし'); }
+function openMenu() { G.mode = 'menu'; showScreen('menu'); delete $('m-reset').dataset.sure; $('m-reset').textContent = 'きろくを けす（レベル1に もどす）'; releaseAll();
+  $('menuTools').innerHTML = G.job.tools.map(t => `<span class="tool ${G.level >= t.lv ? '' : 'lock'}">${G.level >= t.lv ? t.icon : '🔒'} ${t.name}</span>`).join(''); }
 function closeMenu() { G.mode = 'play'; showScreen(null); Input.edges.clear(); }
 $('menuBtn').addEventListener('pointerdown', e => { e.stopPropagation(); Snd.init(); if (G.mode === 'play') openMenu(); });
 $('m-resume').onclick = closeMenu;
 $('m-camera').onclick = () => { G.camMode = (G.camMode + 1) % 3; closeMenu(); showToast('してん：' + CAM_NAMES[G.camMode]); };
-$('m-sound').onclick = () => { Snd.setOn(!Snd.on); $('m-sound').textContent = 'おと：' + (Snd.on ? 'あり' : 'なし'); };
+$('m-sound').onclick = () => { Snd.setOn(!Snd.on); };
+$('sndBtn').onclick = () => { Snd.setOn(!Snd.on); if (Snd.on) Snd.talk(); }; Snd.load();
 $('m-help').onclick = () => { G.mode = 'help'; showScreen('help'); };
 $('h-close').onclick = () => openMenu();
 $('m-jobs').onclick = () => { endJob(); openTitle(); };
@@ -2446,6 +3057,20 @@ $('m-reset').onclick = () => {
 /* =========================================================
    カメラ
    ========================================================= */
+// (x0,z0) から (x1,z1) へ、かべや おおきな くるまに ぶつからずに いける わりあい（0〜1）
+function clearTo(x0, z0, x1, z1, own, trees) {
+  const ax = Math.min(x0, x1) - 0.4, bx = Math.max(x0, x1) + 0.4, az = Math.min(z0, z1) - 0.4, bz = Math.max(z0, z1) + 0.4;
+  const bs = staticBoxes.filter(b => b.x1 > ax && b.x0 < bx && b.z1 > az && b.z0 < bz), cs = [];
+  for (const c of cars) if (c !== own && c.offs && Math.hypot(c.x - x0, c.z - z0) < 18) for (const q of carCircles(c)) cs.push([q[0], q[1], 2.1]);
+  if (trees) for (const c of staticCircles) if (c.x > ax && c.x < bx && c.z > az && c.z < bz) cs.push([c.x, c.z, 0.9]);
+  if (!bs.length && !cs.length) return 1;
+  for (let i = 1; i <= 12; i++) {
+    const k = i / 12, x = x0 + (x1 - x0) * k, z = z0 + (z1 - z0) * k;
+    if (bs.some(b => x > b.x0 - 0.35 && x < b.x1 + 0.35 && z > b.z0 - 0.35 && z < b.z1 + 0.35) || cs.some(c => { const d = Math.hypot(x - c[0], z - c[1]); return d < c[2] && d < Math.hypot(x0 - c[0], z0 - c[1]); })) return (i - 1) / 12;
+  }
+  return 1;
+}
+let camK = 1, camO = 0;
 const camLook = new THREE.Vector3(), tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
 function updateCamera(dt, snap) {
   const p = G.player, c = p.inCar, t = c || p, h = t.heading, fx = Math.sin(h), fz = Math.cos(h);
@@ -2459,6 +3084,15 @@ function updateCamera(dt, snap) {
       if (p.speed > 0.1) G.camYaw = lerpAngle(G.camYaw, h, dt * 3);
       tmpV.set(t.x - Math.sin(G.camYaw) * 5.2, t.y + 2.5, t.z - Math.cos(G.camYaw) * 5.2); tmpL.set(t.x + fx * 1.5, t.y + 1.4, t.z + fz * 1.5);
     }
+    if (!c && !G.inside) { // まうしろが ふさがって いたら、よこへ まわりこむ
+      let bo = 0, bs = -1; for (const o of [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35]) { const a = G.camYaw + o, s = clearTo(t.x, t.z, t.x - Math.sin(a) * 5.2, t.z - Math.cos(a) * 5.2, null) - Math.abs(o) * 0.12 - Math.abs(o - camO) * 0.08; if (s > bs) { bs = s; bo = o; } if (!o && s > 0.98 && Math.abs(camO) < 0.05) break; }
+      camO = snap ? bo : lerp(camO, bo, Math.min(1, dt * 4)); const a = G.camYaw + camO; tmpV.x = t.x - Math.sin(a) * 5.2; tmpV.z = t.z - Math.cos(a) * 5.2;
+      if (Cheer.t > 0 && !Cheer.target || Input.toolHeld) tmpL.y += 1.1;
+    } else camO = 0;
+    const D = Math.hypot(tmpV.x - t.x, tmpV.z - t.z);
+    if (G.inside) { const cx = t.x > 50 ? FIN.x : IN.x; tmpV.x = clamp(tmpV.x, cx - IN.W / 2 + 0.4, cx + IN.W / 2 - 0.4); tmpV.z = clamp(tmpV.z, IN.z - IN.D / 2 + 0.4, IN.z + IN.D / 2 - 0.4); camK = 1; }
+    else { const k = Math.max((c ? 4.2 : 1.6) / D, clearTo(t.x, t.z, tmpV.x, tmpV.z, c)); camK = k < camK || snap ? k : lerp(camK, k, Math.min(1, dt * 3)); tmpV.x = t.x + (tmpV.x - t.x) * camK; tmpV.z = t.z + (tmpV.z - t.z) * camK; tmpV.y += (1 - camK) * (c ? 2.6 : 0.5); }
+    if (Cheer.cam) { const q = Cheer.cam; tmpV.set(q.x, q.y, q.z); tmpL.set(q.lx, q.ly, q.lz); }
     camera.fov = 60;
   } else {
     fp = true; camera.fov = 72;
@@ -2467,7 +3101,7 @@ function updateCamera(dt, snap) {
   }
   camera.updateProjectionMatrix();
   if (fp || snap) { camera.position.copy(tmpV); camLook.copy(tmpL); }
-  else { const k = 1 - Math.exp(-dt * 6); camera.position.lerp(tmpV, k); camLook.lerp(tmpL, 1 - Math.exp(-dt * 9)); }
+  else { const k = 1 - Math.exp(-dt * (camK < 0.98 ? 11 : 6)); camera.position.lerp(tmpV, k); camLook.lerp(tmpL, 1 - Math.exp(-dt * 9)); }
   camera.lookAt(camLook);
   return fp;
 }
@@ -2496,7 +3130,15 @@ function syncModels(dt, fp) {
     }
   }
 }
-let last = performance.now(), orbit = 0;
+let last = performance.now(), orbit = 0, careN = 0;
+// はじめの がめん：4つの たてものを じゅんばんに ちかくから みせる
+const TV = [ST, FS, HOSP, REST]; let tvT = 0, tvI = 0; const tv = { x: ST.cx, z: ST.cz };
+function titleCam(dt) {
+  tvT += dt; if (tvT > 8) { tvT = 0; tvI = (tvI + 1) % TV.length; }
+  const k = 1 - Math.exp(-dt * 0.9); tv.x = lerp(tv.x, TV[tvI].cx, k); tv.z = lerp(tv.z, TV[tvI].cz, k);
+  const a = Math.sin(orbit * 2.4) * 0.55; camera.fov = 60; camera.updateProjectionMatrix();
+  camera.position.set(tv.x + Math.sin(a) * 56, 62, tv.z + 4 + Math.cos(a) * 56); camera.lookAt(tv.x, 4, tv.z);
+}
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; G.time += dt;
@@ -2506,14 +3148,15 @@ function frame(now) {
 
   if (G.mode === 'title') {
     navMenus(); orbit += dt * 0.05;
-    camera.position.set(Math.sin(orbit) * 175, 95, Math.cos(orbit) * 175); camera.lookAt(0, 0, 0);
+    titleCam(dt);
     for (const w of people) if (w.kind === 'walker') updateWalker(w, dt);
     for (const c of cars) if (c.ai) updateTraffic(c, dt);
     syncModels(dt, false); sun.target.position.set(0, 0, 0); sun.position.copy(SUN_OFF); Snd.update(dt, false, 0, false, 0);
     renderer.render(scene, camera); sky.position.copy(camera.position); Input.edges.clear(); return;
   }
+  if (G.mode === 'care') { Care.update(dt); Snd.update(dt, false, 0, false, 0); if ((careN = (careN + 1) % 30) === 0) renderer.render(scene, camera); Input.edges.clear(); return; }
   if (G.mode === 'menu' || G.mode === 'help') {
-    if (Input.take('menu') || Input.take('ride')) { if (G.mode === 'help') openMenu(); else closeMenu(); }
+    if (Input.take('menu') || (Input.device !== 'touch' && Input.take('ride'))) { if (G.mode === 'help') openMenu(); else closeMenu(); }
     navMenus(); Snd.update(dt, false, 0, false, 0); renderer.render(scene, camera); Input.edges.clear(); return;
   }
   // ---- あそびちゅう ----
@@ -2529,7 +3172,7 @@ function frame(now) {
   $('tb-cuff').classList.toggle('hidden', !cuffI);
   let nearWalker = null;
   if (!p.inCar && !inter && !Talk.active) { let bd = 2.3; for (const e of people) if (e.kind === 'walker') { const d = dist(e, p); if (d < bd) { bd = d; nearWalker = e; } } }
-  const interAll = inter || (nearWalker ? { label: 'はなしかける', short: 'はなす', fn: () => { nearWalker.pause = 4; talk('まちの ひと', [J.walkerLine()]); } } : null);
+  const interAll = inter || (nearWalker ? { idle: true, label: 'はなしかける', short: 'はなす', fn: () => { nearWalker.pause = 4; talk('まちの ひと', [J.walkerLine()]); } } : null);
   const carNear = p.inCar ? null : nearestUsableCar();
   if (Input.take('action')) { if (Talk.active) nextTalk(); else if (interAll) interAll.fn(); }
   if (Input.take('ride')) { if (p.inCar) exitCar(); else if (carNear) enterCar(carNear); else showToast('くるまの ちかくで おすと のれるよ', 2); }
@@ -2540,7 +3183,7 @@ function frame(now) {
   if (p.inCar) { if (p.inCar.locked) p.inCar.speed = 0; else driveCar(p.inCar, dt); p.x = p.inCar.x; p.z = p.inCar.z; p.speed = 0; } else walkPlayer(p, dt);
   for (const e of people) { if (e.kind === 'walker') updateWalker(e, dt); else if (e.following || e.inCar) updateFollower(e, dt); }
   for (const c of cars) if (c.ai) updateTraffic(c, dt);
-  J.update(dt);
+  J.update(dt); updateCheer(dt);
 
   const fp = updateCamera(dt, G.snapCam); G.snapCam = false;
   syncModels(dt, fp);
@@ -2554,7 +3197,7 @@ function frame(now) {
   if (!a || G.inside) Route.pts = null;
   else if (Route.t <= 0 || !Route.pts) { Route.t = 0.3; Route.pts = findRoute(t, a, t.heading); }
   const nx = (a && Route.pts) ? routeNext(t, Route.pts) : a;
-  if (a && dist(a, t) > (G.inside ? 2.5 : 7)) {
+  if (a && dist(a, t) > (p.inCar ? 7 : 2.4)) {
     const col = new THREE.Color(a.color);
     arrow.visible = true; arrow.userData.mat.color.copy(col); arrow.userData.mat.emissive.copy(col);
     const ah = Math.atan2(nx.x - t.x, nx.z - t.z);
@@ -2588,7 +3231,7 @@ $('loading').remove();
 openTitle();
 requestAnimationFrame(frame);
 // たしかめよう（デバッグ用）
-window.__game = { G, Input, people, cars, JOBS, startJob, PAD_MAP };
+window.__game = { Care, Cheer, Later, Fx, Snd, camera, arrowG: arrow, scene, G, Input, people, cars, JOBS, startJob, PAD_MAP };
 </script>
 </body>
 </html>
