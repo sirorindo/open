@@ -134,7 +134,7 @@ async function searchVideos(){
 
 let ytPlayer=null,playerReady=false,selectedVideo=false;
 function loadVideo(id,title){
- selectedVideo=true;resetGame();
+ selectedVideo=true;playerReady=false;resetGame();
  if(ytPlayer&&typeof ytPlayer.destroy==='function'){try{ytPlayer.destroy()}catch(e){}}
  $('playerHost').innerHTML='<div id="player"></div>';
  $('videoStatus').textContent=title;
@@ -147,12 +147,12 @@ function loadYTApi(){
 function createPlayer(id){
  ytPlayer=new YT.Player('player',{videoId:id,playerVars:{playsinline:1,rel:0,enablejsapi:1,origin:location.origin},events:{
   onReady:()=>{playerReady=true;$('overlayIntro').innerHTML='<div><b>動画の準備OK</b>動画を再生し、曲の拍に合わせてBPMを設定してSTART</div>'},
-  onStateChange:e=>{if(e.data===YT.PlayerState.PLAYING){$('videoStatus').textContent='PLAYING'}else if(e.data===YT.PlayerState.PAUSED){$('videoStatus').textContent='PAUSED'}else if(e.data===YT.PlayerState.ENDED){$('videoStatus').textContent='ENDED'}}
+  onStateChange:e=>{if(e.data===YT.PlayerState.PLAYING){$('videoStatus').textContent='PLAYING'}else if(e.data===YT.PlayerState.PAUSED){$('videoStatus').textContent='PAUSED'}else if(e.data===YT.PlayerState.ENDED){$('videoStatus').textContent='ENDED';endGame()}}
  }});
 }
 window.onYouTubeIframeAPIReady=()=>{if(window.pendingVideoId){const id=window.pendingVideoId;window.pendingVideoId=null;createPlayer(id)}};
 
-let running=false,paused=false,raf=0,targets=new Set(),score=0,combo=0,hits=0,attempts=0,lastBeat=-1,gameAnchor=0,spawned=new Set(),tapTimes=[];
+let running=false,paused=false,raf=0,targets=new Set(),score=0,combo=0,hits=0,attempts=0,lastBeat=-1,gameAnchor=0,spawned=new Set(),tapTimes=[],lastNow=0,lastStep=0,minHit=0;
 const approachMs={slow:1700,normal:1300,fast:950};
 function bpm(){return Math.max(50,Math.min(220,Number($('bpmInput').value)||120))}
 function setBpm(v){v=Math.round(Math.max(50,Math.min(220,v)));$('bpmInput').value=v;$('bpmValue').textContent=v}
@@ -169,6 +169,7 @@ function updateStats(){$('score').textContent=score.toLocaleString();$('combo').
 function feedback(t,c){$('feedback').textContent=t;$('feedback').style.color=c}
 function videoTime(){return playerReady&&ytPlayer&&ytPlayer.getCurrentTime?ytPlayer.getCurrentTime():null}
 function removeTarget(t){targets.delete(t);t.el.remove()}
+function clearNotes(){for(const t of [...targets])removeTarget(t);spawned.clear();minHit=0}
 function spawnAt(hitTime,now){
  const stage=$('stage'),w=stage.clientWidth,h=stage.clientHeight;
  const marginX=Math.min(75,w*.15),marginY=Math.min(65,h*.18);
@@ -178,7 +179,7 @@ function spawnAt(hitTime,now){
  const duration=approachMs[$('speed').value]/1000;
  const t={el,hitTime,spawnTime:hitTime-duration,duration};targets.add(t);
  el.addEventListener('pointerdown',e=>{
-  e.preventDefault();e.stopPropagation();if(!targets.has(t))return;
+  e.preventDefault();e.stopPropagation();if(!running||!targets.has(t))return;
   const current=videoTime();if(current===null)return;
   const delta=Math.abs(current-t.hitTime),tol=$('difficulty').value==='easy'?.22:$('difficulty').value==='hard'?.105:.16;
   attempts++;
@@ -192,17 +193,27 @@ function animate(){
  const now=videoTime();
  if(now===null){raf=requestAnimationFrame(animate);return}
  const interval=60/bpm(),offset=(Number($('offset').value)||0)/1000;
- const elapsed=Math.max(0,now-gameAnchor-offset);
- const currentBeat=Math.floor(elapsed/interval);
  const lead=approachMs[$('speed').value]/1000;
  const difficulty=$('difficulty').value;
  const stride=difficulty==='easy'?2:difficulty==='hard'?0.5:1;
+ const step=stride*interval;
+ // 動画が巻き戻されたら、出したノーツを消して今の位置から出し直す
+ if(now<lastNow-0.3){clearNotes();if(now<gameAnchor)gameAnchor=now}
+ lastNow=now;
+ // BPM・難易度が変わったら、今の拍の位置を保ったまま間隔だけ変える
+ if(lastStep&&step!==lastStep){
+  gameAnchor=now-offset-(now-gameAnchor-offset)/lastStep*step;
+  spawned.clear();minHit=Math.max(0,...[...targets].map(t=>t.hitTime))+step/2; // 画面に残っているノーツの後から続ける
+ }
+ lastStep=step;
+ const elapsed=Math.max(0,now-gameAnchor-offset);
+ const currentBeat=Math.floor(elapsed/interval);
  const beatIndex=Math.floor(currentBeat/stride);
  const nextIndex=Math.max(0,Math.floor((elapsed+lead)/interval/stride));
  for(let n=Math.max(0,beatIndex-1);n<=nextIndex;n++){
   const key=String(n);if(spawned.has(key))continue;
   const hitTime=gameAnchor+offset+n*stride*interval+lead;
-  if(hitTime>=now-0.05){spawned.add(key);spawnAt(hitTime,now)}
+  if(hitTime>=now-0.05&&hitTime>=minHit){spawned.add(key);spawnAt(hitTime,now)}
  }
  for(const t of [...targets]){
   const p=(now-t.spawnTime)/t.duration;
@@ -213,14 +224,16 @@ function animate(){
 }
 function startGame(){
  if(!playerReady||!ytPlayer){feedback('動画を先に選択してね','#fbbf24');return}
- if(running){if(paused)resumeGame();return}
+ if(running)return;
+ if(paused){resumeGame();return}
  const state=ytPlayer.getPlayerState();
  if(state!==YT.PlayerState.PLAYING){feedback('YouTube動画を再生してからSTART','#fbbf24');return}
- gameAnchor=videoTime();spawned.clear();running=true;paused=false;$('overlayIntro').style.display='none';$('gameStatus').textContent='PLAYING';
+ gameAnchor=lastNow=videoTime();lastStep=0;score=combo=hits=attempts=0;updateStats();clearNotes();running=true;paused=false;$('overlayIntro').style.display='none';$('gameStatus').textContent='PLAYING';
  $('startBtn').textContent='▶ RESUME';feedback('SYNC START!','#67e8f9');raf=requestAnimationFrame(animate);
 }
-function pauseGame(){if(!running)return;running=false;paused=true;cancelAnimationFrame(raf);$('gameStatus').textContent='PAUSED';feedback('PAUSED','#fbbf24')}
-function resumeGame(){if(!playerReady||ytPlayer.getPlayerState()!==YT.PlayerState.PLAYING){feedback('動画を再生してください','#fbbf24');return}running=true;paused=false;$('gameStatus').textContent='PLAYING';raf=requestAnimationFrame(animate);feedback('GO!','#67e8f9')}
+function pauseGame(){if(!running)return;running=false;paused=true;cancelAnimationFrame(raf);ytPlayer.pauseVideo();$('gameStatus').textContent='PAUSED';feedback('PAUSED','#fbbf24')}
+function endGame(){if(!running&&!paused)return;running=false;paused=false;cancelAnimationFrame(raf);clearNotes();$('gameStatus').textContent='ENDED';$('startBtn').textContent='▶ START'}
+function resumeGame(){const now=videoTime();if(Math.abs(now-lastNow)>0.3)clearNotes();lastNow=now;ytPlayer.playVideo();running=true;paused=false;$('gameStatus').textContent='PLAYING';raf=requestAnimationFrame(animate);feedback('GO!','#67e8f9')}
 function resetGame(){running=false;paused=false;cancelAnimationFrame(raf);for(const t of [...targets])removeTarget(t);spawned.clear();score=combo=hits=attempts=0;updateStats();$('gameStatus').textContent='READY';$('startBtn').textContent='▶ START';$('overlayIntro').style.display='grid';}
 $('startBtn').onclick=startGame;$('pauseBtn').onclick=pauseGame;$('resetBtn').onclick=resetGame;
 </script>
