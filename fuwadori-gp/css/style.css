@@ -71,3 +71,5 @@ body[data-state=race] #hud{opacity:1}
 #title .seg button{padding:0 10px}@media (max-height:560px),(max-width:520px){#title .seg button{padding:0 7px}}
 @media (min-width:900px){#opt .panel{width:min(94vw,980px);display:grid;grid-template-columns:1fr 1fr;column-gap:30px}#opt h2,#opt .main{grid-column:1/-1}}
 #opt .main{position:sticky;bottom:0;z-index:1}
+
+.homeBack{position:absolute;left:max(16px,var(--sa));bottom:max(14px,var(--sb));z-index:3;display:inline-flex;align-items:center;min-height:48px;padding:4px 20px 6px;border-radius:99px;background:#fff;color:#21593a;font-size:18px;font-weight:800;text-decoration:none;box-shadow:0 5px 0 #43b05c;touch-action:manipulation}.homeBack:active{transform:translateY(4px);box-shadow:0 1px 0 #43b05c}

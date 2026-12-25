@@ -507,7 +507,8 @@ const ja = n => (JA[n] || n.split(',')[0]);
 // 銃・下着・酒・たばこ・刃物の武器にあたる判定名は、画面に出すときだけ「なにか」にする（判定と保存は そのまま）
 const HIDE_NAMES = new Set(['ライフル銃', 'ライフル', 'リボルバー（銃）', 'ホルスター', '防弾チョッキ', '大砲', '砲弾', 'ミサイル', '刀のさや', 'ブラジャー', 'ビキニ', 'ビール瓶', 'ビールグラス', 'ワインボトル', '赤ワイン', 'ウイスキーのかめ', 'たばこ屋',
   'assault rifle', 'rifle', 'revolver', 'holster', 'bulletproof vest', 'cannon', 'projectile', 'missile', 'scabbard', 'brassiere', 'bikini', 'beer bottle', 'beer glass', 'wine bottle', 'red wine', 'whiskey jug', 'tobacco shop']);
-const showName = t => HIDE_NAMES.has(t) ? 'なにか' : t;
+const HIDE_RE = /包丁|なた|おの|斧|ギロチン|ナイフ|短剣|薬|注射|シェーカー|戦車|軍服|ガスマスク|ライター|水着|海水パンツ|パンツ|ショーツ|ミニスカート|ビール|ワイン|酒|たばこ|タバコ|葉巻|銃|ピストル|cleaver|hatchet|axe|guillotine|knife|dagger|pill bottle|syringe|shaker|tank|military|gas mask|lighter|swim|maillot|bikini|brassiere|panty|miniskirt|beer|wine|whiskey|vodka|cigar|tobacco|gun|pistol|rifle|revolver|holster|cannon|missile/i;
+const showName = t => (HIDE_NAMES.has(t) || HIDE_RE.test(t)) ? 'なにか' : t;
 async function loadModel() {
   if (model) return model;
   const h = tf.io.browserHTTPRequest('../scan-motion/model/model.json', { onProgress: f => $('scan-msg').textContent = `じゅんびちゅう… ${Math.round(f * 100)}%` });

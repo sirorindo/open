@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#2f7df6">
 <title>ふわドリ・グランプリ</title>
-<meta name="claude:search" content="ブラウザで遊ぶ、アニメ調の3Dレースゲームの試作。空の港のコースを3周し、ドリフト・チャージ・滑空で CPU 7台と競う。うしろからの視点と、のりもの目線を切り替えられる。キーボード、iPad のタッチ、傾き操作に対応。"><link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css"></head>
+<meta name="claude:search" content="ブラウザで遊ぶ、アニメ調の3Dレースゲーム。空の港のコースを3周し、ドリフト・チャージ・滑空で CPU 7台と競う。うしろからの視点と、のりもの目線を切り替えられる。キーボード、iPad のタッチ、傾き操作に対応。"><link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css"></head>
 <body data-state="load">
 <canvas id="gl"></canvas><canvas id="lines"></canvas><div id="flash"></div>
 <div id="aura"></div>
@@ -19,6 +19,7 @@
   <div id="hint"></div><div id="pop"></div><div id="big"></div>
 </div>
 <div id="title" class="screen">
+  <a class="homeBack" href="../">← あそびば</a>
   <h1><span>ふわドリ</span><em>グランプリ</em></h1>
   <div class="panel">
     <div class="who"><button class="arrow" id="prev" aria-label="まえのキャラ">◀</button><b id="who"></b><button class="arrow" id="next" aria-label="つぎのキャラ">▶</button></div>
@@ -57,7 +58,7 @@
   <table><tr><th></th><th>キーボード</th><th>iPad</th></tr><tr><td>まがる</td><td>← →（A D）</td><td>ひだりの まるいパッド</td></tr><tr><td>チャージ</td><td>スペース（Shift）</td><td>みぎの おおきいボタン</td></tr><tr><td>アイテム</td><td>E（Z）</td><td>チャージの よこの ボタン</td></tr><tr><td>ブレーキ</td><td>↓（S）</td><td>—</td></tr><tr><td>みえかた</td><td>V</td><td>みぎうえの めの ボタン</td></tr><tr><td>とめる</td><td>Esc（P）</td><td>みぎうえの Ⅱ</td></tr></table>
   <button class="main" id="howOk">わかった！</button></div></div>
 <div id="paused" class="screen dim" hidden><div class="panel"><h2>おやすみちゅう</h2><p id="pNote" hidden>よこむきに もどしてね</p><button class="main" id="resume">つづける</button><div class="sub"><button id="restart">さいしょから</button><button id="pOpt">せってい</button><button id="quit">タイトルへ</button></div><div class="row"><span>おたすけ<small>ハンドルを てつだうよ</small></span><div class="seg" id="o-assist2"></div></div></div></div>
-<div id="result" class="screen" hidden><div class="panel"><h2 id="resT"></h2><div id="award"></div><table id="resL"></table><p id="resB"></p>
+<div id="result" class="screen" hidden><a class="homeBack" href="../">← あそびば</a><div class="panel"><h2 id="resT"></h2><div id="award"></div><table id="resL"></table><p id="resB"></p>
   <button class="main" id="again">もういちど</button><div class="sub"><button id="toTitle">タイトルへ</button></div></div></div>
 <div id="err" hidden></div>
 <script type="module" src="js/main.js"></script></body></html>

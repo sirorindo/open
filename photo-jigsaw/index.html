@@ -1127,7 +1127,7 @@ const PJ = (() => {
       const seen = new Set(); let ok = true;
       for (const sg of state.z) {
         if (!sg || !Array.isArray(sg.c)) { ok = false; break; }
-        for (const i of sg.c) { if (!(i >= 0 && i < flat.length) || seen.has(i)) { ok = false; break; } seen.add(i); }
+        for (const i of sg.c) { if (!(Number.isInteger(i) && i >= 0 && i < flat.length) || seen.has(i)) { ok = false; break; } seen.add(i); }
         if (!ok) break;
       }
       if (ok && seen.size === flat.length) {
@@ -1904,7 +1904,7 @@ const PJ = (() => {
     const seen = new Set();
     for (const g of j.z) {
       if (!g || !Array.isArray(g.c)) throw new Error('bad');
-      for (const i of g.c) { if (!(i >= 0 && i < cols * rows) || seen.has(i)) throw new Error('bad'); seen.add(i); }
+      for (const i of g.c) { if (!(Number.isInteger(i) && i >= 0 && i < cols * rows) || seen.has(i)) throw new Error('bad'); seen.add(i); }
     }
     if (seen.size !== cols * rows) throw new Error('bad');
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -1919,7 +1919,7 @@ const PJ = (() => {
     let placed = 0;
     for (const g of j.z) if (g.p) placed += g.c.length;
     const rec = {
-      id, name: String(j.name || 'パズル').slice(0, 30), cols, rows, seed: j.seed >>> 0, imgId, thumb: j.thumb || '',
+      id, name: String(j.name || 'パズル').slice(0, 30), cols, rows, seed: j.seed >>> 0, imgId, thumb: /^data:image\/(jpeg|png|webp);base64,/.test(j.thumb || '') ? j.thumb : '',
       created: j.created || Date.now(), elapsed: +j.elapsed || 0, done: !!j.done, placed, updated: Date.now(), z: j.z, margin: j.margin || null, noSave: !storageOK
     };
     if (storageOK) {

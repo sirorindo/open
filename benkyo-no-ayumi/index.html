@@ -1432,7 +1432,7 @@ body.athome .wrap { max-width: 920px; }
     var c = document.body.classList;
     c.toggle('playing', mode === 'play'); c.toggle('athome', mode === 'home'); c.toggle('ended', mode === 'result');
     tm.innerHTML = '';
-    tl.innerHTML = mode === 'home' || mode === 'result' ? '<a class="tbtn" href="../">← あそびば</a>'
+    tl.innerHTML = mode === 'home' || mode === 'result' ? '<a class="tbtn" href="../trash/">← しさくばこ</a>'
       : mode === 'play' ? '<button class="tbtn" type="button" data-quit="1">← やめる</button>'
       : '<button class="tbtn" type="button" data-go="' + back + '">← もどる</button>';
   }

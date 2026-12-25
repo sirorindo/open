@@ -1,5 +1,7 @@
 // 4つのページ（ひとり・ふたり・まほう・たちいち）で共通の部品：音の出口と消音、やめる、題名の絵、手ごたえの絵、けっか。
 // カメラ・姿勢・点の計算には関係しない。
+// 古い iPad の Safari（16より前）には roundRect がないので、ふつうの四角でまねする
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const el = (tag, id, html="") => { const e = document.createElement(tag); if(id) e.id = id; e.innerHTML = html; return e; };
 export const ui = { paused:false, playing:false };

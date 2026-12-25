@@ -88,7 +88,7 @@ ${[[300, 660, '#fff'], [520, 640, '#ff9ec4'], [640, 780, '#fff'], [1090, 660, '#
 
   /* ---------- はじめの がめん ---------- */
   const home = id('s-home'); home.prepend(el(FIELD()));
-  home.appendChild(el('<a class="mcx-asobi" href="../">← あそびば</a>'));
+  home.appendChild(el('<a class="mcx-asobi" href="../trash/">← しさくばこ</a>'));
   const title = el(`<div id="mcx-title">${logo()}<button id="mcx-stage" type="button" aria-label="さがす"><div class="ray"></div><svg class="tab" viewBox="0 0 580 400" preserveAspectRatio="none"><rect x="4" y="4" width="572" height="392" rx="40" fill="#13203a"/><rect x="10" y="10" width="560" height="380" rx="34" fill="none" stroke="#5b6ea8" stroke-width="4"/><rect x="34" y="28" width="512" height="344" rx="22" fill="#cfeeff"/><path d="M34 280h512v70q0 22-22 22H56q-22 0-22-22z" fill="#e2b27a"/><path d="M34 280h512v10H34z" fill="#c08a50"/><path d="M150 112V80q0-16 16-16h32M382 64h32q16 0 16 16v32M430 288v32q0 16-16 16h-32M198 336h-32q-16 0-16-16v-32" fill="none" stroke="#ff7a00" stroke-width="10" stroke-linecap="round"/></svg><div class="obj"></div><div class="eg">${EGG()}</div><div class="fl2"></div><img class="mon" alt=""><span class="nm2"></span></button><p id="mcx-lead"><span>ものを うつすと、</span><span>モンスターが うまれる！</span></p></div>`);
   home.appendChild(title);
   home.querySelector('.dock').appendChild(el('<p id="mcx-safe"><span>カメラの えいぞうは、</span><span>この きかいの なかだけで つかうよ</span></p>'));
@@ -120,7 +120,7 @@ ${[[300, 660, '#fff'], [520, 640, '#ff9ec4'], [640, 780, '#fff'], [1090, 660, '#
   /* ---------- とっくん・バトルの 絵 ---------- */
   id('s-train').prepend(el(FIELD().replace(/mx([sg])\b/g, 'mxt$1')));
   id('s-battle').prepend(el(ARENA()));
-  id('bt-quit').before(el('<a class="mcx-asobi" href="../">← あそびば</a>'));
+  id('bt-quit').before(el('<a class="mcx-asobi" href="../trash/">← しさくばこ</a>'));
   const tbar = el('<div id="mcx-tbar"><i></i></div>'); id('tapzone').before(tbar);
   document.addEventListener('pointerdown', e => guard(() => { // 指の ところに +1 と ほし
     if (cur !== 'train' || !e.target.closest('#tapzone')) return;
