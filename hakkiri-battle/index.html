@@ -125,7 +125,8 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
     add(3, "うたうたいが きて うたうたえと いうが うたうたいくらい うたうたえれば うたうたうが うたうたいくらい うたうたえぬから うたうたわぬ", "歌唄いが来て歌唄えというが歌唄いくらい歌唄えれば歌唄うが歌唄いくらい歌唄えぬから歌唄わぬ");
     return a;
   }
-  var REP = (home && Array.isArray(home.rep) && home.rep.length) ? home.rep.filter(function (x) { return x && x.reading; }) : mini();
+  var REP = (home && Array.isArray(home.rep)) ? home.rep.filter(function (x) { return x && String(x.reading || "").trim(); }) : [];
+  if (!REP.length) REP = mini();
   var STRICT = (home && home.strict) || "normal";
   function lv(levels) { return REP.filter(function (x) { return levels.indexOf(+x.level) >= 0; }); }
   /* むずかしさごとの言葉の溜まり。足りなければ全体で補う */
@@ -133,7 +134,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
     var P;
     if (diff === "easy") { var e = lv([1, 2]); P = { z: e.filter(function (x) { return len(x) <= 5; }), s: e.filter(function (x) { return len(x) >= 6; }), b: lv([2, 3]).filter(function (x) { return len(x) >= 6 && len(x) <= 16; }) }; }
     else { var h = lv([3]); P = { z: h.filter(function (x) { return len(x) < 20; }), s: h.filter(function (x) { return len(x) >= 20; }), b: h.filter(function (x) { return len(x) >= 20; }) }; }
-    ["z", "s", "b"].forEach(function (k) { if (!P[k].length) P[k] = (diff === "easy" ? lv([1, 2, 3]) : (lv([3]).length ? lv([3]) : REP)).slice(); });
+    ["z", "s", "b"].forEach(function (k) { if (!P[k].length) P[k] = (diff === "easy" ? (lv([1, 2, 3]).length ? lv([1, 2, 3]) : REP) : (lv([3]).length ? lv([3]) : REP)).slice(); });
     return P;
   }
 
@@ -152,18 +153,18 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
 
   /* ===== 声 ===== */
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var recg = null, want = false, startedAt = 0, quick = 0, listening = false, graceUntil = 0, used = {}, speaking = false, spkId = 0, ignoreUntil = 0;
+  var recg = null, want = false, startedAt = 0, quick = 0, listening = false, graceUntil = 0, denied = false, used = {}, speaking = false, spkId = 0, ignoreUntil = 0;
   function micNote(t) { $("micNote").textContent = t; }
   function refreshMic() {
     var playing = !$("scPlay").hidden;
     var grace = want && !listening && Date.now() < graceUntil;
     $("micBtn").hidden = !(SR && playing && !listening) || grace;
-    if (playing) micNote(!SR ? "声の入力は使えません。敵をタップして攻撃してね。" : (listening ? "声を聞いています。敵の言葉をはっきり言ってね。" : (grace ? "マイクを準備しています…" : "声の聞き取りが止まっています。下の「🎤 声をもう一度ひらく」を押してね。")));
+    if (playing) micNote(!SR ? "声の入力は使えません。敵をタップして攻撃してね。" : (listening ? "声を聞いています。敵の言葉をはっきり言ってね。" : denied ? "マイクが許可されていません。敵をタップして遊べます。" : (grace ? "マイクを準備しています…" : "声の聞き取りが止まっています。下の「🎤 声をもう一度ひらく」を押してね。")));
   }
   function makeRec() {
     var r = new SR(); r.lang = "ja-JP"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
-    r.onstart = function () { startedAt = Date.now(); listening = true; used = {}; refreshMic(); };
-    r.onerror = function (e) { if (e.error === "not-allowed" || e.error === "service-not-allowed") { want = false; micNote("マイクが許可されていません。敵をタップして遊べます。"); } };
+    r.onstart = function () { startedAt = Date.now(); listening = true; denied = false; used = {}; refreshMic(); };
+    r.onerror = function (e) { if (e.error === "not-allowed" || e.error === "service-not-allowed") { want = false; denied = true; micNote("マイクが許可されていません。敵をタップして遊べます。"); } };
     r.onresult = function (e) {
       for (var i = e.resultIndex; i < e.results.length; i++) {
         var res = e.results[i], alts = []; for (var k = 0; k < res.length; k++) alts.push(res[k].transcript);
@@ -205,7 +206,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
     var c = G.cfg, strongOn = G.en.some(function (e) { return e.kind === "s"; });
     var kind = "z"; if (!strongOn && G.spawned >= 2 && Math.random() < .25) kind = "s";
     var aggr = kind === "z" && G.spawned >= 2 && Math.random() < .2;
-    var occ = {}; G.en.forEach(function (e) { if (e.y < .25) occ[e.lane] = 1; });
+    var occ = {}; G.en.forEach(function (e) { occ[e.lane] = 1; });   /* 敵は最大4体・列は5つ。長い言葉どうしが重ならないよう、空いた列に出す */
     var lanes = [0, 1, 2, 3, 4].filter(function (l) { return !occ[l]; }); if (!lanes.length) return;
     var lane = lanes[Math.floor(Math.random() * lanes.length)], it = pick(G.pool[kind]);
     var node = el("div", "en" + (kind === "s" ? " strong" : "") + (aggr ? " aggr" : ""));
@@ -307,7 +308,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
   }
   function end(win) {
     if (G.over) return; G.over = true; if (win) rec.wins++; else rec.losses++; saveRec(); drawRec();
-    $("ovT").textContent = win ? "かった！" : "やられた…"; $("ovP").textContent = win ? "ボスをたおした！ たおしたざこ：" + G.kills + " 体" : "ボスまで あと " + Math.max(0, G.cfg.bossAt - G.kills) + " 体だった。もう一度やってみよう";
+    $("ovT").textContent = win ? "かった！" : "やられた…"; $("ovP").textContent = win ? "ボスをたおした！ たおしたざこ：" + G.kills + " 体" : (G.boss ? "ボスまで いけたよ！ " : "ボスまで あと " + Math.max(0, G.cfg.bossAt - G.kills) + " 体だった。") + "もう一度やってみよう";
     $("overlay").hidden = false;
   }
 
