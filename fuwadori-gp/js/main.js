@@ -20,7 +20,7 @@ import { AUTO, adjust, gaveUp } from './auto.js';
 const $ = id => document.getElementById(id), KEY = 'fuwadori-gp-v1';
 const fail = m => { $('err').hidden = false; $('err').textContent = 'うまく うごきませんでした。ページを ひらきなおしてね。（' + m + '）'; };
 let alive = false; // 動き出したあとの、遊びに関わらない失敗では知らせを出さない
-addEventListener('error', e => fail(e.message)); addEventListener('unhandledrejection', e => alive ? console.warn(e.reason) : fail(e.reason?.message || e.reason));
+addEventListener('error', e => alive ? console.warn(e.message) : fail(e.message)); addEventListener('unhandledrejection', e => alive ? console.warn(e.reason) : fail(e.reason?.message || e.reason));
 
 // ---- 設定と記録（この端末の中だけに保存） ----
 const save = { racer: 0, level: 'auto', count: 8, assist: false, course: 'sky-harbor', mirror: false, items: true, preset: 'standard', quality: 'auto', fx: true, view: 'back', tilt: false, gain: 'normal', flip: false, sound: true, music: true, best: {}, cup: {}, auto: {}, lap: 0, seen: false, time: 'auto', gim: true };
