@@ -176,6 +176,8 @@ ruby rt{font-size:.45em;font-weight:normal}
 .evoart img{width:min(60vw,320px);aspect-ratio:1;object-fit:contain}
 .evoart img.sil{filter:brightness(0) drop-shadow(0 0 24px #ffd24a);animation:orb 1.4s ease-in-out infinite}
 .evoart img.shaking{filter:brightness(0) drop-shadow(0 0 40px #fff);animation:eg2 .1s linear infinite}
+.credit{position:absolute;top:58px;left:0;right:0;text-align:center;margin:0;font-size:clamp(11px,1.9vmin,14px);color:#13203acc;text-shadow:0 1px 2px #fff8;pointer-events:none;z-index:2}
+.orb.gold{background:radial-gradient(circle at 35% 30%,#fffc,#ffd24a99 40%,#ff9a1f55 70%,#0000 72%);box-shadow:0 0 70px 24px #ffd24acc;animation:kirapulse 1s ease-in-out infinite}@keyframes kirapulse{50%{transform:scale(1.08)}}
 .orb.red{background:radial-gradient(circle at 35% 30%,#fff9,#ff6b4a66 40%,#a01a1a33 70%,#0000 72%);box-shadow:0 0 60px 20px #ff6b4a66}
 .gl{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:15px}.gl .bar{flex:1;margin:0;max-width:none}
 .dsil{width:56px;height:56px;object-fit:contain;filter:brightness(0) opacity(.6)}
@@ -191,6 +193,7 @@ ruby rt{font-size:.45em;font-weight:normal}
 <section id="s-home" class="screen on">
   <div class="cloud c1"></div><div class="cloud c2"></div>
   <div class="stat"><span class="pill" id="h-rank"></span><span class="pill" id="h-today"></span><span class="pill" id="h-zukan"></span><span class="pill" id="h-food" style="display:none"></span></div>
+  <p class="credit">えは AI（Google Gemini）で つくりました</p>
   <p class="sub" id="h-cap" style="display:none"></p><div class="herorow" id="h-hero"></div>
   <div class="field" id="h-field"></div>
   <div class="dock">
@@ -358,6 +361,7 @@ ruby rt{font-size:.45em;font-weight:normal}
   この モンスターを だす：
   <select id="tp-mon"></select>
   <div class="row"><button class="small" id="tp-mon-go">だす</button><button class="small" id="tp-add">なかまに すぐ いれる</button></div>
+  <label><input type="checkbox" id="tp-kira"> きょうの きらきらを かならず あてる</label><br>
   <label><input type="checkbox" id="tp-nolimit"> 1日5たいの せいげんを はずす</label><br>
   <label><input type="checkbox" id="tp-lv"> ゲージ 4ばい（とっくん・バトル）</label>
   <div class="row"><button class="small" id="tp-strong">つよい子（たたかって なかまに）</button></div>
@@ -381,7 +385,7 @@ const BY_KEY = Object.fromEntries(MONSTERS.map(m => [m.key, m]));
 const UNLIM = true, DAILY_MAX = UNLIM ? Infinity : 5, STEP = 5, MAXLV = 100; // 1日の召喚の上限（UNLIM=true で なし）
 const cnt = () => UNLIM ? `${S.today}` : `${cnt()}`;
 const VIDEOS = new Set(); // 動画（Wan）ができた子の key をここに足す。video/<key>.mp4 を絵のかわりに流す
-const TEST = { nolimit:false, xp10:false, fast:false };
+const TEST = { kira:false, nolimit:false, xp10:false, fast:false };
 
 /* ---------- 保存 ---------- */
 const SAVE_KEY = 'monsterCollect.v1';
@@ -462,7 +466,7 @@ function chips(m) { return m.fam.map(f => `<span class="chip" style="background:
 function showHome() {
   rollDay();
   $('h-rank').textContent = 'ランク ' + rank();
-  $('h-today').textContent = `きょうの なかま ${cnt()}`;
+  $('h-today').textContent = `きょうの なかま ${cnt()}` + (S.today === 0 ? '　✨ きらきらチャンス！' : '');
   $('h-zukan').textContent = `ずかん ${Object.keys(S.seen).length}/108`;
   $('h-food').style.display = S.food > 0 ? '' : 'none'; $('h-food').textContent = `🍙 ごはん ${S.food}`;
   renderField();
@@ -554,7 +558,14 @@ $('photo').addEventListener('change', async e => {
   const p = await model.classify(img, 1); URL.revokeObjectURL(img.src); e.target.value = '';
   if (p[0]) found(p[0].className);
 });
-function found(className) { sign(resolve(className), ja(className), S.mons.length > 0 && Math.random() < 0.2); }
+// きょうの きらきら：1日の さいしょの1体だけ、40%で ★2（1日1回だけ ふる。さがしなおしても かわらない）
+function kira(m) {
+  rollDay(); if (S.today > 0 || !m || m.tier !== 1) return { m, k: false };
+  if (S.kday !== today()) { S.kday = today(); S.kiraHit = Math.random() < 0.4; save(); }
+  if (!S.kiraHit && !TEST.kira) return { m, k: false };
+  const up = sameLine(m, 2); return up ? { m: up, k: true } : { m, k: false };
+}
+function found(className) { const strong = S.mons.length > 0 && Math.random() < 0.2, m = resolve(className), r = strong ? { m, k: false } : kira(m); sign(r.m, ja(className), strong, r.k); }
 
 
 /* ---------- トップの絵 ---------- */
@@ -605,14 +616,14 @@ let pend = null;
 const K = () => TEST.fast ? .12 : 1;
 function tone(f, t0, d, type = 'triangle', v = .16) { try { const a = tone.a || (tone.a = new (window.AudioContext || window.webkitAudioContext)()); if (a.state === 'suspended') a.resume(); const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + t0; o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .02); } catch (e) {} }
 const sfx = { pop() { tone(300, 0, .12); tone(520, .05, .15); }, fanfare() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .1, .35, 'triangle', .18)); tone(1568, .55, .6, 'sine', .14); }, dup() { tone(660, 0, .12); tone(880, .1, .2); }, eat() { tone(440, 0, .08); tone(554, .08, .08); tone(659, .16, .16); } };
-function sign(m, label, strong) {
-  pend = { m, label, strong: !!strong }; go('sign'); cur = 'sign';
-  $('s-sign').querySelector('.orb').classList.toggle('red', !!strong);
+function sign(m, label, strong, kiraHit) {
+  pend = { m, label, strong: !!strong, kira: !!kiraHit }; go('sign'); cur = 'sign';
+  $('s-sign').querySelector('.orb').classList.toggle('red', !!strong); $('s-sign').querySelector('.orb').classList.toggle('gold', !!kiraHit);
   $('b-summon').style.display = strong ? 'none' : ''; $('b-fight').style.display = strong ? '' : 'none';
   const box = document.querySelector('#s-sign .signbox'); box.classList.remove('sign-in'); void box.offsetWidth; box.classList.add('sign-in');
-  $('sg-title').textContent = strong ? 'つよい けはい！' : 'なにか いる！';
+  $('sg-title').textContent = strong ? 'つよい けはい！' : kiraHit ? '✨ きらきら！ なにか いる！' : 'なにか いる！';
   const lb = showName(label);
-  $('sg-sub').textContent = strong ? `${lb} の ちかくに、つよそうな やつが…！ たたかって よわらせると なかまに なるよ！` : `${lb} の ちかくに、ふしぎな けはいが…！`;
+  $('sg-sub').textContent = strong ? `${lb} の ちかくに、つよそうな やつが…！ たたかって よわらせると なかまに なるよ！` : kiraHit ? `${lb} の ちかくに、いつもと ちがう キラキラの けはいが…！` : `${lb} の ちかくに、ふしぎな けはいが…！`;
   rollDay(); const full = S.today >= DAILY_MAX && !TEST.nolimit;
   $('b-summon').disabled = full; $('b-fight').disabled = full;
   $('sg-hint').textContent = full ? `きょうは もう ${DAILY_MAX}たい あつめたよ。また あした！` : `きょうの なかま ${cnt()}`;
@@ -632,7 +643,7 @@ function sparks(n, color) {
 let eggTimers = [];
 $('b-summon').addEventListener('click', () => {
   if (!pend) return; rollDay(); if (S.today >= DAILY_MAX && !TEST.nolimit) return;
-  const { m, label } = pend; pend = null; if (!m) return; const col = famColor(m);
+  const { m, label, kira: wasKira } = pend; pend = null; if (!m) return; const col = wasKira ? '#ffd24a' : famColor(m);
   const owned = S.mons.some(o => o.key === m.key), isNew = !S.seen[m.key];
   S.today++; if (label && label !== 'てすと' && !S.src[m.key]) S.src[m.key] = label;
   if (owned) { S.food = (S.food || 0) + 1; S.seen[m.key] = 1; save(); } else addMon(m);
@@ -646,7 +657,7 @@ $('b-summon').addEventListener('click', () => {
   at(1100, () => { egg.className = 'egg s2'; glow.classList.add('on'); $('egg-msg').textContent = 'わっ、うごいた！'; });
   at(2200, () => { egg.className = 'egg s3'; $('egg-msg').textContent = 'もうすぐ…！'; });
   at(2900, () => { glow.classList.add('burst'); $('flash').style.transition = 'none'; $('flash').style.opacity = 1; void $('flash').offsetWidth; $('flash').style.transition = 'opacity .7s'; $('flash').style.opacity = 0; sparks(36, col); egg.style.visibility = 'hidden'; sfx.pop(); });
-  at(3300, () => reveal(m, label, { isNew, dup: owned }));
+  at(3300, () => reveal(m, label, { isNew, dup: owned, kira: wasKira }));
 });
 function reveal(m, label, opt = {}) {
   go('enc'); cur = 'enc'; enc = null;
@@ -659,6 +670,7 @@ function reveal(m, label, opt = {}) {
   const isNew = opt.isNew !== undefined ? opt.isNew : lastNew;
   const nt = $('enc-new'); nt.className = 'newtag'; nt.style.display = isNew ? '' : 'none'; if (isNew) { void nt.offsetWidth; nt.classList.add('on'); sfx.fanfare(); $('flash').style.transition = 'none'; $('flash').style.opacity = .8; void $('flash').offsetWidth; $('flash').style.transition = 'opacity .8s'; $('flash').style.opacity = 0; } else if (opt.dup) sfx.dup(); else sfx.pop();
   $('enc-hint').textContent = opt.hint || (opt.dup ? `もう いるよ！ ごはんに なったよ 🍙（ごはん ${S.food}）　きょうの なかま ${cnt()}` : isNew ? `はじめての なかま！（きょうの なかま ${cnt()}）` : `また あえたね！（きょうの なかま ${cnt()}）`);
+  if (opt.kira) { const n = $('enc-note'); n.textContent = '✨ きょうの きらきら！ とくべつな なかまが きたよ！'; n.style.cssText = 'font-size:clamp(18px,4vw,26px);color:#fff3b0;text-shadow:0 2px 5px #000b,0 0 10px #b86a00;font-weight:bold;margin:6px 0;text-align:center'; }
 }
 
 /* ---------- なかま ---------- */
@@ -956,7 +968,7 @@ $('tp-fams').innerHTML = FAMILIES.map((f, i) => `<button class="small" data-fam=
 $('tp-fams').querySelectorAll('button').forEach(b => b.addEventListener('click', () => testFam(b.dataset.fam)));
 $('tp-classes').innerHTML = Object.keys(FAMILY_OF).map(n => `<option value="${n.split(',')[0]}">`).join('');
 $('tp-mon').innerHTML = MONSTERS.map(m => `<option value="${m.key}">${m.name}（${m.fam.map(f => FNAME[f]).join('×')} ${m.tier}だんめ）</option>`).join('');
-function testFam(f) { sign(single(f, pickTier()), 'てすと'); }
+function testFam(f) { const r = kira(single(f, pickTier())); sign(r.m, 'てすと', false, r.k); }
 function testComp() { sign(compound(1 + Math.floor(Math.random() * 28), 1), 'てすと'); }
 function testRand() { const names = Object.keys(FAMILY_OF); found(rnd(names)); }
 $('tp-comp').addEventListener('click', testComp); $('tp-rand').addEventListener('click', testRand);
@@ -971,6 +983,7 @@ $('tp-battle').addEventListener('click', () => { const o = S.mons[0] || { id: 0,
 $('tp-strong').addEventListener('click', () => { if (!S.mons.length) { toast('なかまが いないよ（「なかまに すぐ いれる」で いれてね）'); return; } sign(single(rnd(FAMILIES).id, 1), 'てすと', true); });
 $('tp-setlv').addEventListener('click', () => { const o = S.mons[0]; if (!o) return; o.lv = Math.max(1, Math.min(100, 1 + STEP * Math.round(((+$('tp-lvn').value || 1) - 1) / STEP))); o.xp = 0; save(); toast('Lv' + o.lv + ' に したよ'); showHome(); });
 $('tp-fast').addEventListener('change', e => TEST.fast = e.target.checked);
+$('tp-kira').addEventListener('change', e => TEST.kira = e.target.checked);
 $('tp-nolimit').addEventListener('change', e => TEST.nolimit = e.target.checked);
 $('tp-lv').addEventListener('change', e => TEST.xp10 = e.target.checked);
 // 1回目は確認だけ、0.4秒より後の2回目で消す（5秒たつと 元にもどる）
