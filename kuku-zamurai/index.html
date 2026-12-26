@@ -440,14 +440,14 @@ function drawSamurai(x,y,s,o){
  ctx.restore();
 }
 const NIN=[{b:'#2b2f4a',b2:'#1a1c30',h:'#e8334f'},{b:'#5a2a6a',b2:'#381545',h:'#ffd23d'},{b:'#7a1d2b',b2:'#4d0f19',h:'#7be495'}];
-// 敵の絵（Gemini）：侍と向き合うよう左向きに反転。絵が読めないときは下の描画にもどる
+// 敵の絵（Gemini）：もとの絵が左向き（侍のほう）なので、反転しない。絵が読めないときは下の描画にもどる
 function flashImg(im,x,y,w,h,a){ctx.drawImage(im,x,y,w,h);if(a>0){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a;ctx.drawImage(im,x,y,w,h);ctx.restore()}}
 function drawNinjaSprite(e,t,s){
  const im=e.dead?IMG['ninja-down']:IMG['ninja'+(e.type+1)];const h=s*104,w=h*im.width/im.height*(e.dead?.8:1),hh=e.dead?h*.78:h;
  const hop=e.dead?0:Math.abs(Math.sin(t*9+e.ph))*h*.035,lean=e.dead?0:Math.sin(t*9+e.ph)*.04;
  ctx.save();ctx.translate(e.x,e.y);
  ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(0,0,h*.2,h*.05,0,0,6.3);ctx.fill();
- ctx.translate(0,-hop);ctx.rotate(lean);ctx.scale(-1,1);
+ ctx.translate(0,-hop);ctx.rotate(lean);
  flashImg(im,-w*.5,-hh,w,hh,e.dead&&e.dead<.12?.7:0);
  ctx.restore();
 }
