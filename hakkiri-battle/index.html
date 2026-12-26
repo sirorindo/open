@@ -217,7 +217,7 @@ button:focus-visible,a:focus-visible{outline:4px solid #fff;outline-offset:2px}
 
   /* ===== 声 ===== */
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var recg = null, want = false, startedAt = 0, quick = 0, listening = false, graceUntil = 0, denied = false, used = {}, speaking = false, spkId = 0, ignoreUntil = 0;
+  var recg = null, want = false, startedAt = 0, quick = 0, listening = false, graceUntil = 0, denied = false, used = {}, speaking = false, spkId = 0, ignoreUntil = 0, paused = false, stalled = false;
   function micNote(t) { $("micNote").textContent = ""; phrases($("micNote"), t); }
   function refreshMic() {
     var playing = !$("scPlay").hidden;
@@ -240,22 +240,36 @@ button:focus-visible,a:focus-visible{outline:4px solid #fff;outline-offset:2px}
     r.onend = function () {
       if (r !== recg) return;
       listening = false; refreshMic();
+      if (paused || speaking) { refreshMic(); return; }   /* 読み上げのために止めたとき。終わったら micResume が戻す */
       var sec = (Date.now() - startedAt) / 1000; quick = sec < 1 ? quick + 1 : 0;
-      if (want && quick >= 4) want = false;
-      if (want) setTimeout(function () { if (!want) return; try { r.start(); } catch (e) { want = false; refreshMic(); } }, 250); else refreshMic();
+      if (want && quick >= 4) { stalled = true; refreshMic(); return; }   /* すぐ止まるのが続いたら自動はおやすみ。次のタップで戻す */
+      if (want) setTimeout(function () { if (!want || paused || speaking || r !== recg) return; try { r.start(); } catch (e) { stalled = true; refreshMic(); } }, 250); else refreshMic();
     };
     return r;
   }
-  function micStart() { if (!SR) return; want = true; quick = 0; graceUntil = Date.now() + 3000; setTimeout(refreshMic, 3100); recg = makeRec(); try { recg.start(); } catch (e) { want = false; } }
+  function micStart() { if (!SR) return; want = true; quick = 0; stalled = false; paused = false; graceUntil = Date.now() + 3000; setTimeout(refreshMic, 3100); try { recg && recg.stop(); } catch (e) {} recg = makeRec(); try { recg.start(); } catch (e) { stalled = true; } }
   function micStop() { want = false; try { recg && recg.stop(); } catch (e) {} }
   function speak(text) {
     try {
       if (!window.speechSynthesis) return;
+      if (want) { paused = true; try { recg && recg.stop(); } catch (e) {} }   /* iOS は、読み上げ中に声の入力が止まる。先に止めて、終わったら戻す */
       speechSynthesis.cancel(); var my = ++spkId, u = new SpeechSynthesisUtterance(text); u.lang = "ja-JP"; u.rate = .8; speaking = true;
-      var rel = function () { if (my !== spkId || !speaking) return; speaking = false; ignoreUntil = Date.now() + 500; };
+      var rel = function () { if (my !== spkId || !speaking) return; speaking = false; ignoreUntil = Date.now() + 500; micResume(); };
       u.onend = u.onerror = function () { setTimeout(rel, 300); }; setTimeout(rel, 1500 + text.length * 450); speechSynthesis.speak(u);
     } catch (e) { speaking = false; }
   }
+
+  /* 読み上げのあと、声の入力を戻す。うまく戻らなければ、次のタップ（指で押した瞬間）か「🎤 ひらく」で戻る */
+  function micResume() {
+    if (!SR || !want) { paused = false; return; }
+    paused = false; setTimeout(function () { if (!want || paused || speaking || listening) return; micStart(); refreshMic(); }, 400);
+  }
+  document.addEventListener("pointerdown", function () {   /* 止まっていたら、タップのついでに戻す（iOS は指で押した瞬間なら始めやすい） */
+    if (G && !G.over && SR && want && !listening && !speaking && !paused && Date.now() > graceUntil) micStart();
+  }, true);
+  setInterval(function () {   /* 見張り：止まったまま3秒たったら、自動で1回だけ戻してみる */
+    if (G && !G.over && SR && want && !listening && !speaking && !paused && !stalled && Date.now() > graceUntil + 3000 && !document.hidden) micStart();
+  }, 3000);
 
   /* ===== ゲーム ===== */
   var G = null, uid = 0;
@@ -264,7 +278,7 @@ button:focus-visible,a:focus-visible{outline:4px solid #fff;outline-offset:2px}
     var taken = activeWords(), ok = list.filter(function (x) { return taken.indexOf(norm(x.reading)) < 0; });
     var src = ok.length ? ok : list; return src[Math.floor(Math.random() * src.length)];
   }
-  var sfx = function (n) { if (!listening) HJ.play(n); };   /* 声を聞いている間は音を出さない（じぶんの音を拾わないように） */
+  var sfx = function (n) { if (!listening && !(want && !stalled && Date.now() < graceUntil + 3000)) HJ.play(n); };   /* 声を聞いている間は音を出さない（じぶんの音を拾わないように） */
   function say(t, c, ms) { var m = $("msg"); m.textContent = ""; phrases(m, t); m.style.color = c || "var(--warn)"; m.className = ""; void m.offsetWidth; m.className = "go"; clearTimeout(say.t); say.t = setTimeout(function () { m.textContent = ""; }, ms || 1300); }
   function flash() { var f = $("flash"), d = $("field"); f.style.opacity = .85; setTimeout(function () { f.style.opacity = 0; }, 180); d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake"); sfx("oops"); }
   function hpDraw() { $("hpBar").firstElementChild.style.width = Math.max(0, G.hp / G.cfg.hp * 100) + "%"; $("hpN").textContent = Math.max(0, Math.round(G.hp)); }

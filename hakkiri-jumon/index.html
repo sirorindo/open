@@ -286,6 +286,7 @@ body.play>.wrap{height:100%;display:flex}#scPlay{display:grid;height:100%;gap:10
     r.onend = function () {
       if (r !== rec) return;   /* ひらき直したあとに届いた、前のマイクの終わり */
       listening = false; refreshMic();
+      if (speaking) return;   /* 読み上げのために止めたとき。終わったら戻す */
       var sec = (Date.now() - startedAt) / 1000; quick = sec < 1 ? quick + 1 : 0;
       if (want && quick >= 4) { want = false; setMicNote(stopNote = "マイクは おやすみ。いえたら ⭕を おしてね"); refreshMic(); }
       if (want) setTimeout(function () { if (!want) return; try { r.start(); } catch (e) { want = false; refreshMic(); } }, 250);
@@ -306,8 +307,9 @@ body.play>.wrap{height:100%;display:flex}#scPlay{display:grid;height:100%;gap:10
   function speak(text) {
     try {
       if (!window.speechSynthesis) return;
+      if (want) { try { rec && rec.stop(); } catch (e) {} }   /* iOS は読み上げ中に声の入力が止まる。先に止めて、終わったら戻す */
       speechSynthesis.cancel(); var my = ++spkId, u = new SpeechSynthesisUtterance(text); u.lang = "ja-JP"; u.rate = .8; speaking = true;
-      var release = function () { if (my !== spkId || !speaking) return; speaking = false; ignoreUntil = Date.now() + 500; refreshMic(); };
+      var release = function () { if (my !== spkId || !speaking) return; speaking = false; ignoreUntil = Date.now() + 500; refreshMic(); if (want) setTimeout(function () { if (want && !speaking && !listening && !$("scPlay").hidden) micStart(); }, 400); };
       u.onend = u.onerror = function () { setTimeout(release, 300); };
       setTimeout(release, 1500 + text.length * 450);   /* 読み上げの終わりが届かなくても、声の入力を止めたままにしない */
       speechSynthesis.speak(u);
