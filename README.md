@@ -34,4 +34,6 @@
 | [fuwadori-gp/](fuwadori-gp/) | ふわドリ・グランプリ（3Dレース） | ○ | https://sirorindo.github.io/open/fuwadori-gp/ |
 | [trash/](trash/) | しさくばこ（あそびばに載せていないページのリンク集） | — | https://sirorindo.github.io/open/trash/ |
 
+ボタンや文字の最小サイズ・見せ方の決まりは [DESIGN-RULES.md](DESIGN-RULES.md) にあります。
+
 `shots/` はあそびばのカードに使っている画面写真です。

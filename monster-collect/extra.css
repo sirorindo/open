@@ -7,6 +7,7 @@
 
 /* ---------- もどる・てすと・おとの ボタン ---------- */
 .mcx-asobi{display:inline-flex;align-items:center;min-height:46px;padding:0 16px;border-radius:999px;background:#fffffff0;color:#13203a;font-weight:bold;font-size:16px;text-decoration:none;box-shadow:0 3px 0 #13203a33;white-space:nowrap;touch-action:manipulation}
+.mcx-asobi{min-height:52px;font-size:18px}
 .mcx-asobi:active{transform:translateY(2px)}
 #s-home>.mcx-asobi{position:absolute;z-index:7;left:calc(10px + env(safe-area-inset-left,0px));top:max(8px,env(safe-area-inset-top))}
 #s-battle .mcx-asobi{display:none}

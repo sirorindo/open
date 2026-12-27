@@ -172,6 +172,9 @@ button:focus-visible, a:focus-visible, label:focus-within { outline: 4px solid v
 .note { margin: 0 0 14px; }
 .reset { min-height: 44px; border: 2px solid var(--mute); border-radius: 14px; background: none; color: var(--mute); padding: 4px 16px; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .logo b i, .big::after, .card.hop canvas, .pad.hint button { animation: none; } .pad.hint button { outline: 6px solid var(--sun); } }
+
+/* もどるボタン: 子どもが押しやすい最小サイズ(高さ52px・字18px) */
+#back{min-height:52px;font-size:18px}
 </style>
 
 <main class="app">

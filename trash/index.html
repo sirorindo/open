@@ -71,6 +71,14 @@ details .d,.note{word-break:normal}
 @media (max-width:599px){.top .wrap{min-height:0}.box{right:0;top:2px;bottom:auto;width:176px;height:88px}h1{font-size:32px;margin-top:20px}.lead{font-size:14.500px;margin-top:3px}a.back{font-size:16px;padding-inline:15px}.sec{font-size:19px;margin:14px 0 11px}.sec svg{width:32px;height:32px}summary{font-size:17px}}
 @media (min-width:600px) and (max-height:480px){.top .wrap{min-height:0;padding-top:8px}h1{font-size:30px;margin:0 0 0 18px;display:inline-block;vertical-align:middle}.box{width:220px;height:110px}.sec{margin:12px 0 10px}}
 @media (prefers-reduced-motion:reduce){a.card,.go{transition:none}a.card:hover{transform:none}}
+
+/* 子ども用: カードは「え」と「なまえ」だけ。説明・タグは「おうちの かたへ」へ */
+.card h3{font-size:24px;line-height:1.3;text-align:center}.card h3 small{font-size:17px}
+.body{padding:11px 10px 12px;justify-content:center}
+@media (min-width:600px){.grid{--n:3;--g:20px}}
+@media (max-width:599px){.card h3{font-size:19px}.card h3 small{font-size:14px}}
+.go{width:60px;height:60px}.go::after{width:20px;height:22px}
+.oya li{margin:0 0 10px;font-size:16px;line-height:1.55}.oya li a{color:inherit}.oya .m{font-size:15px;opacity:.8}.oya ul{padding:14px 16px 4px 36px;margin:0}
 </style></head><body>
 <header class="top"><div class="wrap">
  <svg class="box" viewBox="0 0 300 150" aria-hidden="true">
@@ -99,56 +107,41 @@ details .d,.note{word-break:normal}
   <a class="card blu" href="../oshigoto-taiken/">
    <span class="pic"><img src="thumbs/oshigoto-taiken.jpg" alt="" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>おしごと たいけん ゲーム</h3>
-    <p class="d">おまわりさん・しょうぼうし・おいしゃさんに なろう。</p>
-    <div class="tags"><span class="x">つくりかけ</span></div>
    </div>
   </a>
   <a class="card yel" href="../benkyo-no-ayumi/">
    <span class="pic"><img src="thumbs/benkyo-no-ayumi.jpg" alt="" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>べんきょうの あゆみ</h3>
-    <p class="d">九九スピードや わりざん、ことわざの クイズ。</p>
-    <div class="tags"><span>べんきょう</span></div>
    </div>
   </a>
   <a class="card org" href="../engine-compare/">
    <span class="pic"><img src="thumbs/engine-compare.jpg" alt="" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>コインあつめ くらべ</h3>
-    <p class="d">コインを あつめて、あかい ばくだんは よけよう。</p>
    </div>
   </a>
   <a class="card pur" href="../hakkiri-battle/">
    <span class="pic"><img src="thumbs/hakkiri-battle.jpg" alt="" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>はっきり じゅもん バトル</h3>
-    <p class="d">ことばを こえに だして たたかおう。</p>
-    <div class="tags"><span>マイク なしでも OK</span></div>
    </div>
   </a>
   <a class="card pnk" href="../hakkiri-jumon/">
    <span class="pic"><img src="thumbs/hakkiri-jumon.jpg" alt="" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>はっきり じゅもん</h3>
-    <p class="d">はっきり いうと じゅもんが きまるよ。ふたりで こうたい。</p>
-    <div class="tags"><span>マイク なしでも OK</span></div>
    </div>
   </a>
   <a class="card sky" href="../mv-rhythm/">
    <span class="pic"><img src="thumbs/mv-rhythm.jpg" alt="" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>MV RHYTHM</h3>
-    <p class="d">わっかが かさなったら タップ！ きょくは 4つ。</p>
-    <div class="tags"><span>すぐ あそべる</span></div>
    </div>
   </a>
   <a class="card red" href="../claude-youtube/">
    <span class="pic"><img src="thumbs/claude-youtube.jpg" alt="" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>サークルリズム for YouTube</h3>
-    <p class="d">きょくに あわせて わっかを タップ。</p>
-    <div class="tags"><span>すぐ あそべる</span></div>
    </div>
   </a>
   <a class="card grn" href="../gun-survive/">
    <span class="pic"><img src="thumbs/gun-survive.jpg" alt="" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>ガンサヴァイヴ</h3>
-    <p class="d">ロボットを うつ シューティング。5かい かちぬこう。</p>
-    <div class="tags"><span>おうちの ひとと</span><span class="x">つくりかけ</span></div>
    </div>
   </a>
   </div>
@@ -159,48 +152,54 @@ details .d,.note{word-break:normal}
   <a class="card red" href="../body-target/">
    <span class="pic"><img src="thumbs/body-target.jpg" alt="" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>からだで パンチ</h3>
-    <p class="d">てを のばして まとに タッチ。</p>
-    <div class="tags"><span>ひとりで</span></div>
    </div>
   </a>
   <a class="card org" href="../body-target/duo.html">
    <span class="pic"><img src="thumbs/duo.jpg" alt="" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>からだで パンチ<small>ふたりで</small></h3>
-    <p class="d">きょうりょくか たいせんで まとを タッチ。</p>
-    <div class="tags"><span>ふたりで</span></div>
    </div>
   </a>
   <a class="card pur" href="../body-target/magic.html">
    <span class="pic"><img src="thumbs/body-target-magic.jpg" alt="" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>からだで まほう</h3>
-    <p class="d">そらに かたちを かくと まほうが でるよ。</p>
-    <div class="tags"><span>ひとりで</span></div>
    </div>
   </a>
   <a class="card grn" href="../monster-collect/">
    <span class="pic"><img src="thumbs/monster-collect.jpg" alt="" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>モンスター あつめ</h3>
-    <p class="d">おうちの ものから モンスターが うまれるよ。</p>
-    <div class="tags"><span>カメラ なしでも ためせる</span></div>
    </div>
   </a>
   <a class="card sky" href="../scan-motion/">
    <span class="pic"><img src="thumbs/scan-motion.jpg" alt="" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>うつして うごかそう</h3>
-    <p class="d">おもちゃを うつすと、えが うごくよ。</p>
    </div>
   </a>
   <a class="card yel" href="../janken-hoi/">
    <span class="pic"><img src="thumbs/janken-hoi.jpg" alt="" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>じゃんけん<wbr>あっちむいてホイ</h3>
-    <p class="d">じゃんけんして あっち むいて ホイ！</p>
-    <div class="tags"><span>カメラ なしでも OK</span></div>
    </div>
   </a>
   </div>
   <p class="say"><span>カメラの えいぞうは この きかいの なかだけで つかいます。</span></p>
  </section>
- <details id="tools">
+ <section class="oya"><details><summary>おうちの かたへ（ゲームの せつめい）</summary>
+<ul>
+ <li><a href="../oshigoto-taiken/"><b>おしごと たいけん ゲーム</b></a>　おまわりさん・しょうぼうし・おいしゃさんに なろう。<br><span class="m">つくりかけ</span></li>
+ <li><a href="../benkyo-no-ayumi/"><b>べんきょうの あゆみ</b></a>　九九スピードや わりざん、ことわざの クイズ。<br><span class="m">べんきょう</span></li>
+ <li><a href="../engine-compare/"><b>コインあつめ くらべ</b></a>　コインを あつめて、あかい ばくだんは よけよう。</li>
+ <li><a href="../hakkiri-battle/"><b>はっきり じゅもん バトル</b></a>　ことばを こえに だして たたかおう。<br><span class="m">マイク なしでも OK</span></li>
+ <li><a href="../hakkiri-jumon/"><b>はっきり じゅもん</b></a>　はっきり いうと じゅもんが きまるよ。ふたりで こうたい。<br><span class="m">マイク なしでも OK</span></li>
+ <li><a href="../mv-rhythm/"><b>MV RHYTHM</b></a>　わっかが かさなったら タップ！ きょくは 4つ。<br><span class="m">すぐ あそべる</span></li>
+ <li><a href="../claude-youtube/"><b>サークルリズム for YouTube</b></a>　きょくに あわせて わっかを タップ。<br><span class="m">すぐ あそべる</span></li>
+ <li><a href="../gun-survive/"><b>ガンサヴァイヴ</b></a>　ロボットを うつ シューティング。5かい かちぬこう。<br><span class="m">おうちの ひとと・つくりかけ</span></li>
+ <li><a href="../body-target/"><b>からだで パンチ</b></a>　てを のばして まとに タッチ。<br><span class="m">ひとりで</span></li>
+ <li><a href="../body-target/duo.html"><b>からだで パンチ ふたりで</b></a>　きょうりょくか たいせんで まとを タッチ。<br><span class="m">ふたりで</span></li>
+ <li><a href="../body-target/magic.html"><b>からだで まほう</b></a>　そらに かたちを かくと まほうが でるよ。<br><span class="m">ひとりで</span></li>
+ <li><a href="../monster-collect/"><b>モンスター あつめ</b></a>　おうちの ものから モンスターが うまれるよ。<br><span class="m">カメラ なしでも ためせる</span></li>
+ <li><a href="../scan-motion/"><b>うつして うごかそう</b></a>　おもちゃを うつすと、えが うごくよ。</li>
+ <li><a href="../janken-hoi/"><b>じゃんけんあっちむいてホイ</b></a>　じゃんけんして あっち むいて ホイ！<br><span class="m">カメラ なしでも OK</span></li>
+</ul></details></section>
+<details id="tools">
   <summary><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M29 4a10 10 0 0 0-9 14L5 33a3.500 3.500 0 0 0 5 5l15-15a10 10 0 0 0 13-12l-6 5-6-2-1-6z" fill="#8fa3b5"/></svg>おとな・どうぐ（5こ）</summary>
   <div class="grid">
   <a class="card grn" href="../body-target/stand-check.html">
