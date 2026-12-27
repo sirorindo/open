@@ -91,6 +91,18 @@ footer p.fb{padding-top:0;font-size:12px}footer p.fb a{color:inherit;opacity:.8;
 @media (max-width:359px){.robo{display:none}}
 @media (min-width:600px) and (max-height:480px){.top{height:104px}.top .wrap{height:104px}h1{top:12px}h1 span{width:64px;height:64px;font-size:44px;border-radius:17px}.lead{left:330px;bottom:12px;font-size:16px}.park{width:122px;height:100px}.sec{margin:8px 0;font-size:17px;padding:1px 28px 3px}}
 @media (prefers-color-scheme:dark){.sun{display:none}.moon,.stars{display:block}.moon{position:absolute;left:45%;top:12px;width:48px}.stars{position:absolute;inset:0;width:100%;height:80px}.sec{background:repeating-linear-gradient(3deg,#b98849 0 9px,#af7e41 9px 11px);color:#2a1705;border-color:#754816;box-shadow:0 4px 0 #573410}}
+
+/* 子ども用: カードは「え」と「なまえ」だけ。説明・タグは「おうちの かたへ」に移動 */
+.card h3{font-size:24px;line-height:1.3;text-align:center}.card h3 small{font-size:17px}
+.feat h3{font-size:26px}
+.body{padding:11px 10px 12px;justify-content:center}
+@media (min-width:600px){.grid{--n:3;--g:20px}.feat{--n:3}}
+@media (max-width:599px){.card h3{font-size:19px}.card h3 small{font-size:14px}.feat h3{font-size:19px}.feat a.card:first-child h3{font-size:24px}}
+.go{width:60px;height:60px}.go::after{width:20px;height:22px}
+.oya{margin:36px 0 0}.oya details{background:var(--card);border-radius:18px;padding:6px 16px;box-shadow:0 4px 0 rgba(0,40,30,.15)}
+.oya summary{cursor:pointer;font-size:17px;font-weight:800;padding:10px 0;min-height:44px}
+.oya ul{margin:0 0 8px;padding-left:20px}.oya li{margin:0 0 10px;font-size:16px;line-height:1.55}.oya li a{color:inherit}.oya .m{color:var(--muted);font-size:15px}
+.oya p{margin:4px 0 10px;font-size:15px;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){h1 span,.robo{animation:none}a.card,.go{transition:none}a.card:hover{transform:none}}
 </style>
 </head>
@@ -139,22 +151,16 @@ footer p.fb{padding-top:0;font-size:12px}footer p.fb a{color:inherit;opacity:.8;
   <a class="card sky" href="aquarium/">
    <span class="pic"><img src="shots/aquarium.jpg" alt="おえかき すいぞくかんの すいそうで さかなが およぐ がめん" width="1024" height="640"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>おえかき すいぞくかん</h3>
-    <p class="d">かいた さかなや かめが およぎだすよ。</p>
-    <div class="tags"><p class="by">つくった ひと：<b>パパ</b></p><span class="cam">カメラ なしでも OK</span><span class="x">おえかき</span></div>
    </div>
   </a>
   <a class="card red" href="cardrive/">
    <span class="pic"><img src="shots/cardrive.jpg" alt="ミニカーでおでかけの スタートがめん" width="1024" height="640"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>ミニカーで<wbr>おでかけ</h3>
-    <p class="d">まちを ドライブ。バスや きゅうきゅうしゃにも なれる。</p>
-    <div class="tags"><p class="by">つくった ひと：<b>パパ</b></p><span>ミニカー なしでも OK</span><span class="x">iPad むけ</span></div>
    </div>
   </a>
   <a class="card yel" href="mitsukaru-zukan/">
    <span class="pic"><img src="shots/mitsukaru-zukan.jpg" alt="カメラで みつかる ずかんで、しょうぼうしゃの カケラを ひろった がめん" width="1024" height="640"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>カメラで みつかる ずかん</h3>
-    <p class="d">うつして カケラを あつめよう。</p>
-    <div class="tags"><p class="by">つくった ひと：<b>パパ</b></p><span class="cam">カメラ いる</span><span class="x">ずかん あつめ</span></div>
    </div>
   </a>
   </div>
@@ -165,75 +171,75 @@ footer p.fb{padding-top:0;font-size:12px}footer p.fb a{color:inherit;opacity:.8;
   <a class="card blu" href="robo-battle/">
    <span class="pic"><img src="shots/robo-battle.jpg" alt="あおと あかの ロボットが ビームを ぶつけあう イラスト" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>ロボット バトル</h3>
-    <p class="d">ビーム・けん・ばくだんで たたかおう。</p>
-    <div class="tags"><p class="by">つくった ひと：<b>長男</b></p><span>ひとりでも ふたりでも</span><span class="x">ロボを つくれる</span></div>
    </div>
   </a>
   <a class="card grn" href="robo-battle-2/">
    <span class="pic"><img src="shots/robo-battle-2.jpg" alt="ロボット バトル 2 の うみの ステージで たたかう ロボと ペット" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>ロボット バトル 2<small>〜ぼうけん〜</small></h3>
-    <p class="d">ペットと いっしょに 9つの ステージへ。</p>
-    <div class="tags"><p class="by">つくった ひと：<b>長男</b></p><span>ひとりでも ふたりでも</span><span class="x">ペットに のれる</span></div>
    </div>
   </a>
   <a class="card red" href="robo-battle-3/">
    <span class="pic"><img src="shots/robo-battle-3.jpg" alt="ロボット バトル 3 の じぶん めせんで たたかう がめん" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>ロボット バトル 3<small>〜ロボ ぐんだん〜</small></h3>
-    <p class="d">ロボ ぐんだんで うちあう 3D バトル。</p>
-    <div class="tags"><p class="by">つくった ひと：<b>長男</b></p><span>じぶん めせん</span><span class="x">じゅうを くみたて</span></div>
    </div>
   </a>
   <a class="card org" href="cardrive-3d/">
    <span class="pic"><img src="shots/cardrive-3d.jpg" alt="ミニカーでおでかけ 3D の うしろから みた まち" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>ミニカーで<wbr>おでかけ 3D</h3>
-    <p class="d">くるまの うしろから みて まちを ドライブ。</p>
-    <div class="tags"><p class="by">つくった ひと：<b>パパ</b></p><span>コントローラ OK</span><span class="x">3D</span></div>
    </div>
   </a>
   <a class="card pur" href="punimon-invader/">
    <span class="pic"><img src="shots/punimon-invader.jpg" alt="ぷにモン インベーダーの スタートがめん" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>ぷにモン インベーダー</h3>
-    <p class="d">よけて うって 3かい あてると ゲット！</p>
-    <div class="tags"><p class="by">つくった ひと：<b>パパ</b></p><span class="cam">カメラ なしでも OK</span></div>
    </div>
   </a>
   <a class="card pnk" href="piano-game/">
    <span class="pic"><img src="shots/piano-game.jpg" alt="ピアノの けんばんに おんぷが ふってくる イラスト" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>ピアノ おとゲー</h3>
-    <p class="d">おちてくる おんぷに あわせて ひこう。</p>
-    <div class="tags"><p class="by">つくった ひと：<b>パパ</b></p><span>おとが でるよ</span></div>
    </div>
   </a>
   <a class="card grn" href="recorder-practice/">
    <span class="pic"><img src="shots/recorder-practice.jpg" alt="リコーダー れんしゅうの がめん" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>リコーダー れんしゅう</h3>
-    <p class="d">ゆびの え・クイズ・おてほんで れんしゅう。</p>
-    <div class="tags"><p class="by">つくった ひと：<b>パパ</b></p><span>おとが でるよ</span><span class="x">れんしゅう</span></div>
    </div>
   </a>
   <a class="card sky" href="photo-jigsaw/">
    <span class="pic"><img src="shots/photo-jigsaw.jpg" alt="ジグソーパズルの ピースが にじと おはなばたけの けしきに なっていく イラスト" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>しゃしん ジグソー</h3>
-    <p class="d">えや しゃしんを くみたてよう。</p>
-    <div class="tags"><p class="by">つくった ひと：<b>パパ</b></p><span>4こから 108こまで</span></div>
    </div>
   </a>
   <a class="card sky" href="fuwadori-gp/">
    <span class="pic"><img src="shots/fuwadori-gp.jpg" alt="ふわドリ・グランプリで、ピコの のりものが カーブを はしる がめん" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>ふわドリ・グランプリ</h3>
-    <p class="d">そらの みなとを はしる レース。ビュン！と ぬこう。</p>
-    <div class="tags"><p class="by">つくった ひと：<b>パパ</b></p><span>iPad むけ</span><span class="x">コントローラ OK</span></div>
    </div>
   </a>
   <a class="card pnk" href="kuku-zamurai/">
    <span class="pic"><img src="shots/kuku-zamurai.jpg" alt="ズバッと！九九ざむらいの ひっさつわざの カットイン。きんいろの サムライの おとこのこ" width="1024" height="640" loading="lazy" decoding="async"><i class="go" aria-hidden="true"></i></span>
    <div class="body"><h3>ズバッと！九九ざむらい</h3>
-    <p class="d">九九に こたえて にんじゃを ズバッと きろう。</p>
-    <div class="tags"><p class="by">つくった ひと：<b>パパ</b></p><span>べんきょう</span><span class="x">たしざん・ひきざんも</span></div>
    </div>
   </a>
   </div>
  </section>
+<section class="oya" aria-labelledby="oya-h">
+ <details><summary id="oya-h">おうちの かたへ（ゲームの せつめい）</summary>
+ <ul>
+ <li><a href="aquarium/"><b>おえかき すいぞくかん</b></a>　かいた さかなや かめが およぎだすよ。<br><span class="m">つくった ひと：パパ／カメラ なしでも OK・おえかき</span></li>
+ <li><a href="cardrive/"><b>ミニカーでおでかけ</b></a>　まちを ドライブ。バスや きゅうきゅうしゃにも なれる。<br><span class="m">つくった ひと：パパ／ミニカー なしでも OK・iPad むけ</span></li>
+ <li><a href="mitsukaru-zukan/"><b>カメラで みつかる ずかん</b></a>　うつして カケラを あつめよう。<br><span class="m">つくった ひと：パパ／カメラ いる・ずかん あつめ</span></li>
+ <li><a href="robo-battle/"><b>ロボット バトル</b></a>　ビーム・けん・ばくだんで たたかおう。<br><span class="m">つくった ひと：長男／ひとりでも ふたりでも・ロボを つくれる</span></li>
+ <li><a href="robo-battle-2/"><b>ロボット バトル 2 〜ぼうけん〜</b></a>　ペットと いっしょに 9つの ステージへ。<br><span class="m">つくった ひと：長男／ひとりでも ふたりでも・ペットに のれる</span></li>
+ <li><a href="robo-battle-3/"><b>ロボット バトル 3 〜ロボ ぐんだん〜</b></a>　ロボ ぐんだんで うちあう 3D バトル。<br><span class="m">つくった ひと：長男／じぶん めせん・じゅうを くみたて</span></li>
+ <li><a href="cardrive-3d/"><b>ミニカーでおでかけ 3D</b></a>　くるまの うしろから みて まちを ドライブ。<br><span class="m">つくった ひと：パパ／コントローラ OK・3D</span></li>
+ <li><a href="punimon-invader/"><b>ぷにモン インベーダー</b></a>　よけて うって 3かい あてると ゲット！<br><span class="m">つくった ひと：パパ／カメラ なしでも OK</span></li>
+ <li><a href="piano-game/"><b>ピアノ おとゲー</b></a>　おちてくる おんぷに あわせて ひこう。<br><span class="m">つくった ひと：パパ／おとが でるよ</span></li>
+ <li><a href="recorder-practice/"><b>リコーダー れんしゅう</b></a>　ゆびの え・クイズ・おてほんで れんしゅう。<br><span class="m">つくった ひと：パパ／おとが でるよ・れんしゅう</span></li>
+ <li><a href="photo-jigsaw/"><b>しゃしん ジグソー</b></a>　えや しゃしんを くみたてよう。<br><span class="m">つくった ひと：パパ／4こから 108こまで</span></li>
+ <li><a href="fuwadori-gp/"><b>ふわドリ・グランプリ</b></a>　そらの みなとを はしる レース。ビュン！と ぬこう。<br><span class="m">つくった ひと：パパ／iPad むけ・コントローラ OK</span></li>
+ <li><a href="kuku-zamurai/"><b>ズバッと！九九ざむらい</b></a>　九九に こたえて にんじゃを ズバッと きろう。<br><span class="m">つくった ひと：パパ／べんきょう・たしざん・ひきざんも</span></li>
+ </ul>
+ <p>「カメラ いる」のゲームは、カメラの えいぞうを この きかいの なかだけで つかいます。うごかないときは、ページの いちばん したの フォームから おしらせください。</p>
+ </details>
+</section>
 </main>
 <footer>
  <svg viewBox="0 0 1000 46" preserveAspectRatio="none" aria-hidden="true"><path fill="var(--lawn2)" d="M0 24Q200-10 460 20T1000 12V46H0z"/></svg>
