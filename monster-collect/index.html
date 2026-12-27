@@ -176,7 +176,7 @@ ruby rt{font-size:.45em;font-weight:normal}
 .evoart img{width:min(60vw,320px);aspect-ratio:1;object-fit:contain}
 .evoart img.sil{filter:brightness(0) drop-shadow(0 0 24px #ffd24a);animation:orb 1.4s ease-in-out infinite}
 .evoart img.shaking{filter:brightness(0) drop-shadow(0 0 40px #fff);animation:eg2 .1s linear infinite}
-.credit{position:absolute;top:58px;left:0;right:0;text-align:center;margin:0;font-size:clamp(11px,1.9vmin,14px);color:#13203acc;text-shadow:0 1px 2px #fff8;pointer-events:none;z-index:2}
+.credit{flex:1 0 100%;order:9;text-align:center;margin:2px 0 0;font-size:13px;font-weight:bold;color:#0b3a16cc;text-shadow:0 1px 2px #fff8;pointer-events:none}
 .orb.gold{background:radial-gradient(circle at 35% 30%,#fffc,#ffd24a99 40%,#ff9a1f55 70%,#0000 72%);box-shadow:0 0 70px 24px #ffd24acc;animation:kirapulse 1s ease-in-out infinite}@keyframes kirapulse{50%{transform:scale(1.08)}}
 .orb.red{background:radial-gradient(circle at 35% 30%,#fff9,#ff6b4a66 40%,#a01a1a33 70%,#0000 72%);box-shadow:0 0 60px 20px #ff6b4a66}
 .gl{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:15px}.gl .bar{flex:1;margin:0;max-width:none}
@@ -193,7 +193,6 @@ ruby rt{font-size:.45em;font-weight:normal}
 <section id="s-home" class="screen on">
   <div class="cloud c1"></div><div class="cloud c2"></div>
   <div class="stat"><span class="pill" id="h-rank"></span><span class="pill" id="h-today"></span><span class="pill" id="h-zukan"></span><span class="pill" id="h-food" style="display:none"></span></div>
-  <p class="credit">えは AI（Google Gemini）で つくりました</p>
   <p class="sub" id="h-cap" style="display:none"></p><div class="herorow" id="h-hero"></div>
   <div class="field" id="h-field"></div>
   <div class="dock">
@@ -202,8 +201,9 @@ ruby rt{font-size:.45em;font-weight:normal}
     <button class="main" id="b-scan"><b>📷</b><span><ruby>探<rt>さが</rt></ruby>す</span></button>
     <button id="b-synth"><b>🥚</b>がったい</button>
     <button id="b-battle"><b>🏟️</b>バトル</button>
+    <p class="credit">えは AI（Google Gemini）で つくりました</p>
   </div>
-  <button class="small tst" id="b-test" style="bottom:auto;top:8px;right:8px">てすと</button>
+  <button class="small tst" id="b-test" hidden style="display:none">てすと</button>
 </section>
 
 <!-- さがす -->
