@@ -47,6 +47,7 @@
 .mcx-empty #s-home .dock button.main::after{content:"さがす！";font-size:clamp(28px,7.4vw,40px);font-weight:900;letter-spacing:.04em}
 .mcx-empty #b-zukan{order:2;flex:0 0 84px!important;min-height:72px!important}
 @keyframes mcxcall{50%{transform:scale(1.05)}}
+@media (min-width:701px) and (max-width:900px){#s-home .stat{padding-left:170px}}
 @media (max-width:700px){
   #s-home .stat{padding:0 8px;top:calc(max(10px,env(safe-area-inset-top)) + 54px);gap:6px}
   #s-home .pill{font-size:14px;padding:5px 10px}

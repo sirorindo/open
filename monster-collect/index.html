@@ -591,7 +591,8 @@ function renderField() {
   const rest = S.mons.filter(o => o !== bud).sort((a, b) => b.lv - a.lv || a.id - b.id);
   const list = (bud ? [bud, ...rest] : rest).slice(0, 5);
   if (!list.length) { f.innerHTML = '<div class="egg0"><span class="e">🥚</span><span class="t">ものを うつして、なかまを よぼう！</span></div>'; return; }
-  const SL = [[50, 94, 1.25], [17, 84, .95], [83, 86, .95], [32, 62, .8], [70, 64, .8]];
+  // スマホ（せまい画面）は うしろの2体を うえに あげて、名札が 手前の子に かさならない ようにする
+  const SL = matchMedia('(max-width:700px), (max-width:900px) and (orientation:portrait)').matches ? [[50, 88, 1.2], [17, 84, .9], [83, 86, .9], [30, 52, .7], [70, 54, .7]] : [[50, 94, 1.25], [17, 84, .95], [83, 86, .95], [32, 62, .8], [70, 64, .8]];
   f.innerHTML = list.map((o, i) => {
     const m = BY_KEY[o.key], sl = SL[i], nk = m.tier < 3 ? sameLine(m, m.tier + 1) : null;
     const ready = !!nextEvo(o, true), near = nk && !ready && tierForLv(o.lv + STEP) > m.tier && (o.xp || 0) >= 60;
