@@ -212,6 +212,7 @@ table{border-collapse:collapse;width:100%}td{padding:3px 4px;border-bottom:1px s
 
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" integrity="sha384-vE8hbVJ4lezako5rlvE7bY0BVzWlFhZncPlckrqNwcUQpVtgbENTgZ8TBbnPjZre" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js" integrity="sha384-oBAqwJ0tv9zzKlbIZyBhhXlEvU/PMrSMqDyOHlEZVC8xWHx4yPySuS7vRikRcYFq" crossorigin="anonymous"></script>
+<script src="save-safe.js"></script>
 <script src="items.js"></script>
 <script>
 {
@@ -364,11 +365,11 @@ function summarize(sums, n) {
 // 記録：平均の上位5つと確率。あとでカケラなどに使えるよう、端末の中に残す（最新 30 件）
 const LOG_KEY = 'scanMotion.scans';
 let scans = [];
-try { const v = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); scans = Array.isArray(v) ? v.filter(x => x && Array.isArray(x.top)) : []; } catch (e) { scans = []; }
+try { const v = window.SaveSafe ? (SaveSafe.load(LOG_KEY, Array.isArray) || []) : JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); scans = Array.isArray(v) ? v.filter(x => x && Array.isArray(x.top)) : []; } catch (e) { scans = []; }
 function saveScan(top, result, n) {
   scans.unshift({ t: Date.now(), n, result, top: top.map(r => ({ c: r.className, p: Math.round(r.probability * 1000) / 1000 })) });
   scans.length = Math.min(scans.length, 30);
-  try { localStorage.setItem(LOG_KEY, JSON.stringify(scans)); } catch (e) {}
+  try { const str = JSON.stringify(scans); if (window.SaveSafe) SaveSafe.set(LOG_KEY, str); else localStorage.setItem(LOG_KEY, str); } catch (e) {}
   showLog();
 }
 function showLog() { try {
@@ -379,8 +380,8 @@ showLog();
 // 絵が実際に出たことのある項目（「はじめて」の判定に使う）。この端末の中に残す
 const SEEN_KEY = 'scanMotion.seen';
 let seen = new Set();
-try { const v = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); if (Array.isArray(v)) seen = new Set(v.filter(k => typeof k === 'string')); } catch (e) {}
-function markSeen(key) { if (key === 'mystery' || seen.has(key)) return false; seen.add(key); try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); } catch (e) {} return true; }
+try { const v = window.SaveSafe ? (SaveSafe.load(SEEN_KEY, Array.isArray) || []) : JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); if (Array.isArray(v)) seen = new Set(v.filter(k => typeof k === 'string')); } catch (e) {}
+function markSeen(key) { if (key === 'mystery' || seen.has(key)) return false; seen.add(key); try { const str = JSON.stringify([...seen]); if (window.SaveSafe) SaveSafe.set(SEEN_KEY, str); else localStorage.setItem(SEEN_KEY, str); } catch (e) {} return true; }
 async function finishScan(sums, n, held) {
   const { top, result, special } = summarize(sums, n);
   try { saveScan(top, result, n); } catch (e) {}
@@ -540,7 +541,7 @@ function eraseBtn(id, fn) {
     reset(); fn();
   });
 }
-eraseBtn('dbgSeen', () => { seen = new Set(); try { localStorage.removeItem(SEEN_KEY); } catch (e) {} $('status').textContent = '「はじめて」の記録を消しました'; if (!$('zukan').hidden) renderZukan(); });
+eraseBtn('dbgSeen', () => { seen = new Set(); try { window.SaveSafe ? SaveSafe.backupThenRemove(SEEN_KEY) : localStorage.removeItem(SEEN_KEY); } catch (e) {} $('status').textContent = '「はじめて」の記録を消しました'; if (!$('zukan').hidden) renderZukan(); });
 // 写真：カメラが使えないところ（claude.ai のページなど）。選んだ1枚を、1回だけ判定してスキャン扱いにする
 $('file').addEventListener('change', async e => {
   unlockAudio(); const f = e.target.files[0]; e.target.value = '';
@@ -872,5 +873,6 @@ $('go').addEventListener('click', () => {
 });
 }
 </script>
+<script>if (window.SaveSafe) SaveSafe.mount({ keys: ['scanMotion.seen', 'scanMotion.scans', 'scanMotion.sound', 'scanMotion.mild'], mainKey: 'scanMotion.seen', parent: document.body, float: '14px', fixed: true, count: j => Array.isArray(j) ? j.length + 'こ' : 'あり' });</script>
 </body>
 </html>

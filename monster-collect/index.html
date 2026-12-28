@@ -375,6 +375,7 @@ ruby rt{font-size:.45em;font-weight:normal}
 
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" integrity="sha384-vE8hbVJ4lezako5rlvE7bY0BVzWlFhZncPlckrqNwcUQpVtgbENTgZ8TBbnPjZre" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js" integrity="sha384-oBAqwJ0tv9zzKlbIZyBhhXlEvU/PMrSMqDyOHlEZVC8xWHx4yPySuS7vRikRcYFq" crossorigin="anonymous"></script>
+<script src="save-safe.js"></script>
 <script src="monsters.js"></script>
 <script src="classmap.js"></script>
 <script src="matchup.js"></script>
@@ -393,15 +394,23 @@ const TEST = { kira:false, nolimit:false, xp10:false, fast:false };
 const SAVE_KEY = 'monsterCollect.v1';
 let S = load();
 function load() {
-  try { const j = JSON.parse(localStorage.getItem(SAVE_KEY)); if (j && j.mons) return migrate(j); } catch (e) {}
+  // 本体が読めなければ、ひとつ前・すこし前のセーブを つかう（SaveSafe）。読めない物は「.broken」によけて、けさない
+  const j = window.SaveSafe ? SaveSafe.load(SAVE_KEY, x => x && Array.isArray(x.mons) && !!migrate(x)) : (() => { try { const x = JSON.parse(localStorage.getItem(SAVE_KEY)); return x && x.mons ? x : undefined; } catch (e) { return undefined; } })();
+  if (j) return migrate(j);
   return { mons: [], seen: {}, day: '', today: 0, nextId: 1, ver: 3, fday: '', fused: 0, battles: 0, src: {}, food: 0 };
 }
 // 前のセーブ（ver なし）：経験値の数字を、ゲージ（0〜99%）にかえる
 function migrate(j) {
   if (!j.ver) { j.mons.forEach(o => { o.xp = Math.max(0, Math.min(99, Math.round((o.xp || 0) / (20 + 10 * ((o.lv - 1) / STEP)) * 100))); }); j.ver = 2; }
-  j.fday = j.fday || ''; j.fused = j.fused || 0; j.battles = j.battles || 0; j.src = j.src || {}; j.seen = j.seen || {}; j.food = j.food || 0; j.ver = Math.max(j.ver || 0, 3); return j;
+  j.fday = j.fday || ''; j.fused = j.fused || 0; j.battles = j.battles || 0; j.src = j.src || {}; j.seen = j.seen || {}; j.food = j.food || 0; j.ver = Math.max(j.ver || 0, 3);
+  // いまの ゲームに いない key の子は、きえないように「lost」にとっておく（画面には出さない）
+  j.lost = Array.isArray(j.lost) ? j.lost : [];
+  const keep = [];
+  j.mons.forEach(o => { if (o && BY_KEY[o.key]) keep.push(o); else if (o) j.lost.push(o); });
+  j.mons = keep;
+  return j;
 }
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+function save() { try { const str = JSON.stringify(S); if (window.SaveSafe) SaveSafe.set(SAVE_KEY, str); else localStorage.setItem(SAVE_KEY, str); } catch (e) {} }
 function today() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function rollDay() { if (S.day !== today()) { S.day = today(); S.today = 0; save(); } }
 
@@ -1011,7 +1020,7 @@ $('tp-reset').addEventListener('click', () => {
   const b = $('tp-reset'), t = Date.now();
   if (!rstAt) { rstAt = t; b.textContent = 'ほんとうに けす？（もういちど おす）'; setTimeout(() => { if (rstAt === t) { rstAt = 0; b.textContent = 'セーブを けす'; } }, 5000); return; }
   if (t - rstAt < 400) return;
-  rstAt = 0; b.textContent = 'セーブを けす'; localStorage.removeItem(SAVE_KEY); S = load(); toast('けしたよ'); go('home'); });
+  rstAt = 0; b.textContent = 'セーブを けす'; (window.SaveSafe ? SaveSafe.backupThenRemove(SAVE_KEY) : localStorage.removeItem(SAVE_KEY)); S = load(); toast('けしたよ'); go('home'); });
 document.addEventListener('keydown', e => {
   if (cur === 'battle' && '123'.includes(e.key) && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { turn(['tackle', 'skill', 'guard'][+e.key - 1]); return; }
   if (!['home', 'scan', 'enc', 'sign'].includes(cur) || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
@@ -1025,6 +1034,7 @@ $('b-synth').addEventListener('click', () => go('synth'));
 if (/[?&]test=1/.test(location.search)) { $('testp').style.display = 'block'; }
 window.__mc = { nm, fuseCands, lineMonster, candLines, hashStr, offerEvo, nextEvo, addGauge, strongFoe, pickFoe, sign, reveal, matchupMul, startBattle, makeFighter, statsOf, B: () => B, S: () => S, encounter, resolve, single, compound, fuseResult, TEST, go, addMon, BY_KEY };
 showHome();
+if (window.SaveSafe) { SaveSafe.mount({ keys: [SAVE_KEY], mainKey: SAVE_KEY, parent: $('s-home'), float: '132px', count: j => (j.mons ? j.mons.length + 'たい' : 'あり') + (j.lost && j.lost.length ? '（べつに ' + j.lost.length + 'たい）' : '') }); if (SaveSafe.restored) setTimeout(() => toast('セーブを ひとつ前から もどしたよ'), 600); }
 </script>
 <script src="audio.js"></script>
 <script src="extra.js"></script>
