@@ -176,6 +176,7 @@ ruby rt{font-size:.45em;font-weight:normal}
 .evoart img{width:min(60vw,320px);aspect-ratio:1;object-fit:contain}
 .evoart img.sil{filter:brightness(0) drop-shadow(0 0 24px #ffd24a);animation:orb 1.4s ease-in-out infinite}
 .evoart img.shaking{filter:brightness(0) drop-shadow(0 0 40px #fff);animation:eg2 .1s linear infinite}
+.radar{margin:4px auto 0;text-align:center}.radar svg{width:min(72vw,280px);height:auto;display:block;margin:0 auto}.radar .hp{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:bold;font-size:16px;margin:2px 0 0}.radar .hp .hb{width:min(46vw,180px);height:12px;border-radius:8px;background:#0003;overflow:hidden}.radar .hp .hb i{display:block;height:100%;background:linear-gradient(90deg,#3ccf91,#8be25a)}.radar .rt{font-size:12px;color:var(--sub);margin:0}
 .credit{position:absolute;left:0;right:0;top:100%;flex:none;text-align:center;margin:3px 0 0;line-height:1.25;font-size:14px;font-weight:bold;color:#0b3a16;text-shadow:0 1px 2px #fff;pointer-events:none}
 .orb.gold{background:radial-gradient(circle at 35% 30%,#fffc,#ffd24a99 40%,#ff9a1f55 70%,#0000 72%);box-shadow:0 0 70px 24px #ffd24acc;animation:kirapulse 1s ease-in-out infinite}@keyframes kirapulse{50%{transform:scale(1.08)}}
 .orb.red{background:radial-gradient(circle at 35% 30%,#fff9,#ff6b4a66 40%,#a01a1a33 70%,#0000 72%);box-shadow:0 0 60px 20px #ff6b4a66}
@@ -287,6 +288,7 @@ ruby rt{font-size:.45em;font-weight:normal}
   <div class="row" style="margin-top:12px"><button class="main" id="b-train">💪 とっくん</button><button class="ok" id="b-evo-now" style="display:none">✨ しんか できる！</button><button class="ok" id="b-feed" style="display:none"></button></div>
   <div class="row" style="margin-top:10px"><button id="b-buddy">💛 あいぼうに する</button><button id="b-name">✏️ なまえ</button></div>
   <div class="row" id="d-names" style="display:none;margin-top:8px"></div>
+  <div id="d-radar" class="radar"></div>
   <div class="row" style="margin-top:56px"><button class="small" id="b-free" style="opacity:.55;background:none;text-decoration:underline">にがす</button></div>
 </section>
 
@@ -689,6 +691,21 @@ function openDetail(id) {
   curMon = S.mons.find(o => o.id === id); if (!curMon) return;
   go('detail'); renderDetail();
 }
+// ステータスの かたち：HPは ぼう、ほかの6つは 多角形。ふくらみは「そのレベルで いちばん とくいな ときを 100%」としたときの わりあい
+const RAD = [['atk', 'ちから'], ['def', 'まもり'], ['int', 'かしこさ'], ['sdef', 'ふしぎまもり'], ['eva', 'すばやさ'], ['acc', 'ねらい']];
+function radarHtml(o) {
+  const m = BY_KEY[o.key], st = statsOf(o.key, o.lv), mul = [1, 1, 1.3, 1.6][m.tier] * (1 + (o.lv - 1) * 0.03), ref = 70 * mul, col = famColor(m);
+  const R = 74, C = 100, n = RAD.length, pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [C + Math.cos(a) * R * r, C + Math.sin(a) * R * r]; };
+  const poly = r => RAD.map((_, i) => pt(i, r(i)).map(v => v.toFixed(1)).join(',')).join(' ');
+  const grid = [.34, .67, 1].map(g => `<polygon points="${poly(() => g)}" fill="none" stroke="#13203a33" stroke-width="1"/>`).join('');
+  const axes = RAD.map((_, i) => { const p = pt(i, 1); return `<line x1="${C}" y1="${C}" x2="${p[0].toFixed(1)}" y2="${p[1].toFixed(1)}" stroke="#13203a22"/>`; }).join('');
+  const val = i => Math.max(.1, Math.min(1.05, st[RAD[i][0]] / ref));
+  const shape = `<polygon points="${poly(val)}" fill="${col}88" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>`;
+  const dots = RAD.map((_, i) => { const p = pt(i, val(i)); return `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="${col}"/>`; }).join('');
+  const labels = RAD.map(([k, t], i) => { const p = pt(i, 1.34), top = i === 0, bot = i === 2 || i === 3; return `<text x="${p[0].toFixed(1)}" y="${(p[1] + (top ? -4 : bot ? 8 : 0)).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="bold" fill="#13203a">${t}</text><text x="${p[0].toFixed(1)}" y="${(p[1] + (top ? 10 : bot ? 22 : 14)).toFixed(1)}" text-anchor="middle" font-size="12" fill="#13203a" opacity=".75">${st[k]}</text>`; }).join('');
+  const hpMax = 175 * mul;
+  return `<svg viewBox="-50 -14 300 250" role="img" aria-label="ステータスの かたち">${grid}${axes}${shape}${dots}${labels}</svg><div class="hp">❤ HP ${st.hp}<span class="hb"><i style="width:${Math.max(6, Math.min(100, st.hp / hpMax * 100))}%"></i></span></div>`;
+}
 function renderDetail() {
   const o = curMon, m = BY_KEY[o.key];
   $('d-hero').innerHTML = art(o.key, 'idle'); $('d-name').textContent = nm(o); $('d-chips').innerHTML = chips(m);
@@ -698,6 +715,7 @@ function renderDetail() {
   const nk = m.tier < 3 ? sameLine(m, m.tier + 1).key : null;
   $('d-evo').innerHTML = nk ? `<img class="dsil" src="art/${nk}.webp" alt=""><span style="color:var(--sub)">Lv${EVO_LV[m.tier + 1]} で、べつの すがたに しんか！</span>` : '<span style="color:var(--sub)">いちばん うえの すがただよ</span>';
   $('b-evo-now').style.display = nextEvo(o, true) ? '' : 'none';
+  $('d-radar').innerHTML = radarHtml(o);
   $('d-note').textContent = m.note || '';
   $('b-train').disabled = o.lv >= MAXLV;
   $('b-buddy').textContent = S.buddy === o.id ? '💛 あいぼう（ずっと いっしょ）' : '💛 あいぼうに する'; $('d-names').style.display = 'none';
