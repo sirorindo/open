@@ -102,7 +102,7 @@ ruby rt{font-size:.45em;font-weight:normal}
 .egg0{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-weight:bold;color:#13203a}
 .egg0 .e{font-size:clamp(80px,22vmin,160px);animation:joy 2s ease-in-out infinite;display:block}
 .egg0 span.t{background:#ffffffd9;border-radius:16px;padding:4px 14px;display:inline-block;font-size:clamp(16px,3.2vmin,24px)}
-#s-home .dock{position:absolute;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));z-index:6;display:flex;gap:8px;justify-content:center;padding:0 10px}
+#s-home .dock{position:absolute;left:0;right:0;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 22px);z-index:6;display:flex;gap:8px;justify-content:center;padding:0 10px}
 #s-home .dock button{flex:0 1 112px;min-height:0;padding:8px 4px 6px;border-radius:18px;background:#13203add;color:#fff;font-size:clamp(12px,2.3vmin,16px);display:flex;flex-direction:column;align-items:center;gap:1px;font-weight:bold}
 #s-home .dock button b{font-size:clamp(24px,5vmin,34px);font-weight:normal;line-height:1.1}
 #s-home .dock button.main{background:linear-gradient(#ffb000,#ff7a00);color:#2a1500;flex:0 1 150px;box-shadow:0 4px 0 #b85a00}
@@ -176,7 +176,7 @@ ruby rt{font-size:.45em;font-weight:normal}
 .evoart img{width:min(60vw,320px);aspect-ratio:1;object-fit:contain}
 .evoart img.sil{filter:brightness(0) drop-shadow(0 0 24px #ffd24a);animation:orb 1.4s ease-in-out infinite}
 .evoart img.shaking{filter:brightness(0) drop-shadow(0 0 40px #fff);animation:eg2 .1s linear infinite}
-.credit{flex:1 0 100%;order:9;text-align:center;margin:2px 0 0;font-size:13px;font-weight:bold;color:#0b3a16cc;text-shadow:0 1px 2px #fff8;pointer-events:none}
+.credit{position:absolute;left:0;right:0;top:100%;flex:none;text-align:center;margin:3px 0 0;line-height:1.25;font-size:14px;font-weight:bold;color:#0b3a16;text-shadow:0 1px 2px #fff;pointer-events:none}
 .orb.gold{background:radial-gradient(circle at 35% 30%,#fffc,#ffd24a99 40%,#ff9a1f55 70%,#0000 72%);box-shadow:0 0 70px 24px #ffd24acc;animation:kirapulse 1s ease-in-out infinite}@keyframes kirapulse{50%{transform:scale(1.08)}}
 .orb.red{background:radial-gradient(circle at 35% 30%,#fff9,#ff6b4a66 40%,#a01a1a33 70%,#0000 72%);box-shadow:0 0 60px 20px #ff6b4a66}
 .gl{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:15px}.gl .bar{flex:1;margin:0;max-width:none}
